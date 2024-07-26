@@ -200,12 +200,69 @@ class KML(_XMLObject):
         if ns is None:
             ns = cast(str, root.tag[:-3] if root.tag.endswith("kml") else "")
         name_spaces = name_spaces or {}
+        if ns:
+            name_spaces["kml"] = ns
         name_spaces = {**config.NAME_SPACES, **name_spaces}
         return cls.class_from_element(
             ns=ns,
             name_spaces=name_spaces,
             strict=strict,
             element=root,
+        )
+
+    def write(
+        self,
+        file: Union[Path, str, IO[AnyStr]],
+        *,
+        encoding: Optional[str] = "utf-8",
+        xml_declaration: Optional[bool] = True,
+        method: Optional[str] = None,
+        precision: Optional[int] = None,
+        verbosity: Verbosity = Verbosity.normal,
+    ) -> None:
+        """
+        Write the KML object to a file.
+
+        Writes the element tree to a file, as XML.
+
+        Args:
+        ----
+            file: Union[Path, str, IO[AnyStr]]: The file name or file object opened
+                for writing.
+            encoding: Optional[str]: The output encoding.
+                Defaults to "utf-8".
+            xml_declaration: Optional[bool]: Controls if an XML declaration
+                should be added to the file. Use False for never, True for always,
+                None for only if not US-ASCII or UTF-8 or Unicode.
+            method: Optional[str]:  either "xml", "html" or "text". Defaults to None.
+
+        Returns:
+        -------
+            None
+
+        Raises:
+        ------
+            None
+
+        Notes:
+        -----
+            The output is either a string (str) or binary (bytes).
+            This is controlled by the encoding argument.
+            If encoding is "unicode", the output is a string; otherwise, it's binary.
+            Note that this may conflict with the type of file if it's an open file
+            object; make sure you do not try to write a string to a binary stream and
+            vice versa.
+
+        """
+        root = self.etree_element(precision=precision, verbosity=verbosity)
+        # config.register_namespaces(**{"": self.ns})
+        # root.set("xmlns", self.ns)
+        config.etree.ElementTree(root).write(
+            file,
+            encoding=encoding,
+            xml_declaration=xml_declaration,
+            method=method,
+            # default_namespace=self.ns,
         )
 
 

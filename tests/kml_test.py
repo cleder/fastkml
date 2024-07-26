@@ -130,6 +130,34 @@ class TestParseKML(StdLibrary):
         )
 
 
+class TestWriteKML(StdLibrary):
+    def test_write_kml(self) -> None:
+        doc = kml.KML(
+            ns="{http://www.opengis.net/kml/2.2}",
+            features=[
+                Document(
+                    ns="{http://www.opengis.net/kml/2.2}",
+                    id="doc-001",
+                    target_id="",
+                    name="Vestibulum eleifend lobortis lorem.",
+                    features=[
+                        Placemark(
+                            ns="{http://www.opengis.net/kml/2.2}",
+                        ),
+                    ],
+                    schemata=[],
+                ),
+            ],
+        )
+
+        with io.BytesIO() as f:
+            doc.write(f)
+            f.seek(0)
+            doc2 = kml.KML.parse(f)
+
+        assert doc == doc2
+
+
 class TestLxml(Lxml, TestStdLibrary):
     """Test with lxml."""
 
@@ -139,12 +167,17 @@ class TestLxmlParseKML(Lxml, TestParseKML):
 
     def test_from_string_with_unbound_prefix(self) -> None:
         doc = io.StringIO(
-            '<kml xmlns="http://www.opengis.net/kml/2.2">'
+            '<kml xmlns="http://www.opengis.net/kml/2.3">'
             "<Placemark><ExtendedData>"
             "<lc:attachment>image.png</lc:attachment>"
             "</ExtendedData>"
             "</Placemark> </kml>",
         )
-        k = kml.KML.parse(doc, ns="{http://www.opengis.net/kml/2.2}")
+        k = kml.KML.parse(doc)
         assert len(k.features) == 1
         assert isinstance(k.features[0], features.Placemark)
+        assert k.features[0].ns == "{http://www.opengis.net/kml/2.3}"
+
+
+class TestLxmlWriteKML(Lxml, TestWriteKML):
+    """Test with Lxml."""
