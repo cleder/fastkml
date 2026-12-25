@@ -179,6 +179,6 @@ class TestPyuppsala(Pyuppsala):
         element = config.etree.Element("kml")
         with pytest.raises(
             AssertionError,
-            match=r"^No element declaration found for 'kml'$",
+            match=r"^No element declaration found for 'kml' and no xsi:type supplied$",
         ):
             assert validate(element=element)

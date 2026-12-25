@@ -95,7 +95,7 @@ def get_schema_parser(
     return _build_schema_parser(config.etree, schema)
 
 
-get_schema_parser.cache_clear = (  # type: ignore[attr-defined]  # ty: ignore[unresolved-attribute]
+get_schema_parser.cache_clear = (  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
     _build_schema_parser.cache_clear
 )
 
