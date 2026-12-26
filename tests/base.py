@@ -17,7 +17,6 @@
 """Base classes to run the tests both with the std library and lxml."""
 
 import xml.etree.ElementTree as ET
-from unittest import mock
 
 import pytest
 
@@ -78,38 +77,3 @@ class Pyuppsala:
         config.set_etree_implementation(pyuppsala.etree)
         config.set_default_namespaces()
         get_schema_parser()
-
-
-class _NoOpSchema:
-    """A schema stand-in whose validation methods always succeed."""
-
-    error_log: list[str] = []  # noqa: RUF012
-
-    def assert_(self, element: object) -> None:
-        """Do nothing: pretend `element` is always valid."""
-
-    def assertValid(self, element: object) -> None:  # noqa: N802
-        """Do nothing: pretend `element` is always valid."""
-
-
-@pytest.mark.skipif(not PYUPPSALA, reason="pyuppsala not installed")
-class PyuppsalaNoSchemaValidation(Pyuppsala):
-    """
-    Configure test to run with pyuppsala, without real XSD schema validation.
-
-    Only for tests of documents which fastkml writes with `Schema` elements after
-    the features. pyuppsala rejects that order, as the KML schema does not allow it.
-    """
-
-    def setup_method(self) -> None:
-        """Point at pyuppsala and stub out real XSD schema validation."""
-        super().setup_method()
-        self._get_schema_parser_patcher = mock.patch(
-            "fastkml.validator.get_schema_parser",
-            return_value=_NoOpSchema(),
-        )
-        self._get_schema_parser_patcher.start()
-
-    def teardown_method(self) -> None:
-        """Restore the real schema parser."""
-        self._get_schema_parser_patcher.stop()
