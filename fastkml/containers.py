@@ -23,6 +23,7 @@ from typing import Any
 from fastkml import atom
 from fastkml.data import ExtendedData
 from fastkml.data import Schema
+from fastkml.enums import Verbosity
 from fastkml.features import NetworkLink
 from fastkml.features import Placemark
 from fastkml.features import Snippet
@@ -39,6 +40,7 @@ from fastkml.styles import StyleMap
 from fastkml.styles import StyleUrl
 from fastkml.times import TimeSpan
 from fastkml.times import TimeStamp
+from fastkml.types import Element
 from fastkml.utils import find_all
 from fastkml.views import Camera
 from fastkml.views import LookAt
@@ -281,6 +283,42 @@ class Document(_Container):
             f"**{self._get_splat()!r},"
             ")"
         )
+
+    def populate_element(
+        self,
+        element: Element,
+        precision: int | None = None,
+        verbosity: Verbosity = Verbosity.normal,
+    ) -> None:
+        """
+        Populate an existing XML element with the Document's content.
+
+        The KML schema requires the ``Schema`` elements to precede the features,
+        while the features are serialized first as they belong to the parent class.
+
+        Parameters
+        ----------
+        element : Element
+            The XML element to populate with this object's data.
+        precision : Optional[int], default=None
+            The precision of the KML object.
+        verbosity : Verbosity, default=Verbosity.normal
+            The verbosity level.
+
+        """
+        super().populate_element(element, precision, verbosity)
+        feature_tags = {f"{item.ns}{item.get_tag_name()}" for item in self.features}
+        schema_tags = {f"{item.ns}{item.get_tag_name()}" for item in self.schemata}
+        children = list(element)
+        position = next(
+            (i for i, child in enumerate(children) if child.tag in feature_tags),
+            len(children),
+        )
+        for child in children[position:]:
+            if child.tag in schema_tags:
+                element.remove(child)
+                element.insert(position, child)
+                position += 1
 
     def get_style_by_url(self, style_url: str) -> Style | StyleMap | None:
         """
