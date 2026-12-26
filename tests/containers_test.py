@@ -19,6 +19,7 @@
 import pytest
 
 from fastkml import containers
+from fastkml import data
 from fastkml import features
 from fastkml import kml
 from fastkml import styles
@@ -71,6 +72,25 @@ class TestStdLibrary(StdLibrary):
         assert isinstance(d.features[0], containers.Document)
         assert d.features[0].visibility is None
         assert d.features[0].isopen
+
+    def test_document_schemata_precede_features(self) -> None:
+        """The KML schema requires `Schema` elements before any feature."""
+        document = containers.Document(
+            name="doc",
+            features=[features.Placemark(), containers.Folder()],
+            schemata=[data.Schema(id="a"), data.Schema(id="b")],
+        )
+
+        element = document.etree_element()
+
+        assert [child.tag.split("}")[1] for child in element] == [
+            "name",
+            "Schema",
+            "Schema",
+            "Placemark",
+            "Folder",
+        ]
+        assert [child.get("id") for child in element][1:3] == ["a", "b"]
 
     def test_container_creation(self) -> None:
         container = containers._Container(
