@@ -52,15 +52,15 @@ typed schema metadata travels with the placemarks that need it.
             </Icon>
           </IconStyle>
         </Style>
+        <Schema id="asset-schema">
+          <SimpleField name="asset_id" type="string"/>
+        </Schema>
         <Folder>
           <name>Substations</name>
         </Folder>
         <Folder>
           <name>Inspection points</name>
         </Folder>
-        <Schema id="asset-schema">
-          <SimpleField name="asset_id" type="string"/>
-        </Schema>
       </Document>
     </kml>
     <BLANKLINE>
@@ -129,6 +129,9 @@ Complete example, with a placemark carrying both untyped and schema-backed exten
             </Icon>
           </IconStyle>
         </Style>
+        <Schema id="asset-schema">
+          <SimpleField name="asset_id" type="string"/>
+        </Schema>
         <Folder>
           <name>Substations</name>
           <Placemark>
@@ -147,9 +150,6 @@ Complete example, with a placemark carrying both untyped and schema-backed exten
             </Point>
           </Placemark>
         </Folder>
-        <Schema id="asset-schema">
-          <SimpleField name="asset_id" type="string"/>
-        </Schema>
       </Document>
     </kml>
     <BLANKLINE>
