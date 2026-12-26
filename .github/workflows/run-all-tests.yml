@@ -39,7 +39,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip wheel
-          pip install -e ".[tests, lxml]"
+          pip install -e ".[tests, lxml, pyuppsala]"
       - name: Test with pytest
         run: |
           pytest tests --cov=fastkml --cov=tests --cov-fail-under=95 --cov-report=xml
