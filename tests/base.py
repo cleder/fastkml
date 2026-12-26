@@ -97,12 +97,8 @@ class PyuppsalaNoSchemaValidation(Pyuppsala):
     """
     Configure test to run with pyuppsala, without real XSD schema validation.
 
-    pyuppsala 0.8's XSD `xs:double` range validation rejects values that
-    round-trip through scientific notation even when they're within range
-    (e.g. ``4.9e-05`` is reported as exceeding ``maxInclusive 180.0``), which
-    spuriously fails hypothesis-generated coordinates. This mixin patches out
-    schema validation only, so parsing/serialization round-trip fidelity -
-    the point of the property-based tests - is still fully exercised.
+    Only for tests of documents which fastkml writes with `Schema` elements after
+    the features. pyuppsala rejects that order, as the KML schema does not allow it.
     """
 
     def setup_method(self) -> None:

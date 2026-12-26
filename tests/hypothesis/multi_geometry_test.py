@@ -41,7 +41,7 @@ from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
 from fastkml.validator import validate
 from tests.base import Lxml
-from tests.base import PyuppsalaNoSchemaValidation
+from tests.base import Pyuppsala
 from tests.hypothesis.strategies import nc_name
 
 eval_locals = {
@@ -729,7 +729,7 @@ class TestLxml(Lxml):
             assert not new_mg
 
 
-class TestPyuppsala(PyuppsalaNoSchemaValidation, TestLxml):
+class TestPyuppsala(Pyuppsala, TestLxml):
     # Reusing `TestLxml`'s hypothesis-wrapped test methods (rather than
     # duplicating their `@given` strategies and bodies) makes hypothesis flag
     # `HealthCheck.differing_executors`, since the same underlying test

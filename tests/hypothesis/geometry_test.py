@@ -37,7 +37,7 @@ from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
 from fastkml.validator import validate
 from tests.base import Lxml
-from tests.base import PyuppsalaNoSchemaValidation
+from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip
 from tests.hypothesis.strategies import nc_name
@@ -487,7 +487,7 @@ class TestLxml(Lxml):
         _test_geometry_str_roundtrip_verbose(polygon)
 
 
-class TestPyuppsala(PyuppsalaNoSchemaValidation, TestLxml):
+class TestPyuppsala(Pyuppsala, TestLxml):
     # Reusing `TestLxml`'s hypothesis-wrapped test methods (rather than
     # duplicating their `@given` strategy and body) makes hypothesis flag
     # `HealthCheck.differing_executors`, since the same underlying test

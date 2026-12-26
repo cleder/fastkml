@@ -25,7 +25,7 @@ import fastkml.enums
 import fastkml.model
 import fastkml.views
 from tests.base import Lxml
-from tests.base import PyuppsalaNoSchemaValidation
+from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip_terse
@@ -132,7 +132,8 @@ class TestLxml(Lxml):
         self,
         target_href: str,
     ) -> None:
-        update = fastkml.Update(target_href=target_href)
+        delete = fastkml.Delete(objects=[fastkml.Placemark(target_id="pm1")])
+        update = fastkml.Update(target_href=target_href, operations=[delete])
 
         assert_repr_roundtrip(update)
         assert_str_roundtrip(update)
@@ -197,7 +198,7 @@ class TestLxml(Lxml):
         assert_str_roundtrip_verbose(nlc)
 
 
-class TestPyuppsala(PyuppsalaNoSchemaValidation, TestLxml):
+class TestPyuppsala(Pyuppsala, TestLxml):
     # Reusing `TestLxml`'s hypothesis-wrapped test methods (rather than
     # duplicating their `@given` strategies and bodies) makes hypothesis flag
     # `HealthCheck.differing_executors`, since the same underlying test

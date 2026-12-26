@@ -28,7 +28,7 @@ import fastkml
 import fastkml.enums
 from fastkml.validator import validate
 from tests.base import Lxml
-from tests.base import PyuppsalaNoSchemaValidation
+from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip_terse
@@ -101,7 +101,7 @@ class TestLxml(Lxml):
         assert_str_roundtrip_verbose(link)
 
 
-class TestPyuppsala(PyuppsalaNoSchemaValidation, TestLxml):
+class TestPyuppsala(Pyuppsala, TestLxml):
     # Reusing `TestLxml`'s hypothesis-wrapped test method (rather than
     # duplicating its `@given` strategy and body) makes hypothesis flag
     # `HealthCheck.differing_executors`, since the same underlying test
