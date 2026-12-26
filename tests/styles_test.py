@@ -29,6 +29,7 @@ from fastkml.enums import Verbosity
 from fastkml.exceptions import KMLParseError
 from fastkml.features import Placemark
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 
@@ -680,6 +681,7 @@ class TestStdLibrary(StdLibrary):
 
         assert sm.id == "id-sm-0"
         assert sm.target_id == "target-sm-0"
+        assert isinstance(sm.normal, styles.Style)
         assert sm.normal.id == "id-0"
         assert sm.normal.target_id == "target-0"
 
@@ -762,3 +764,7 @@ class TestStyleUsage:
 
 class TestLxml(Lxml, TestStdLibrary):
     """Test with lxml."""
+
+
+class TestPyuppsala(Pyuppsala, TestStdLibrary):
+    """Test with pyuppsala."""

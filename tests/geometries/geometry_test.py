@@ -28,6 +28,7 @@ from fastkml.geometry import Point
 from fastkml.geometry import Polygon
 from fastkml.geometry import create_kml_geometry
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 
@@ -181,7 +182,8 @@ class TestGetGeometry(StdLibrary):
 
         g = MultiGeometry.from_string(doc)
 
-        assert len(g.geometry) == 2  # type: ignore[arg-type]
+        assert g.geometry is not None
+        assert len(g.geometry) == 2
 
     def test_multilinestring(self) -> None:
         doc = """
@@ -197,7 +199,8 @@ class TestGetGeometry(StdLibrary):
 
         g = MultiGeometry.from_string(doc)
 
-        assert len(g.geometry) == 2  # type: ignore[arg-type]
+        assert g.geometry is not None
+        assert len(g.geometry) == 2
 
     def test_multipolygon(self) -> None:
         doc = """
@@ -247,7 +250,8 @@ class TestGetGeometry(StdLibrary):
 
         g = MultiGeometry.from_string(doc)
 
-        assert len(g.geometry) == 2  # type: ignore[arg-type]
+        assert g.geometry is not None
+        assert len(g.geometry) == 2
 
     def test_geometrycollection(self) -> None:
         doc = """
@@ -273,7 +277,8 @@ class TestGetGeometry(StdLibrary):
 
         g = MultiGeometry.from_string(doc)
 
-        assert len(g.geometry) == 4  # type: ignore[arg-type]
+        assert g.geometry is not None
+        assert len(g.geometry) == 4
 
     def test_geometrycollection_with_linearring(self) -> None:
         doc = """
@@ -591,16 +596,28 @@ class TestCreateKmlGeometry(StdLibrary):
             AttributeError,
             match=r"^'str' object has no attribute '__geo_interface__'$",
         ):
-            create_kml_geometry("not a geometry")  # type: ignore[arg-type]
+            create_kml_geometry("not a geometry")  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
 
 
 class TestGetGeometryLxml(Lxml, TestGetGeometry):
     """Test with lxml."""
 
 
+class TestGetGeometryPyuppsala(Pyuppsala, TestGetGeometry):
+    """Test with pyuppsala."""
+
+
 class TestGeometryLxml(Lxml, TestGeometry):
     """Test with lxml."""
 
 
+class TestGeometryPyuppsala(Pyuppsala, TestGeometry):
+    """Test with pyuppsala."""
+
+
 class TestCreateKmlGeometryLxml(Lxml, TestCreateKmlGeometry):
     """Test with lxml."""
+
+
+class TestCreateKmlGeometryPyuppsala(Pyuppsala, TestCreateKmlGeometry):
+    """Test with pyuppsala."""

@@ -15,8 +15,6 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -41,7 +39,7 @@ dynamic = [
     "version",
 ]
 name = "fastkml"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 
 [project.license]
 text = "LGPL"
@@ -53,7 +51,7 @@ complexity = [
     "radon",
 ]
 dev = [
-    "fastkml[complexity,docs,linting,lxml,tests,typing]",
+    "fastkml[complexity,docs,linting,lxml,pyuppsala,tests,typing]",
     "pre-commit",
     "shapely",
 ]
@@ -74,17 +72,23 @@ linting = [
 ]
 lxml = [
     "lxml",
+    "xmldiff",
+]
+pyuppsala = [
+    "pyuppsala>=0.13.3",
 ]
 tests = [
-    "hypothesis[dateutil]",
+    "hypothesis[dateutil]<6.156",
     "pytest",
     "pytest-cov",
     "pytz",
     "tzdata",
 ]
 typing = [
-    "mypy",
-    "types-python-dateutil",
+    "lxml-stubs",
+    "pyrefly",
+    "ty",
+    "zuban",
 ]
 
 [project.readme]
@@ -136,40 +140,22 @@ max_line_length = 89
 force_single_line = true
 line_length = 88
 
-[tool.mypy]
-disallow_any_generics = true
-disallow_incomplete_defs = true
-disallow_untyped_calls = true
-disallow_untyped_decorators = true
-disallow_untyped_defs = true
-enable_error_code = [
-    "ignore-without-code",
+[tool.pyrefly]
+ignore-missing-imports = [
+    "*",
 ]
-ignore_errors = false
-ignore_missing_imports = true
-implicit_reexport = false
-no_implicit_optional = true
-show_error_codes = true
-strict_equality = true
-strict_optional = true
-warn_no_return = true
-warn_redundant_casts = true
-warn_return_any = true
-warn_unreachable = true
-warn_unused_configs = true
-warn_unused_ignores = true
+preset = "strict"
+replace_imports_with_any = [
+    "lxml.*",
+    "xmldiff.*",
+]
+sub-config = [
+    { errors = { missing-attribute = "ignore" }, matches = "examples/**/*" },
+    { errors = { missing-attribute = "ignore" }, matches = "tests/**/*" },
+]
 
-[[tool.mypy.overrides]]
-disable_error_code = "attr-defined, union-attr"
-module = "tests.oldunit_test"
-
-[[tool.mypy.overrides]]
-disable_error_code = "attr-defined, union-attr, no-untyped-def, no-untyped-call, arg-type"
-module = "examples.*"
-
-[[tool.mypy.overrides]]
-disable_error_code = "union-attr"
-module = "tests.*"
+[tool.pyrefly.errors]
+missing-override-decorator = "ignore"
 
 [tool.pyright]
 exclude = [
@@ -209,6 +195,7 @@ select = [
 "examples/*.py" = [
     "ANN001",
     "ANN201",
+    "CPY001",
     "D100",
     "D104",
     "D401",
@@ -227,9 +214,13 @@ select = [
     "D102",
     "D103",
     "D104",
+    "PLR0917",
     "PLR2004",
     "S101",
     "SLF001",
+]
+"tests/registry_test.py" = [
+    "ARG001",
 ]
 "tests/repr_eq_test.py" = [
     "E501",
@@ -266,3 +257,30 @@ include = [
     "fastkml/py.typed",
 ]
 namespaces = false
+
+[[tool.ty.overrides]]
+include = [
+    "examples/**",
+]
+
+[tool.ty.overrides.rules]
+missing-attribute = "ignore"
+
+[[tool.ty.overrides]]
+include = [
+    "tests/**",
+]
+
+[tool.ty.overrides.rules]
+invalid-assignment = "ignore"
+missing-attribute = "ignore"
+
+[tool.ty.rules]
+missing-override-decorator = "ignore"
+missing-type-argument = "error"
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+possibly-unresolved-reference = "error"
+redundant-cast = "error"
+unused-ignore-comment = "error"
+unused-type-ignore-comment = "error"

@@ -15,15 +15,16 @@
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301 USA
 """Property-based tests for the views module."""
 
-from typing import Optional
-
+from hypothesis import HealthCheck
 from hypothesis import given
+from hypothesis import settings
 from hypothesis import strategies as st
 
 import fastkml
 import fastkml.enums
 import fastkml.views
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip_terse
@@ -80,12 +81,12 @@ class TestLxml(Lxml):
     )
     def test_fuzz_lod(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        min_lod_pixels: Optional[int],
-        max_lod_pixels: Optional[int],
-        min_fade_extent: Optional[int],
-        max_fade_extent: Optional[int],
+        id: str | None,
+        target_id: str | None,
+        min_lod_pixels: int | None,
+        max_lod_pixels: int | None,
+        min_fade_extent: int | None,
+        max_fade_extent: int | None,
     ) -> None:
         lod = fastkml.views.Lod(
             id=id,
@@ -142,15 +143,15 @@ class TestLxml(Lxml):
     )
     def test_fuzz_lat_lon_alt_box(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        north: Optional[float],
-        south: Optional[float],
-        east: Optional[float],
-        west: Optional[float],
-        min_altitude: Optional[float],
-        max_altitude: Optional[float],
-        altitude_mode: Optional[fastkml.enums.AltitudeMode],
+        id: str | None,
+        target_id: str | None,
+        north: float | None,
+        south: float | None,
+        east: float | None,
+        west: float | None,
+        min_altitude: float | None,
+        max_altitude: float | None,
+        altitude_mode: fastkml.enums.AltitudeMode | None,
     ) -> None:
         lat_lon_alt_box = fastkml.views.LatLonAltBox(
             id=id,
@@ -177,10 +178,10 @@ class TestLxml(Lxml):
     )
     def test_fuzz_region(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        lat_lon_alt_box: Optional[fastkml.views.LatLonAltBox],
-        lod: Optional[fastkml.views.Lod],
+        id: str | None,
+        target_id: str | None,
+        lat_lon_alt_box: fastkml.views.LatLonAltBox | None,
+        lod: fastkml.views.Lod | None,
     ) -> None:
         region = fastkml.views.Region(
             id=id,
@@ -208,15 +209,15 @@ class TestLxml(Lxml):
     )
     def test_fuzz_camera(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        longitude: Optional[float],
-        latitude: Optional[float],
-        altitude: Optional[float],
-        heading: Optional[float],
-        tilt: Optional[float],
-        altitude_mode: Optional[fastkml.enums.AltitudeMode],
-        roll: Optional[float],
+        id: str | None,
+        target_id: str | None,
+        longitude: float | None,
+        latitude: float | None,
+        altitude: float | None,
+        heading: float | None,
+        tilt: float | None,
+        altitude_mode: fastkml.enums.AltitudeMode | None,
+        roll: float | None,
     ) -> None:
         camera = fastkml.Camera(
             id=id,
@@ -244,15 +245,15 @@ class TestLxml(Lxml):
     )
     def test_fuzz_look_at(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        longitude: Optional[float],
-        latitude: Optional[float],
-        altitude: Optional[float],
-        heading: Optional[float],
-        tilt: Optional[float],
-        altitude_mode: Optional[fastkml.enums.AltitudeMode],
-        range: Optional[float],
+        id: str | None,
+        target_id: str | None,
+        longitude: float | None,
+        latitude: float | None,
+        altitude: float | None,
+        heading: float | None,
+        tilt: float | None,
+        altitude_mode: fastkml.enums.AltitudeMode | None,
+        range: float | None,
     ) -> None:
         look_at = fastkml.LookAt(
             id=id,
@@ -270,3 +271,26 @@ class TestLxml(Lxml):
         assert_str_roundtrip(look_at)
         assert_str_roundtrip_terse(look_at)
         assert_str_roundtrip_verbose(look_at)
+
+
+class TestPyuppsala(Pyuppsala, TestLxml):
+    # Reusing `TestLxml`'s hypothesis-wrapped test methods (rather than
+    # duplicating their `@given` strategies and bodies) makes hypothesis flag
+    # `HealthCheck.differing_executors`, since the same underlying test
+    # function is now invoked from two classes. That's exactly what's
+    # happening here, deliberately, so it's suppressed rather than avoided.
+    test_fuzz_lod = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_lod)
+    test_fuzz_lat_lon_alt_box = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_lat_lon_alt_box)
+    test_fuzz_region = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_region)
+    test_fuzz_camera = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_camera)
+    test_fuzz_look_at = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_look_at)

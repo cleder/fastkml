@@ -35,7 +35,6 @@ from collections.abc import Iterable
 from enum import Enum
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Optional
 from typing import cast
 
 from pygeoif.types import PointType
@@ -43,6 +42,7 @@ from pygeoif.types import PointType
 from fastkml import config
 from fastkml.enums import Verbosity
 from fastkml.exceptions import KMLParseError
+from fastkml.types import CDATA
 from fastkml.types import Element
 
 __all__ = [
@@ -91,9 +91,18 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def clean_string(value: Optional[str]) -> Optional[str]:
+def clean_string(value: str | None) -> str | None:
     """Clean and validate a string value, returning None if empty."""
-    return value.strip() or None if value else None
+    if not value or not (stripped := value.strip()):
+        return None
+    return CDATA(stripped) if isinstance(value, CDATA) else stripped
+
+
+def _element_text(value: str) -> str:
+    """Wrap CDATA values for backends that can write CDATA sections."""
+    if isinstance(value, CDATA) and hasattr(config.etree, "CDATA"):
+        return cast("str", config.etree.CDATA(value))
+    return value
 
 
 def handle_error(
@@ -145,7 +154,7 @@ def handle_error(
 def get_ns(obj: "_XMLObject", value: object) -> str:
     """Get the namespace of an attribute, fall back on the objects namespace."""
     try:
-        return obj.name_spaces.get(value.get_ns_id(), "")  # type: ignore[attr-defined]
+        return obj.name_spaces.get(value.get_ns_id(), "")  # type: ignore[attr-defined]  # pyrefly: ignore  # ty: ignore[missing-attribute]
     except AttributeError:
         return obj.ns
 
@@ -155,8 +164,8 @@ def get_value(
     *,
     attr_name: str,
     verbosity: Verbosity,
-    default: Optional[Any],
-) -> Optional[Any]:
+    default: Any | None,
+) -> Any | None:
     """
     Get the value of an attribute from an object.
 
@@ -185,9 +194,9 @@ def node_text(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[str],
+    default: str | None,
 ) -> None:
     """
     Set the text of an XML element based on the attribute value in the given object.
@@ -221,7 +230,7 @@ def node_text(
         verbosity=verbosity,
         default=default,
     ):
-        element.text = value
+        element.text = _element_text(value)
 
 
 def text_subelement(
@@ -230,9 +239,9 @@ def text_subelement(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[str],
+    default: str | None,
 ) -> None:
     """
     Set the value of an attribute from a subelement with a text node.
@@ -262,7 +271,7 @@ def text_subelement(
             element,
             f"{obj.ns}{node_name}",
         )
-        subelement.text = value
+        subelement.text = _element_text(value)
 
 
 def text_subelement_kml(
@@ -271,9 +280,9 @@ def text_subelement_kml(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[str],
+    default: str | None,
 ) -> None:
     """
     Set the value of an attribute from subelement with a text node in KML namespace.
@@ -303,7 +312,7 @@ def text_subelement_kml(
             element,
             f"{config.KMLNS}{node_name}",
         )
-        subelement.text = value
+        subelement.text = _element_text(value)
 
 
 def text_subelement_list(
@@ -312,9 +321,9 @@ def text_subelement_list(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[str],
+    default: str | None,
 ) -> None:
     """
     Set the value of an attribute from subelements with a text node.
@@ -345,7 +354,7 @@ def text_subelement_list(
                 element,
                 f"{obj.ns}{node_name}",
             )
-            subelement.text = item
+            subelement.text = _element_text(item)
 
 
 def text_attribute(
@@ -354,9 +363,9 @@ def text_attribute(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[str],
+    default: str | None,
 ) -> None:
     """
     Set the value of an attribute from a subelement with a text node.
@@ -391,9 +400,9 @@ def bool_subelement(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[bool],
+    default: bool | None,
 ) -> None:
     """
     Set the value of an attribute from a subelement with a text node.
@@ -428,9 +437,9 @@ def int_subelement(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[int],
+    default: int | None,
 ) -> None:
     """
     Set the value of an attribute from a subelement with a text node.
@@ -465,9 +474,9 @@ def int_attribute(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[int],
+    default: int | None,
 ) -> None:
     """
     Set the value of an attribute.
@@ -498,9 +507,9 @@ def float_subelement(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[float],
+    default: float | None,
 ) -> None:
     """Set the value of an attribute from a subelement with a text node."""
     value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
@@ -518,9 +527,9 @@ def float_attribute(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[float],
+    default: float | None,
 ) -> None:
     """Set the value of an attribute."""
     value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
@@ -534,9 +543,9 @@ def enum_subelement(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[Enum],
+    default: Enum | None,
 ) -> None:
     """Set the value of an attribute from a subelement with a text node."""
     value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
@@ -555,9 +564,9 @@ def enum_attribute(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[Enum],
+    default: Enum | None,
 ) -> None:
     """Set the value of an attribute."""
     value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
@@ -571,9 +580,9 @@ def datetime_subelement(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[str],
+    default: str | None,
 ) -> None:
     """Create the subelement for a KML datetime values."""
     if value := get_value(
@@ -596,9 +605,9 @@ def datetime_subelement_list(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[str],
+    default: str | None,
 ) -> None:
     """Create the subelements for a list of KML datetime values."""
     if value := get_value(
@@ -622,9 +631,9 @@ def coords_subelement_list(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[str],
+    default: str | None,
 ) -> None:
     """Create the subelements for a list of KML coordinate values."""
     if value := get_value(
@@ -651,9 +660,9 @@ def xml_subelement(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional["_XMLObject"],
+    default: "_XMLObject | None",
 ) -> None:
     """
     Add a subelement to an XML element based on the value of an attribute of an object.
@@ -691,9 +700,9 @@ def xml_subelement_list(
     element: Element,
     attr_name: str,
     node_name: str,
-    precision: Optional[int],
+    precision: int | None,
     verbosity: Verbosity,
-    default: Optional[list["_XMLObject"]],
+    default: list["_XMLObject"] | None,
 ) -> None:
     """
     Add subelements to an XML element based on a list attribute of an object.
@@ -1113,8 +1122,14 @@ def attribute_float_kwarg(
 
 
 def _get_enum_value(*, enum_class: type[Enum], text: str, strict: bool) -> Enum:
-    value = enum_class(text)
-    if strict and value.value != text:
+    # Some enum-typed attributes (e.g. SimpleField/@type) are XSD QNames and may
+    # arrive prefixed (e.g. "xsd:string"); the prefix carries no meaning fastkml
+    # needs, so strip it before the lookup. No registered enum's real values
+    # contain a colon, so this is safe for every other enum too.
+    _, _, local_name = text.rpartition(":")
+    local_name = local_name or text
+    value = enum_class(local_name)  # type: ignore[misc]
+    if strict and value.value != local_name:
         msg = f"Value {text} is not a valid value for Enum {enum_class.__name__}"
         raise ValueError(msg)
     return value
@@ -1239,14 +1254,14 @@ def datetime_subelement_kwarg(
     strict: bool,
 ) -> dict[str, "KmlDateTime"]:
     """Extract a KML datetime from a subelement of an XML element."""
-    cls = classes[0]
+    cls = cast("type[KmlDateTime]", classes[0])
     node = element.find(f"{ns}{node_name}")
     if node is None:
         return {}
     node_text = node.text.strip() if node.text else ""
     if node_text:
         try:
-            return {kwarg: cls.parse(node_text)}  # type: ignore[attr-defined]
+            return {kwarg: cls.parse(node_text)}
         except ValueError as exc:
             handle_error(
                 error=exc,
@@ -1270,14 +1285,14 @@ def datetime_subelement_list_kwarg(
 ) -> dict[str, list["KmlDateTime"]]:
     """Extract a list of KML datetime values from subelements of an XML element."""
     args_list: list[KmlDateTime] = []
-    cls = classes[0]
+    cls = cast("type[KmlDateTime]", classes[0])
     if subelements := element.findall(f"{ns}{node_name}"):
         for subelement in subelements:
+            if not subelement.text:
+                continue
             try:
-                args_list.append(
-                    cls.parse(subelement.text),  # type: ignore[attr-defined]
-                )
-            except ValueError as exc:  # noqa: PERF203
+                args_list.append(cls.parse(subelement.text))
+            except ValueError as exc:
                 handle_error(
                     error=exc,
                     strict=strict,
@@ -1357,13 +1372,13 @@ def xml_subelement_kwarg(
         of the specified keyword argument.
 
     """
-    for cls in classes:
+    for cls in cast("tuple[type[_XMLObject], ...]", classes):
         subelement = element.find(
-            f"{ns}{cls.get_tag_name()}",  # type: ignore[attr-defined]
+            f"{ns}{cls.get_tag_name()}",
         )
         if subelement is not None:
             return {
-                kwarg: cls.class_from_element(  # type: ignore[attr-defined]
+                kwarg: cls.class_from_element(
                     ns=ns,
                     name_spaces=name_spaces,
                     element=subelement,
@@ -1405,13 +1420,13 @@ def xml_subelement_list_kwarg(
     args_list = []
     assert node_name is not None  # noqa: S101
     assert name_spaces is not None  # noqa: S101
-    for obj_class in classes:
+    for obj_class in cast("tuple[type[_XMLObject], ...]", classes):
         if subelements := element.findall(
-            f"{ns}{obj_class.get_tag_name()}",  # type: ignore[attr-defined]
+            f"{ns}{obj_class.get_tag_name()}",
         ):
             args_list.extend(
                 [
-                    obj_class.class_from_element(  # type: ignore[attr-defined]
+                    obj_class.class_from_element(
                         ns=ns,
                         name_spaces=name_spaces,
                         element=subelement,
@@ -1457,13 +1472,13 @@ def xml_subelement_list_multi_ns_kwarg(
     assert name_spaces is not None  # noqa: S101
     for name_space in ns_ids:
         ns = name_spaces.get(name_space, "")
-        for obj_class in classes:
+        for obj_class in cast("tuple[type[_XMLObject], ...]", classes):
             if subelements := element.findall(
-                f"{ns}{obj_class.get_tag_name()}",  # type: ignore[attr-defined]
+                f"{ns}{obj_class.get_tag_name()}",
             ):
                 args_list.extend(
                     [
-                        obj_class.class_from_element(  # type: ignore[attr-defined]
+                        obj_class.class_from_element(
                             ns=ns,
                             name_spaces=name_spaces,
                             element=subelement,
@@ -1472,4 +1487,66 @@ def xml_subelement_list_multi_ns_kwarg(
                         for subelement in subelements
                     ],
                 )
+    return {kwarg: args_list} if args_list else {}
+
+
+def xml_subelement_list_kwarg_ordered(
+    *,
+    element: Element,
+    ns_ids: tuple[str, ...],
+    name_spaces: dict[str, str],
+    node_name: str,
+    kwarg: str,
+    classes: tuple[type[object], ...],
+    strict: bool,
+) -> dict[str, list["_XMLObject"]]:
+    """
+    Return subelements in document order, matched across namespaces.
+
+    Unlike ``xml_subelement_list_kwarg``/``xml_subelement_list_multi_ns_kwarg``,
+    which group results by class (i.e. by ``classes`` registration order), this
+    walks the element's direct children once and matches each against every
+    registered class/namespace combination -- preserving the original document
+    order and correctly finding classes registered outside the primary
+    namespace (e.g. ``gx:*``). Use as a ``custom_get_kwarg`` wherever sibling
+    order among differently-typed children is semantically significant (KML's
+    ``Update``/``Create``/``Delete``/``Change`` all require this).
+
+    Args:
+    ----
+        element (Element): The XML element to search within.
+        ns_ids (Tuple[str, ...]): The namespace IDs of the XML element.
+        name_spaces (Dict[str, str]): A dictionary mapping namespace prefixes to URIs.
+        node_name (str): The name of the XML node to search for.
+        kwarg (str): The name of the keyword argument to store the found subelements.
+        classes (Tuple[Type[object], ...]): A tuple of classes that represent the types.
+        strict (bool): A flag indicating whether to enforce strict parsing rules.
+
+    Returns:
+    -------
+        Dict[str, List["_XMLObject"]]: A dictionary containing the specified keyword
+            argument and its list of subelements.
+
+    """
+    assert node_name is not None  # noqa: S101
+    assert name_spaces is not None  # noqa: S101
+    tag_to_ns_class: dict[str, tuple[str, type[_XMLObject]]] = {}
+    for name_space in ns_ids:
+        ns = name_spaces.get(name_space, "")
+        for obj_class in cast("tuple[type[_XMLObject], ...]", classes):
+            tag_to_ns_class[f"{ns}{obj_class.get_tag_name()}"] = (ns, obj_class)
+    args_list = []
+    for child in element:
+        match = tag_to_ns_class.get(child.tag)
+        if match is None:
+            continue
+        ns, obj_class = match
+        args_list.append(
+            obj_class.class_from_element(
+                ns=ns,
+                name_spaces=name_spaces,
+                element=child,
+                strict=strict,
+            ),
+        )
     return {kwarg: args_list} if args_list else {}

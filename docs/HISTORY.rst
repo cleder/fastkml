@@ -1,5 +1,34 @@
 Changelog
 =========
+
+1.5.0 (2026/12/26)
+------------------
+
+- Drop support for Python 3.9 and 3.10.
+- Add support for Python 3.15.
+- Add ``pyuppsala`` as an alternative ``lxml``-compatible XML backend, installable with
+  ``fastkml[pyuppsala]``.
+- Add ``fastkml.CDATA``, a ``str`` subclass for text that should be written as a CDATA
+  section, such as HTML in a ``description`` (requires ``lxml``).
+- Add ``Update``, ``Create``, ``Change``, and ``Delete`` element support to
+  ``NetworkLinkControl``.
+- Constructor keyword arguments beyond ``ns``/``name_spaces`` (e.g. ``id``, ``target_id``)
+  are now keyword-only across the base and mixin classes; update any
+  ``super().__init__()`` calls that passed them positionally.
+- Fix ``from_string`` crashing on XML strings with an encoding declaration.
+- Fix ``Document`` writing its ``Schema`` elements after its features.
+- Fix a crash parsing ``gx:Track`` timestamps when a ``<when>`` element is empty.
+- Fix ``KML`` serializing a parsed ``NetworkLinkControl`` after the document's root
+  feature instead of before it, which produced XML that failed its own bundled schema.
+- Fix ``StyleMap``/``Pair`` silently discarding a nested ``StyleMap`` value instead of
+  parsing it.
+- Fix ``SimpleField``/``SchemaData`` type values rejecting a namespace-prefixed XSD
+  type (e.g. ``xsd:string``); the prefix is now stripped before matching.
+- Replace mypy with ``ty`` and ``pyrefly`` for type checking, with expanded type-hint
+  coverage across the codebase.
+- Consolidate the architecture and usage guides into the Sphinx user documentation.
+
+
 1.4.0 (2025/11/04)
 ------------------
 

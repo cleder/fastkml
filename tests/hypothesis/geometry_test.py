@@ -17,9 +17,8 @@
 """Property based tests of the Geometry classes."""
 
 from collections.abc import Sequence
-from typing import Optional
-from typing import Union
 
+from hypothesis import HealthCheck
 from hypothesis import given
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -38,6 +37,7 @@ from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
 from fastkml.validator import validate
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip
 from tests.hypothesis.strategies import nc_name
@@ -51,11 +51,9 @@ eval_locals = {
     "fastkml": fastkml,
 }
 
-kml_geometry = Union[
-    fastkml.geometry.Point,
-    fastkml.geometry.LineString,
-    fastkml.geometry.Polygon,
-]
+kml_geometry = (
+    fastkml.geometry.Point | fastkml.geometry.LineString | fastkml.geometry.Polygon
+)
 
 coordinates = {
     "coords": st.one_of(st.none(), line_coords(srs=epsg4326, min_points=1)),
@@ -103,6 +101,7 @@ def _test_geometry_str_roundtrip_terse(geometry: kml_geometry) -> None:
         assert new_g.extrude is None
     if hasattr(geometry, "tessellate"):
         assert not isinstance(geometry, fastkml.geometry.Point)
+        assert not isinstance(new_g, fastkml.geometry.Point)
         if geometry.tessellate:
             assert new_g.tessellate is True
         else:
@@ -128,6 +127,7 @@ def _test_geometry_str_roundtrip_verbose(geometry: kml_geometry) -> None:
         assert new_g.extrude == geometry.extrude
     if hasattr(geometry, "tessellate"):
         assert not isinstance(geometry, fastkml.geometry.Point)
+        assert not isinstance(new_g, fastkml.geometry.Point)
         if geometry.tessellate is None:
             assert new_g.tessellate is False
         else:
@@ -139,11 +139,9 @@ class TestLxml(Lxml):
     @settings(deadline=None)
     def test_coordinates_str_roundtrip(
         self,
-        coords: Union[
-            Sequence[tuple[float, float]],
-            Sequence[tuple[float, float, float]],
-            None,
-        ],
+        coords: Sequence[tuple[float, float]]
+        | Sequence[tuple[float, float, float]]
+        | None,
     ) -> None:
         coordinate = fastkml.geometry.Coordinates(coords=coords)
 
@@ -157,11 +155,9 @@ class TestLxml(Lxml):
     @given(**coordinates)
     def test_coordinates_repr_roundtrip(
         self,
-        coords: Union[
-            Sequence[tuple[float, float]],
-            Sequence[tuple[float, float, float]],
-            None,
-        ],
+        coords: Sequence[tuple[float, float]]
+        | Sequence[tuple[float, float, float]]
+        | None,
     ) -> None:
         coordinate = fastkml.geometry.Coordinates(coords=coords)
 
@@ -179,12 +175,12 @@ class TestLxml(Lxml):
     )
     def test_point_repr_roundtrip(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        altitude_mode: Optional[AltitudeMode],
-        tessellate: Optional[bool],  # noqa: ARG002
-        geometry: Optional[Point],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        altitude_mode: AltitudeMode | None,
+        tessellate: bool | None,  # noqa: ARG002
+        geometry: Point | None,
     ) -> None:
         point = fastkml.geometry.Point(
             id=id,
@@ -205,12 +201,12 @@ class TestLxml(Lxml):
     )
     def test_point_str_roundtrip(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],  # noqa: ARG002
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[Point],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,  # noqa: ARG002
+        altitude_mode: AltitudeMode | None,
+        geometry: Point | None,
     ) -> None:
         point = fastkml.geometry.Point(
             id=id,
@@ -231,12 +227,12 @@ class TestLxml(Lxml):
     )
     def test_point_str_roundtrip_terse(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],  # noqa: ARG002
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[Point],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,  # noqa: ARG002
+        altitude_mode: AltitudeMode | None,
+        geometry: Point | None,
     ) -> None:
         point = fastkml.geometry.Point(
             id=id,
@@ -257,12 +253,12 @@ class TestLxml(Lxml):
     )
     def test_point_str_roundtrip_verbose(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],  # noqa: ARG002
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[Point],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,  # noqa: ARG002
+        altitude_mode: AltitudeMode | None,
+        geometry: Point | None,
     ) -> None:
         point = fastkml.geometry.Point(
             id=id,
@@ -283,12 +279,12 @@ class TestLxml(Lxml):
     )
     def test_linestring_repr_roundtrip(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[LineString],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,
+        altitude_mode: AltitudeMode | None,
+        geometry: LineString | None,
     ) -> None:
         line = fastkml.geometry.LineString(
             id=id,
@@ -310,12 +306,12 @@ class TestLxml(Lxml):
     )
     def test_linestring_str_roundtrip(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[LineString],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,
+        altitude_mode: AltitudeMode | None,
+        geometry: LineString | None,
     ) -> None:
         line = fastkml.geometry.LineString(
             id=id,
@@ -337,12 +333,12 @@ class TestLxml(Lxml):
     )
     def test_linestring_str_roundtrip_terse(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[LineString],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,
+        altitude_mode: AltitudeMode | None,
+        geometry: LineString | None,
     ) -> None:
         line = fastkml.geometry.LineString(
             id=id,
@@ -364,12 +360,12 @@ class TestLxml(Lxml):
     )
     def test_linestring_str_roundtrip_verbose(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[LineString],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,
+        altitude_mode: AltitudeMode | None,
+        geometry: LineString | None,
     ) -> None:
         line = fastkml.geometry.LineString(
             id=id,
@@ -391,12 +387,12 @@ class TestLxml(Lxml):
     )
     def test_polygon_repr_roundtrip(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[Polygon],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,
+        altitude_mode: AltitudeMode | None,
+        geometry: Polygon | None,
     ) -> None:
         polygon = fastkml.geometry.Polygon(
             id=id,
@@ -418,12 +414,12 @@ class TestLxml(Lxml):
     )
     def test_polygon_str_roundtrip(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[Polygon],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,
+        altitude_mode: AltitudeMode | None,
+        geometry: Polygon | None,
     ) -> None:
         polygon = fastkml.geometry.Polygon(
             id=id,
@@ -445,12 +441,12 @@ class TestLxml(Lxml):
     )
     def test_polygon_str_roundtrip_terse(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[Polygon],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,
+        altitude_mode: AltitudeMode | None,
+        geometry: Polygon | None,
     ) -> None:
         polygon = fastkml.geometry.Polygon(
             id=id,
@@ -472,12 +468,12 @@ class TestLxml(Lxml):
     )
     def test_polygon_str_roundtrip_verbose(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        extrude: Optional[bool],
-        tessellate: Optional[bool],
-        altitude_mode: Optional[AltitudeMode],
-        geometry: Optional[Polygon],
+        id: str | None,
+        target_id: str | None,
+        extrude: bool | None,
+        tessellate: bool | None,
+        altitude_mode: AltitudeMode | None,
+        geometry: Polygon | None,
     ) -> None:
         polygon = fastkml.geometry.Polygon(
             id=id,
@@ -489,3 +485,62 @@ class TestLxml(Lxml):
         )
 
         _test_geometry_str_roundtrip_verbose(polygon)
+
+
+class TestPyuppsala(Pyuppsala, TestLxml):
+    # Reusing `TestLxml`'s hypothesis-wrapped test methods (rather than
+    # duplicating their `@given` strategy and body) makes hypothesis flag
+    # `HealthCheck.differing_executors`, since the same underlying test
+    # function is now invoked from two classes. That's exactly what's
+    # happening here, deliberately, so it's suppressed rather than avoided.
+    #
+    # `test_coordinates_str_roundtrip` already carries an explicit
+    # `@settings(deadline=None)`. `settings.__call__` refuses to decorate a
+    # test that has already been settings-decorated, so instead of
+    # rewrapping it with `settings(...)(...)` like the others below, merge
+    # the extra `suppress_health_check` into its existing settings object
+    # in place.
+    test_coordinates_str_roundtrip = TestLxml.test_coordinates_str_roundtrip
+    test_coordinates_str_roundtrip._hypothesis_internal_use_settings = settings(
+        parent=test_coordinates_str_roundtrip._hypothesis_internal_use_settings,
+        suppress_health_check=[HealthCheck.differing_executors],
+    )
+    test_coordinates_repr_roundtrip = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_coordinates_repr_roundtrip)
+    test_point_repr_roundtrip = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_point_repr_roundtrip)
+    test_point_str_roundtrip = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_point_str_roundtrip)
+    test_point_str_roundtrip_terse = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_point_str_roundtrip_terse)
+    test_point_str_roundtrip_verbose = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_point_str_roundtrip_verbose)
+    test_linestring_repr_roundtrip = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_linestring_repr_roundtrip)
+    test_linestring_str_roundtrip = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_linestring_str_roundtrip)
+    test_linestring_str_roundtrip_terse = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_linestring_str_roundtrip_terse)
+    test_linestring_str_roundtrip_verbose = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_linestring_str_roundtrip_verbose)
+    test_polygon_repr_roundtrip = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_polygon_repr_roundtrip)
+    test_polygon_str_roundtrip = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_polygon_str_roundtrip)
+    test_polygon_str_roundtrip_terse = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_polygon_str_roundtrip_terse)
+    test_polygon_str_roundtrip_verbose = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_polygon_str_roundtrip_verbose)

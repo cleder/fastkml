@@ -25,6 +25,7 @@ from fastkml.exceptions import KMLParseError
 from fastkml.geometry import Coordinates
 from fastkml.geometry import Point
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 
@@ -160,7 +161,7 @@ class TestPoint(StdLibrary):
 
     def test_to_string_empty_geometry(self) -> None:
         """Test the to_string method."""
-        point = Point(geometry=geo.Point(None, None))  # type: ignore[arg-type]
+        point = Point(geometry=geo.Point(None, None))  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
 
         assert not point
 
@@ -298,3 +299,7 @@ class TestPoint(StdLibrary):
 
 class TestPointLxml(Lxml, TestPoint):
     """Test with lxml."""
+
+
+class TestPointPyuppsala(Pyuppsala, TestPoint):
+    """Test with pyuppsala."""

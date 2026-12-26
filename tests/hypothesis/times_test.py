@@ -20,15 +20,16 @@ These tests use the hypothesis library to generate random input for the
 functions under test. The tests are run with pytest.
 """
 
-from typing import Optional
-
+from hypothesis import HealthCheck
 from hypothesis import given
+from hypothesis import settings
 from hypothesis import strategies as st
 
 import fastkml
 import fastkml.enums
 import fastkml.times
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip_terse
@@ -45,9 +46,9 @@ class TestTimes(Lxml):
     )
     def test_fuzz_time_stamp(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        timestamp: Optional[fastkml.times.KmlDateTime],
+        id: str | None,
+        target_id: str | None,
+        timestamp: fastkml.times.KmlDateTime | None,
     ) -> None:
         time_stamp = fastkml.TimeStamp(id=id, target_id=target_id, timestamp=timestamp)
 
@@ -64,10 +65,10 @@ class TestTimes(Lxml):
     )
     def test_fuzz_time_span(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        begin: Optional[fastkml.times.KmlDateTime],
-        end: Optional[fastkml.times.KmlDateTime],
+        id: str | None,
+        target_id: str | None,
+        begin: fastkml.times.KmlDateTime | None,
+        end: fastkml.times.KmlDateTime | None,
     ) -> None:
         time_span = fastkml.TimeSpan(id=id, target_id=target_id, begin=begin, end=end)
 
@@ -75,3 +76,17 @@ class TestTimes(Lxml):
         assert_str_roundtrip(time_span)
         assert_str_roundtrip_terse(time_span)
         assert_str_roundtrip_verbose(time_span)
+
+
+class TestPyuppsala(Pyuppsala, TestTimes):
+    # Reusing `TestTimes`'s hypothesis-wrapped test method (rather than
+    # duplicating its `@given` strategy and body) makes hypothesis flag
+    # `HealthCheck.differing_executors`, since the same underlying test
+    # function is now invoked from two classes. That's exactly what's
+    # happening here, deliberately, so it's suppressed rather than avoided.
+    test_fuzz_time_stamp = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestTimes.test_fuzz_time_stamp)
+    test_fuzz_time_span = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestTimes.test_fuzz_time_span)

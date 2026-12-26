@@ -16,9 +16,10 @@
 """Test gx Track and MultiTrack."""
 
 from collections.abc import Iterable
-from typing import Optional
 
+from hypothesis import HealthCheck
 from hypothesis import given
+from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.provisional import urls
 
@@ -28,6 +29,7 @@ import fastkml.enums
 import fastkml.gx.data
 import fastkml.types
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip_terse
@@ -87,11 +89,11 @@ class TestLxml(Lxml):
     )
     def test_fuzz_track_track_items(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        altitude_mode: Optional[fastkml.enums.AltitudeMode],
-        track_items: Optional[Iterable[fastkml.gx.TrackItem]],
-        extended_data: Optional[fastkml.ExtendedData],
+        id: str | None,
+        target_id: str | None,
+        altitude_mode: fastkml.enums.AltitudeMode | None,
+        track_items: Iterable[fastkml.gx.TrackItem] | None,
+        extended_data: fastkml.ExtendedData | None,
     ) -> None:
         track = fastkml.gx.Track(
             id=id,
@@ -129,11 +131,11 @@ class TestLxml(Lxml):
     )
     def test_fuzz_multi_track(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        altitude_mode: Optional[fastkml.enums.AltitudeMode],
-        tracks: Optional[Iterable[fastkml.gx.Track]],
-        interpolate: Optional[bool],
+        id: str | None,
+        target_id: str | None,
+        altitude_mode: fastkml.enums.AltitudeMode | None,
+        tracks: Iterable[fastkml.gx.Track] | None,
+        interpolate: bool | None,
     ) -> None:
         multi_track = fastkml.gx.MultiTrack(
             id=id,
@@ -147,3 +149,17 @@ class TestLxml(Lxml):
         assert_str_roundtrip(multi_track)
         assert_str_roundtrip_terse(multi_track)
         assert_str_roundtrip_verbose(multi_track)
+
+
+class TestPyuppsala(Pyuppsala, TestLxml):
+    # Reusing `TestLxml`'s hypothesis-wrapped test methods (rather than
+    # duplicating their `@given` strategies and bodies) makes hypothesis flag
+    # `HealthCheck.differing_executors`, since the same underlying test
+    # function is now invoked from two classes. That's exactly what's
+    # happening here, deliberately, so it's suppressed rather than avoided.
+    test_fuzz_track_track_items = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_track_track_items)
+    test_fuzz_multi_track = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_multi_track)

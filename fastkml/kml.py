@@ -33,11 +33,8 @@ from pathlib import Path
 from typing import IO
 from typing import Any
 from typing import AnyStr
-from typing import Optional
-from typing import Union
+from typing import Self
 from typing import cast
-
-from typing_extensions import Self
 
 from fastkml import config
 from fastkml import validator
@@ -58,23 +55,18 @@ from fastkml.types import Element
 
 logger = logging.getLogger(__name__)
 
-kml_children = Union[
-    Folder,
-    Document,
-    Placemark,
-    GroundOverlay,
-    PhotoOverlay,
-    NetworkLinkControl,
-]
+kml_children = (
+    Folder | Document | Placemark | GroundOverlay | PhotoOverlay | NetworkLinkControl
+)
 
 
-def lxml_parse_and_validate(
-    file: Union[Path, str, IO[AnyStr]],
+def parse_and_validate(
+    file: Path | str | IO[AnyStr],
     strict: bool,
-    validate: Optional[bool],
+    validate: bool | None,
 ) -> Element:
     """
-    Parse and validate a KML file using lxml.
+    Parse and validate a KML file using a rich etree backend (lxml or pyuppsala).
 
     Args:
     ----
@@ -89,21 +81,21 @@ def lxml_parse_and_validate(
 
     Raises:
     ------
-        TypeError: If lxml is not available.
+        TypeError: If neither lxml nor another compatible backend is available.
 
     """
     if strict and validate is None:
         validate = True
-    tree = config.etree.parse(
-        file,
-        parser=config.etree.XMLParser(
-            huge_tree=True,
-            recover=True,
-        ),
-    )
+    try:
+        parser = config.etree.XMLParser(huge_tree=True, recover=True)
+    except NotImplementedError:
+        # Some backends (e.g. pyuppsala) don't support recover-mode parsing.
+        parser = config.etree.XMLParser(huge_tree=True)
+    tree = config.etree.parse(file, parser=parser)
+    root = tree.getroot()
     if validate:
-        validator.validate(element=tree)
-    return cast("Element", tree.getroot())
+        validator.validate(element=root)
+    return root
 
 
 class KML(_XMLObject):
@@ -116,9 +108,9 @@ class KML(_XMLObject):
 
     def __init__(
         self,
-        ns: Optional[str] = None,
-        name_spaces: Optional[dict[str, str]] = None,
-        features: Optional[Iterable[kml_children]] = None,
+        ns: str | None = None,
+        name_spaces: dict[str, str] | None = None,
+        features: Iterable[kml_children] | None = None,
         **kwargs: Any,
     ) -> None:
         """
@@ -152,7 +144,7 @@ class KML(_XMLObject):
 
     def etree_element(
         self,
-        precision: Optional[int] = None,
+        precision: int | None = None,
         verbosity: Verbosity = Verbosity.normal,
     ) -> Element:
         """
@@ -174,10 +166,14 @@ class KML(_XMLObject):
                 f"{self.ns}{self.get_tag_name()}",
             )
             root.set("xmlns", config.KMLNS[1:-1])
-        elif hasattr(config.etree, "LXML_VERSION"):
+        elif config.etree.__name__ != "xml.etree.ElementTree":
+            # lxml and lxml-compatible backends (e.g. pyuppsala) support a
+            # `None` key in `nsmap` to declare a default namespace; the
+            # stdlib's `Element` doesn't accept `nsmap` at all. lxml-stubs'
+            # `_NSMapArg` doesn't model this.
             root = config.etree.Element(
                 f"{self.ns}{self.get_tag_name()}",
-                nsmap={None: self.ns[1:-1]},
+                nsmap={None: self.ns[1:-1]},  # type: ignore[dict-item]
             )
         else:
             root = config.etree.Element(
@@ -192,7 +188,7 @@ class KML(_XMLObject):
             verbosity=verbosity,
             default=None,
         )
-        return cast("Element", root)
+        return root
 
     def append(
         self,
@@ -204,12 +200,12 @@ class KML(_XMLObject):
     @classmethod
     def parse(
         cls,
-        file: Union[Path, str, IO[AnyStr]],
+        file: Path | str | IO[AnyStr],
         *,
-        ns: Optional[str] = None,
-        name_spaces: Optional[dict[str, str]] = None,
+        ns: str | None = None,
+        name_spaces: dict[str, str] | None = None,
         strict: bool = True,
-        validate: Optional[bool] = None,
+        validate: bool | None = None,
     ) -> Self:
         """
         Parse a KML file and return a KML object.
@@ -230,11 +226,14 @@ class KML(_XMLObject):
 
         """
         try:
-            root = lxml_parse_and_validate(file, strict, validate)
+            root = parse_and_validate(file, strict, validate)
         except TypeError:
             root = config.etree.parse(file).getroot()
         if ns is None:
-            ns = root.tag[:-3] if root.tag.endswith("kml") else ""
+            # lxml-stubs declares `_Element.tag` with a legacy type comment
+            # that pyrefly doesn't resolve to `str`.
+            tag = cast("str", root.tag)
+            ns = tag[:-3] if tag.endswith("kml") else ""
         name_spaces = name_spaces or {}
         if ns:
             name_spaces["kml"] = ns
@@ -251,7 +250,7 @@ class KML(_XMLObject):
         file_path: Path,
         *,
         prettyprint: bool = True,
-        precision: Optional[int] = None,
+        precision: int | None = None,
         verbosity: Verbosity = Verbosity.normal,
     ) -> None:
         """
@@ -292,18 +291,23 @@ registry.register(
     KML,
     RegistryItem(
         ns_ids=("kml",),
+        # NetworkLinkControl must come first: xml_subelement_list_kwarg groups
+        # parsed children by class in this tuple's order rather than preserving
+        # document order, and the XSD's KmlType requires NetworkLinkControl
+        # (at most one) before the root feature (at most one) regardless of
+        # how they were ordered in the source document.
         classes=(
+            NetworkLinkControl,
             Document,
             Folder,
             Placemark,
             GroundOverlay,
             PhotoOverlay,
             NetworkLink,
-            NetworkLinkControl,
         ),
         node_name=(
-            "Document,Folder,Placemark,GroundOverlay,PhotoOverlay,NetworkLink,"
-            "NetworkLinkControl"
+            "NetworkLinkControl,Document,Folder,Placemark,GroundOverlay,"
+            "PhotoOverlay,NetworkLink"
         ),
         attr_name="features",
         get_kwarg=xml_subelement_list_kwarg,

@@ -21,6 +21,7 @@ from fastkml import kml
 from fastkml.utils import find
 from fastkml.utils import find_all
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 
@@ -209,5 +210,9 @@ class TestFindAll(StdLibrary):
             assert data.schema_url == "#TrailHeadTypeId"
 
 
-class TestFindAllLxml(Lxml):
+class TestFindAllLxml(Lxml, TestFindAll):
     """Run the tests using lxml."""
+
+
+class TestFindAllPyuppsala(Pyuppsala, TestFindAll):
+    """Run the tests using pyuppsala."""

@@ -17,10 +17,10 @@
 
 from collections.abc import Iterable
 from functools import partial
-from typing import Optional
-from typing import Union
 
+from hypothesis import HealthCheck
 from hypothesis import given
+from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.provisional import urls
 
@@ -29,6 +29,7 @@ import fastkml.data
 import fastkml.enums
 import fastkml.gx.data
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip_terse
@@ -72,9 +73,9 @@ class TestLxml(Lxml):
     )
     def test_fuzz_simple_field(
         self,
-        name: Optional[str],
-        type_: Optional[fastkml.enums.DataType],
-        display_name: Optional[str],
+        name: str | None,
+        type_: fastkml.enums.DataType | None,
+        display_name: str | None,
     ) -> None:
         simple_field = fastkml.data.SimpleField(
             name=name,
@@ -95,10 +96,10 @@ class TestLxml(Lxml):
     )
     def test_fuzz_schema(
         self,
-        id: Optional[str],
-        name: Optional[str],
-        fields: Optional[Iterable[fastkml.data.SimpleField]],
-        array_fields: Optional[Iterable[fastkml.gx.data.SimpleArrayField]],
+        id: str | None,
+        name: str | None,
+        fields: Iterable[fastkml.data.SimpleField] | None,
+        array_fields: Iterable[fastkml.gx.data.SimpleArrayField] | None,
     ) -> None:
         schema = fastkml.Schema(
             id=id,
@@ -121,11 +122,11 @@ class TestLxml(Lxml):
     )
     def test_fuzz_data(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        name: Optional[str],
-        value: Optional[str],
-        display_name: Optional[str],
+        id: str | None,
+        target_id: str | None,
+        name: str | None,
+        value: str | None,
+        display_name: str | None,
     ) -> None:
         data = fastkml.Data(
             id=id,
@@ -146,8 +147,8 @@ class TestLxml(Lxml):
     )
     def test_fuzz_simple_data(
         self,
-        name: Optional[str],
-        value: Optional[str],
+        name: str | None,
+        value: str | None,
     ) -> None:
         simple_data = fastkml.data.SimpleData(
             name=name,
@@ -168,11 +169,11 @@ class TestLxml(Lxml):
     )
     def test_fuzz_schema_data(
         self,
-        id: Optional[str],
-        target_id: Optional[str],
-        schema_url: Optional[str],
-        data: Optional[Iterable[fastkml.data.SimpleData]],
-        array_data: Optional[Iterable[fastkml.gx.data.SimpleArrayData]],
+        id: str | None,
+        target_id: str | None,
+        schema_url: str | None,
+        data: Iterable[fastkml.data.SimpleData] | None,
+        array_data: Iterable[fastkml.gx.data.SimpleArrayData] | None,
     ) -> None:
         schema_data = fastkml.SchemaData(
             id=id,
@@ -210,7 +211,7 @@ class TestLxml(Lxml):
     )
     def test_fuzz_extended_data(
         self,
-        elements: Optional[Iterable[Union[fastkml.Data, fastkml.SchemaData]]],
+        elements: Iterable[fastkml.Data | fastkml.SchemaData] | None,
     ) -> None:
         extended_data = fastkml.ExtendedData(
             elements=(
@@ -224,3 +225,29 @@ class TestLxml(Lxml):
         assert_str_roundtrip(extended_data)
         assert_str_roundtrip_terse(extended_data)
         assert_str_roundtrip_verbose(extended_data)
+
+
+class TestPyuppsala(Pyuppsala, TestLxml):
+    # Reusing `TestLxml`'s hypothesis-wrapped test method (rather than
+    # duplicating its `@given` strategy and body) makes hypothesis flag
+    # `HealthCheck.differing_executors`, since the same underlying test
+    # function is now invoked from two classes. That's exactly what's
+    # happening here, deliberately, so it's suppressed rather than avoided.
+    test_fuzz_simple_field = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_simple_field)
+    test_fuzz_schema = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_schema)
+    test_fuzz_data = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_data)
+    test_fuzz_simple_data = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_simple_data)
+    test_fuzz_schema_data = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_schema_data)
+    test_fuzz_extended_data = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_extended_data)

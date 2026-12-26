@@ -19,10 +19,12 @@
 import pytest
 
 from fastkml import containers
+from fastkml import data
 from fastkml import features
 from fastkml import kml
 from fastkml import styles
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 
@@ -39,6 +41,7 @@ class TestStdLibrary(StdLibrary):
         </kml>"""
 
         k = kml.KML.from_string(doc, strict=False)
+        assert isinstance(k.features[0], containers.Document)
         assert k.features[0].visibility
         assert k.features[0].isopen
 
@@ -52,6 +55,7 @@ class TestStdLibrary(StdLibrary):
         </kml>"""
 
         k = kml.KML.from_string(doc, strict=False)
+        assert isinstance(k.features[0], containers.Document)
         assert k.features[0].visibility == 0
         assert k.features[0].isopen is False
 
@@ -66,8 +70,28 @@ class TestStdLibrary(StdLibrary):
 
         d = kml.KML.from_string(doc, strict=False)
 
+        assert isinstance(d.features[0], containers.Document)
         assert d.features[0].visibility is None
         assert d.features[0].isopen
+
+    def test_document_schemata_precede_features(self) -> None:
+        """The KML schema requires `Schema` elements before any feature."""
+        document = containers.Document(
+            name="doc",
+            features=[features.Placemark(), containers.Folder()],
+            schemata=[data.Schema(id="a"), data.Schema(id="b")],
+        )
+
+        element = document.etree_element()
+
+        assert [child.tag.split("}")[1] for child in element] == [
+            "name",
+            "Schema",
+            "Schema",
+            "Placemark",
+            "Folder",
+        ]
+        assert [child.get("id") for child in element][1:3] == ["a", "b"]
 
     def test_container_creation(self) -> None:
         container = containers._Container(
@@ -140,6 +164,7 @@ class TestStdLibrary(StdLibrary):
         k = kml.KML.from_string(doc)
         assert len(k.features) == 1
         document = k.features[0]
+        assert isinstance(document, containers.Document)
 
         style0 = document.get_style_by_url(
             "http://localhost:8080/somepath#exampleStyleDocument",
@@ -147,8 +172,10 @@ class TestStdLibrary(StdLibrary):
         style1 = document.get_style_by_url("somepath#linestyleExample")
         style2 = document.get_style_by_url("#styleMapExample")
 
+        assert isinstance(style0, styles.Style)
         assert isinstance(style0.styles[0], styles.LabelStyle)
         assert style0.id == "exampleStyleDocument"
+        assert isinstance(style1, styles.Style)
         assert isinstance(style1.styles[0], styles.LineStyle)
         assert style1.id == "linestyleExample"
         assert isinstance(style2, styles.StyleMap)
@@ -157,3 +184,7 @@ class TestStdLibrary(StdLibrary):
 
 class TestLxml(Lxml, TestStdLibrary):
     """Test with lxml."""
+
+
+class TestPyuppsala(Pyuppsala, TestStdLibrary):
+    """Test with pyuppsala."""

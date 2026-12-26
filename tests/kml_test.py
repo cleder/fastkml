@@ -20,17 +20,21 @@ import io
 import pathlib
 import tempfile
 import zipfile
+from unittest import mock
 
 import pygeoif as geo
 import pytest
 from pygeoif.geometry import Polygon
 
+from fastkml import config
 from fastkml import containers
 from fastkml import features
 from fastkml import kml
 from fastkml.containers import Document
+from fastkml.containers import Folder
 from fastkml.features import Placemark
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 BASEDIR = pathlib.Path(__file__).parent
@@ -50,6 +54,7 @@ class TestStdLibrary(StdLibrary):
         </Placemark> </kml>""",
         )
         doc2 = kml.KML.from_string(doc.to_string())
+        assert isinstance(doc.features[0], Placemark)
         assert isinstance(doc.features[0].geometry, geo.LinearRing)
         assert doc.to_string() == doc2.to_string()
 
@@ -282,6 +287,7 @@ class TestKmlFromString(StdLibrary):
 
         k = kml.KML.from_string(doc)
         assert len(k.features) == 1
+        assert isinstance(k.features[0], Document)
         assert len(k.features[0].features) == 2
         k2 = kml.KML.from_string(k.to_string())
         assert k.to_string() == k2.to_string()
@@ -329,6 +335,7 @@ class TestKmlFromString(StdLibrary):
 
         k = kml.KML.from_string(doc)
         assert len(k.features) == 1
+        assert isinstance(k.features[0], Folder)
         assert len(k.features[0].features) == 3
         k2 = kml.KML.from_string(k.to_string())
         assert k.to_string() == k2.to_string()
@@ -347,6 +354,7 @@ class TestKmlFromString(StdLibrary):
 
         k = kml.KML.from_string(doc)
         assert len(k.features) == 1
+        assert isinstance(k.features[0], Placemark)
         assert k.features[0].name == "Simple placemark"
         k2 = kml.KML.from_string(k.to_string())
         assert k.to_string() == k2.to_string()
@@ -469,6 +477,7 @@ class TestKmlFromString(StdLibrary):
 
         k = kml.KML.from_string(doc)
         assert len(k.features) == 1
+        assert isinstance(k.features[0], Placemark)
         assert isinstance(k.features[0].geometry, Polygon)
         k2 = kml.KML.from_string(k.to_string())
         assert k.to_string() == k2.to_string()
@@ -520,6 +529,7 @@ class TestKmlFromString(StdLibrary):
 
         k = kml.KML.from_string(doc)
         assert len(k.features) == 1
+        assert isinstance(k.features[0], Placemark)
         assert isinstance(k.features[0].geometry, geo.MultiPoint)
         assert len(list(k.features[0].geometry.geoms)) == 12
         k2 = kml.KML.from_string(k.to_string())
@@ -532,6 +542,8 @@ class TestKmlFromString(StdLibrary):
         </Placemark> </kml>"""
 
         k = kml.KML.from_string(doc)
+        assert isinstance(k.features[0], Placemark)
+        assert k.features[0].snippet is not None
         assert k.features[0].snippet.text == "Short Desc"
         assert k.features[0].snippet.max_lines == 2
         k.features[0].snippet = features.Snippet(
@@ -613,8 +625,30 @@ class TestLxml(Lxml, TestStdLibrary):
     """Test with lxml."""
 
 
+class TestPyuppsala(Pyuppsala, TestStdLibrary):
+    """Test with pyuppsala."""
+
+
 class TestLxmlParseKML(Lxml, TestParseKML):
     """Test with Lxml."""
+
+    def test_parse_without_recover_support(self) -> None:
+        """Fall back to strict parsing if the backend cannot recover."""
+        parser = config.etree.XMLParser(huge_tree=True)
+        doc = io.StringIO('<kml xmlns="http://www.opengis.net/kml/2.2"/>')
+
+        with mock.patch.object(
+            config.etree,
+            "XMLParser",
+            side_effect=[NotImplementedError, parser],
+        ) as xml_parser:
+            root = kml.parse_and_validate(doc, strict=False, validate=False)
+
+        assert root.tag == "{http://www.opengis.net/kml/2.2}kml"
+        assert xml_parser.call_args_list == [
+            mock.call(huge_tree=True, recover=True),
+            mock.call(huge_tree=True),
+        ]
 
     def test_from_string_with_unbound_prefix_strict(self) -> None:
         doc = io.StringIO(
@@ -665,9 +699,80 @@ class TestLxmlParseKML(Lxml, TestParseKML):
         assert len(k.features) == 0
 
 
+class TestParseKMLPyuppsala(Pyuppsala, TestParseKML):
+    """Test with pyuppsala."""
+
+    def test_from_string_with_unbound_prefix_strict(self) -> None:
+        """
+        Pyuppsala has no recover-mode parser.
+
+        Unlike lxml's `recover=True`, an undeclared namespace prefix fails at
+        parse time here rather than surfacing as a schema-validation
+        `AssertionError`.
+        """
+        doc = io.StringIO(
+            '<kml xmlns="http://www.opengis.net/kml/2.2">'
+            "<Placemark><ExtendedData>"
+            "<lc:attachment>image.png</lc:attachment>"
+            "</ExtendedData>"
+            "</Placemark> </kml>",
+        )
+
+        with pytest.raises(config.etree.XMLSyntaxError):
+            kml.KML.parse(doc, ns="{http://www.opengis.net/kml/2.2}")
+
+    def test_from_string_with_unbound_prefix_relaxed(self) -> None:
+        """
+        `strict=False` only relaxes schema validation.
+
+        It doesn't relax well-formedness/namespace parsing, so this still
+        fails to parse under pyuppsala.
+        """
+        doc = io.StringIO(
+            '<kml xmlns="http://www.opengis.net/kml/2.2">'
+            "<Placemark><ExtendedData>"
+            "<lc:attachment>image.png</lc:attachment>"
+            "</ExtendedData>"
+            "</Placemark> </kml>",
+        )
+
+        with pytest.raises(config.etree.XMLSyntaxError):
+            kml.KML.parse(doc, strict=False)
+
+    def test_from_string_with_unbound_prefix_strict_no_validate(self) -> None:
+        """
+        `validate=False` only skips schema validation.
+
+        It doesn't skip parsing, so this still fails to parse under
+        pyuppsala.
+        """
+        doc = io.StringIO(
+            '<kml xmlns="http://www.opengis.net/kml/2.2">'
+            "<Placemark><ExtendedData>"
+            "<lc:attachment>image.png</lc:attachment>"
+            "</ExtendedData>"
+            "</Placemark> </kml>",
+        )
+
+        with pytest.raises(config.etree.XMLSyntaxError):
+            kml.KML.parse(
+                doc,
+                ns="{http://www.opengis.net/kml/2.2}",
+                validate=False,
+            )
+
+
 class TestWriteKMLLxmk(Lxml, TestWriteKML):
     """Test with lxml."""
 
 
+class TestWriteKMLPyuppsala(Pyuppsala, TestWriteKML):
+    """Test with pyuppsala."""
+
+
 class TestKmlFromStringLxml(Lxml, TestKmlFromString):
     """Test with lxml."""
+
+
+class TestKmlFromStringPyuppsala(Pyuppsala, TestKmlFromString):
+    """Test with pyuppsala."""

@@ -16,11 +16,11 @@
 """Test Link and Icon."""
 
 import string
-from typing import Optional
-from typing import Union
 
 import pytest
+from hypothesis import HealthCheck
 from hypothesis import given
+from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.provisional import urls
 
@@ -28,6 +28,7 @@ import fastkml
 import fastkml.enums
 from fastkml.validator import validate
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip
 from tests.hypothesis.common import assert_str_roundtrip_terse
@@ -69,17 +70,17 @@ class TestLxml(Lxml):
     @given(**common_link)
     def test_fuzz_link(
         self,
-        cls: Union[type[fastkml.Link], type[fastkml.Icon]],
-        id: Optional[str],
-        target_id: Optional[str],
-        href: Optional[str],
-        refresh_mode: Optional[fastkml.enums.RefreshMode],
-        refresh_interval: Optional[float],
-        view_refresh_mode: Optional[fastkml.enums.ViewRefreshMode],
-        view_refresh_time: Optional[float],
-        view_bound_scale: Optional[float],
-        view_format: Optional[str],
-        http_query: Optional[str],
+        cls: type[fastkml.Link] | type[fastkml.Icon],
+        id: str | None,
+        target_id: str | None,
+        href: str | None,
+        refresh_mode: fastkml.enums.RefreshMode | None,
+        refresh_interval: float | None,
+        view_refresh_mode: fastkml.enums.ViewRefreshMode | None,
+        view_refresh_time: float | None,
+        view_bound_scale: float | None,
+        view_format: str | None,
+        http_query: str | None,
     ) -> None:
         link = cls(
             id=id,
@@ -98,3 +99,14 @@ class TestLxml(Lxml):
         assert_str_roundtrip(link)
         assert_str_roundtrip_terse(link)
         assert_str_roundtrip_verbose(link)
+
+
+class TestPyuppsala(Pyuppsala, TestLxml):
+    # Reusing `TestLxml`'s hypothesis-wrapped test method (rather than
+    # duplicating its `@given` strategy and body) makes hypothesis flag
+    # `HealthCheck.differing_executors`, since the same underlying test
+    # function is now invoked from two classes. That's exactly what's
+    # happening here, deliberately, so it's suppressed rather than avoided.
+    test_fuzz_link = settings(
+        suppress_health_check=[HealthCheck.differing_executors],
+    )(TestLxml.test_fuzz_link)

@@ -16,8 +16,6 @@
 
 """Test the Outer and Inner Boundary classes."""
 
-from typing import Union
-
 import pygeoif.geometry as geo
 import pytest
 
@@ -28,6 +26,7 @@ from fastkml.geometry import InnerBoundaryIs
 from fastkml.geometry import LinearRing
 from fastkml.geometry import OuterBoundaryIs
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 
@@ -80,7 +79,7 @@ class TestBoundaries(StdLibrary):
 
     def _test_boundary_geometry_error(
         self,
-        boundary_class: Union[type[InnerBoundaryIs], type[OuterBoundaryIs]],
+        boundary_class: type[InnerBoundaryIs] | type[OuterBoundaryIs],
     ) -> None:
         p = geo.LinearRing(((1, 2), (2, 0)))
         coords = ((1, 2), (2, 0), (0, 0), (1, 2))
@@ -140,4 +139,8 @@ class TestBoundaries(StdLibrary):
 
 
 class TestBoundariesLxml(Lxml, TestBoundaries):
+    pass
+
+
+class TestBoundariesPyuppsala(Pyuppsala, TestBoundaries):
     pass

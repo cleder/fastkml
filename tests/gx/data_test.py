@@ -24,6 +24,7 @@ from fastkml.enums import DataType
 from fastkml.gx.data import SimpleArrayData
 from fastkml.gx.data import SimpleArrayField
 from tests.base import Lxml
+from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 
@@ -61,8 +62,8 @@ class TestStdLibrary(StdLibrary):
             "name": "Integer",
             "display_name": "An Integer",
         }
-        s.array_fields = [SimpleArrayField(**fields)]  # type: ignore[arg-type]
-        assert s.array_fields[0] == SimpleArrayField(**fields)  # type: ignore[arg-type]
+        s.array_fields = [SimpleArrayField(**fields)]  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+        assert s.array_fields[0] == SimpleArrayField(**fields)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
 
     def test_schema_from_string(self) -> None:
         doc = """    <Schema id="schema"
@@ -187,3 +188,7 @@ class TestStdLibrary(StdLibrary):
 
 class TestLxml(Lxml, TestStdLibrary):
     """Test with lxml."""
+
+
+class TestPyuppsala(Pyuppsala, TestStdLibrary):
+    """Test with pyuppsala."""

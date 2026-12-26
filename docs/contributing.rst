@@ -73,7 +73,7 @@ for VSCode, which needs the output to be in the ``xml`` format produced with
 ``--cov-report=xml``.
 
 Building the Documentation
--------------------------
+--------------------------
 
 To build and preview the documentation locally:
 
@@ -93,6 +93,77 @@ To build and preview the documentation locally:
     The generated HTML files will be in `docs/_build/html`. Open `index.html` in your browser to preview.
 
 If you encounter issues, ensure you have Sphinx and the required extensions installed, and that your virtual environment is activated.
+
+Type Checking
+-------------
+
+fastkml is type-checked with `ty <https://github.com/astral-sh/ty>`_ and
+`pyrefly <https://pyrefly.org/>`_, not ``mypy``. Both are run in CI because they disagree
+with each other often enough that relying on just one gives a false sense of completeness;
+expect them to catch different subsets of the same bugs.
+
+A few gotchas worth knowing before you touch type annotations or the ``pyproject.toml``
+type-checker config:
+
+* ``# type: ignore[code]`` (mypy's bracketed suppression syntax) is not portable. ``ty``
+  only honors a bare ``# type: ignore`` and treats the bracketed form as inert noise;
+  ``pyrefly`` does honor it. Each tool also has its own dedicated syntax
+  (``# ty: ignore[rule-name]`` and ``# pyrefly: ignore[error-kind]``). Where a suppression
+  needs to satisfy both tools, keep the original mypy-style comment and append the
+  ``ty``-specific one on the same line rather than replacing it.
+* ``pyrefly``'s TOML configuration keys are ``snake_case`` (``replace_imports_with_any``)
+  even though its CLI flags are kebab-case (``--replace-imports-with-any``) and its
+  error-kind names (used as dict keys, e.g. under ``[tool.pyrefly.errors]``) are hyphenated
+  to match the CLI's rule-name spelling. There is no single consistent casing convention
+  across the config surface — after any config edit, run both ``pyrefly dump-config``
+  (catches structural/parse mistakes) and ``pyrefly check`` (catches behavioral ones), since
+  either can look clean while the other flags a problem.
+* A duck-typing ``Protocol`` used to abstract over an optional backend (e.g. ``lxml`` vs.
+  the stdlib ``xml.etree.ElementTree`` fallback) is not assignable to a concrete class
+  parameter, even when it is structurally compatible at every call site. Where internal code
+  needs the richer backend's real type, alias the ``Protocol`` to it under
+  ``TYPE_CHECKING`` and keep the structural ``Protocol`` only for the genuinely
+  backend-agnostic public API.
+
+Run ``ty check`` and ``pyrefly check`` locally the same way CI does before opening a pull
+request that touches type annotations, and re-run ``python -m pytest`` both with and without
+optional runtime dependencies (like ``lxml``) installed if you changed anything import- or
+typing-related in a module with a runtime fallback path.
+
+Code Guidelines
+---------------
+
+Implementing ``__bool__`` for XMLObject Classes
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+When implementing ``__bool__`` for classes that inherit from ``_XMLObject``, follow these
+principles:
+
+* An ``_XMLObject`` should evaluate to ``False`` if it provides no meaningful information
+  beyond default values—meaning a client would not notice if it were absent.
+* If an element has required fields per the KML specification (e.g., ``Update`` requires
+  ``targetHref``), the element should evaluate to ``False`` when those required fields
+  are missing, since the element cannot be applied without them.
+* For elements with optional content, evaluate to ``True`` only if meaningful data is present.
+
+Example:
+
+.. code-block:: python
+
+    def __bool__(self) -> bool:
+        """
+        Check if the element can be meaningfully applied.
+
+        Returns True only if required fields are present.
+        """
+        return bool(self.required_field)  # False if required field is missing
+
+Example Scripts
+^^^^^^^^^^^^^^^
+
+All Python scripts in the ``examples/`` directory must be valid and executable without
+raising exceptions. Each example should be self-contained and demonstrate a working
+use case of the library.
 
 Submitting Changes
 ------------------

@@ -35,7 +35,7 @@ Features
 * **Simple and fast**: Easy-to-use API with fast performance
 * **Geometry support**: Handles geometries as pygeoif_ objects, compatible with any geometry that implements the ``__geo_interface__`` protocol, such as shapely_
 * **Cross-platform compatibility**: Tested on `CPython <https://python.org>`_, `PyPy <https://www.pypy.org/>`_ and `GraalPy <https://www.graalvm.org/python/>`_
-* **Python 3.9+**: Works on alternative Python implementations that support Python *>=3.9*
+* **Python 3.11+**: Works on alternative Python implementations that support Python *>=3.11*
 
 Status
 ======
@@ -122,11 +122,13 @@ Installation
 Basic Installation
 ------------------
 
-Install the package using pip:
+Add FastKML to your project by installing it from PyPI.
+You can install it using uv, pip, or conda.
 
 .. code-block:: bash
 
-    pip install fastkml
+    uv add fastkml
+
 
 This will install FastKML with all required dependencies.
 
@@ -137,7 +139,21 @@ For enhanced performance, install with lxml:
 
 .. code-block:: bash
 
-    pip install "fastkml[lxml]"
+    uv add "fastkml[lxml]"
+
+Alternatively, pyuppsala_ (a pure-Rust, memory-safe XML library) can be used
+in place of lxml:
+
+.. code-block:: bash
+
+    uv add "fastkml[pyuppsala]"
+
+Using pip
+---------
+
+.. code-block:: bash
+
+    pip install fastkml
 
 Using Conda
 -----------
@@ -161,6 +177,7 @@ Optional Dependencies
 ---------------------
 
 * lxml_ - For improved XML parsing performance (recommended)
+* pyuppsala_ - A pure-Rust, memory-safe alternative to lxml
 
 Documentation
 =============
@@ -170,9 +187,9 @@ You can find all of the documentation for FastKML at `fastkml.readthedocs.org <h
 Limitations
 ===========
 
-Currently, the only major feature missing for the full Google Earth experience
-is the `gx extension
-<https://developers.google.com/kml/documentation/kmlreference#kmlextensions>`_.
+FastKML does not model every element of the KML specification -- for example
+``xal:AddressDetails`` and the ``<kml>`` root's arbitrary ``hint`` attribute
+are not currently supported.
 
 Please submit a PR with the features you'd like to see implemented.
 
@@ -183,6 +200,7 @@ We welcome contributions! Please check out our `contributing guide <docs/contrib
 
 .. _pygeoif: https://pypi.python.org/pypi/pygeoif/
 .. _lxml: https://pypi.python.org/pypi/lxml
+.. _pyuppsala: https://pypi.python.org/pypi/pyuppsala
 .. _arrow: https://pypi.python.org/pypi/arrow
 .. _OGC: https://www.ogc.org/standard/kml/
 .. _shapely: https://shapely.readthedocs.io/
