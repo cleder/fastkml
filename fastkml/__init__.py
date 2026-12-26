@@ -86,6 +86,7 @@ from fastkml.styles import StyleUrl
 from fastkml.times import KmlDateTime
 from fastkml.times import TimeSpan
 from fastkml.times import TimeStamp
+from fastkml.types import CDATA
 from fastkml.utils import find
 from fastkml.utils import find_all
 from fastkml.validator import get_schema_parser
@@ -94,6 +95,7 @@ from fastkml.views import Camera
 from fastkml.views import LookAt
 
 __all__ = [
+    "CDATA",
     "KML",
     "Alias",
     "AtomAuthor",

@@ -17,7 +17,7 @@
 
 from typing import TYPE_CHECKING
 
-__all__ = ["Element"]
+__all__ = ["CDATA", "Element"]
 
 if TYPE_CHECKING:
     # fastkml treats lxml as the reference etree implementation for static
@@ -52,3 +52,19 @@ else:
 
         def remove(self, element: "Element") -> None:
             """Remove an element from the current element."""
+
+
+class CDATA(str):
+    """
+    Text to be written as a CDATA section, e.g. HTML in a description.
+
+    It is a normal string otherwise. Backends without CDATA support (the standard
+    library and pyuppsala) write it as escaped text, which is equivalent XML.
+    """
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        """Keep the type in the representation of fastkml objects."""
+        cls = self.__class__
+        return f"{cls.__module__}.{cls.__name__}({super().__repr__()})"

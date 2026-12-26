@@ -42,6 +42,7 @@ from pygeoif.types import PointType
 from fastkml import config
 from fastkml.enums import Verbosity
 from fastkml.exceptions import KMLParseError
+from fastkml.types import CDATA
 from fastkml.types import Element
 
 __all__ = [
@@ -92,7 +93,16 @@ logger = logging.getLogger(__name__)
 
 def clean_string(value: str | None) -> str | None:
     """Clean and validate a string value, returning None if empty."""
-    return value.strip() or None if value else None
+    if not value or not (stripped := value.strip()):
+        return None
+    return CDATA(stripped) if isinstance(value, CDATA) else stripped
+
+
+def _element_text(value: str) -> str:
+    """Wrap CDATA values for backends that can write CDATA sections."""
+    if isinstance(value, CDATA) and hasattr(config.etree, "CDATA"):
+        return cast("str", config.etree.CDATA(value))
+    return value
 
 
 def handle_error(
@@ -220,7 +230,7 @@ def node_text(
         verbosity=verbosity,
         default=default,
     ):
-        element.text = value
+        element.text = _element_text(value)
 
 
 def text_subelement(
@@ -261,7 +271,7 @@ def text_subelement(
             element,
             f"{obj.ns}{node_name}",
         )
-        subelement.text = value
+        subelement.text = _element_text(value)
 
 
 def text_subelement_kml(
@@ -302,7 +312,7 @@ def text_subelement_kml(
             element,
             f"{config.KMLNS}{node_name}",
         )
-        subelement.text = value
+        subelement.text = _element_text(value)
 
 
 def text_subelement_list(
@@ -344,7 +354,7 @@ def text_subelement_list(
                 element,
                 f"{obj.ns}{node_name}",
             )
-            subelement.text = item
+            subelement.text = _element_text(item)
 
 
 def text_attribute(
