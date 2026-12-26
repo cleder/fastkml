@@ -189,7 +189,7 @@ jobs:
           startsWith(github.ref, 'refs/tags')
         run: |
           python -m pip install vercheck
-          vercheck $GITHUB_REF_NAME fastkml/about.py
+          vercheck --py fastkml/about.py $GITHUB_REF_NAME
 
   test-publish:
     if: >-
