@@ -27,6 +27,13 @@ try:  # pragma: no cover
 except ImportError:  # pragma: no cover
     LXML = False
 
+try:  # pragma: no cover
+    import pyuppsala.etree
+
+    PYUPPSALA = True
+except ImportError:  # pragma: no cover
+    PYUPPSALA = False
+
 from fastkml import config
 from fastkml.validator import get_schema_parser
 
@@ -40,7 +47,6 @@ class StdLibrary:
         config.set_default_namespaces()
 
 
-@pytest.mark.skipif(not LXML, reason="lxml not installed")
 class Lxml:
     """
     Configure test to run with lxml.
@@ -50,6 +56,24 @@ class Lxml:
 
     def setup_method(self) -> None:
         """Ensure to always test with the lxml parse."""
+        # Not a class mark: that would also skip subclasses using another backend.
+        if not LXML:  # pragma: no cover
+            pytest.skip("lxml not installed")
         config.set_etree_implementation(lxml.etree)
+        config.set_default_namespaces()
+        get_schema_parser()
+
+
+@pytest.mark.skipif(not PYUPPSALA, reason="pyuppsala not installed")
+class Pyuppsala:
+    """
+    Configure test to run with pyuppsala.
+
+    Use this mixin as the first base class in the test classes.
+    """
+
+    def setup_method(self) -> None:
+        """Ensure to always test with pyuppsala's lxml-compatible etree."""
+        config.set_etree_implementation(pyuppsala.etree)
         config.set_default_namespaces()
         get_schema_parser()
