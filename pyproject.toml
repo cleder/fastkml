@@ -51,7 +51,7 @@ complexity = [
     "radon",
 ]
 dev = [
-    "fastkml[complexity,docs,linting,lxml,tests,typing]",
+    "fastkml[complexity,docs,linting,lxml,pyuppsala,tests,typing]",
     "pre-commit",
     "shapely",
 ]
@@ -72,13 +72,12 @@ linting = [
 ]
 lxml = [
     "lxml",
-    # xmldiff hard-requires lxml, so it lives here rather than in `tests` --
-    # `tests` alone must stay installable on PyPy/GraalPy/CPython-dev
-    # environments that don't have a prebuilt lxml wheel available.
     "xmldiff",
 ]
+pyuppsala = [
+    "pyuppsala>=0.13.3",
+]
 tests = [
-    # 6.156+ has no cp315 wheel yet; unpin once hypothesis publishes one.
     "hypothesis[dateutil]<6.156",
     "pytest",
     "pytest-cov",
@@ -142,42 +141,21 @@ force_single_line = true
 line_length = 88
 
 [tool.pyrefly]
+ignore-missing-imports = [
+    "*",
+]
 preset = "strict"
-ignore-missing-imports = ["*"]
-# lxml has no py.typed/inline stubs; lxml-stubs (installed for `ty`'s benefit,
-# which resolves it correctly) uses legacy `# type:` comments that pyrefly
-# misparses as literal `Ellipsis` values (e.g. `_Element.tag`/`.text`), so
-# pyrefly treats lxml as untyped instead.
-# xmldiff's action types are plain collections.namedtuple(..., defaults=[...])
-# calls with no py.typed marker; pyrefly misreads their fields (e.g. flags a
-# real "oldtext" field on UpdateTextIn as unexpected, and types "prefix" on
-# InsertNamespace/DeleteNamespace as `str` instead of `str | None`). `ty`
-# handles the same calls correctly.
-replace_imports_with_any = ["lxml.*", "xmldiff.*"]
+replace_imports_with_any = [
+    "lxml.*",
+    "xmldiff.*",
+]
+sub-config = [
+    { errors = { missing-attribute = "ignore" }, matches = "examples/**/*" },
+    { errors = { missing-attribute = "ignore" }, matches = "tests/**/*" },
+]
 
 [tool.pyrefly.errors]
-# Adding @override to ~80 call sites across nearly every module (__repr__,
-# __init__, get_tag_name, parse, ...) is pure ceremony for this codebase's
-# heavy, intentional use of inheritance; ty leaves this rule off by default.
 missing-override-decorator = "ignore"
-
-[[tool.pyrefly.sub-config]]
-matches = "tests/**/*"
-
-[tool.pyrefly.sub-config.errors]
-# Tests routinely construct an object and immediately assert on a field
-# typed `X | None`/`A | B | None` without a narrowing check first; mirrors
-# the old mypy per-module `union-attr` override for tests.*.
-missing-attribute = "ignore"
-
-[[tool.pyrefly.sub-config]]
-matches = "examples/**/*"
-
-[tool.pyrefly.sub-config.errors]
-# Example scripts demonstrate walking a heterogeneous feature tree and the
-# registry's dynamic-attribute-injection extension pattern (see
-# transform_cascading_style.py); neither is expressible in the class stubs.
-missing-attribute = "ignore"
 
 [tool.pyright]
 exclude = [
@@ -217,6 +195,7 @@ select = [
 "examples/*.py" = [
     "ANN001",
     "ANN201",
+    "CPY001",
     "D100",
     "D104",
     "D401",
@@ -224,7 +203,6 @@ select = [
     "INP001",
     "S311",
     "T201",
-    "CPY001",
 ]
 "fastkml/helpers.py" = [
     "ARG001",
@@ -294,13 +272,10 @@ include = [
 ]
 
 [tool.ty.overrides.rules]
-# Same rationale as the pyrefly tests/**/* sub-config above.
 invalid-assignment = "ignore"
 missing-attribute = "ignore"
 
 [tool.ty.rules]
-# Promote checks ty leaves at "warn"/"ignore" by default, to match the
-# strictness previously provided by mypy's strict flags.
 missing-override-decorator = "ignore"
 missing-type-argument = "error"
 possibly-missing-attribute = "error"
