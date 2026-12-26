@@ -5,6 +5,8 @@ Changelog
 ------------------
 
 - Drop support for Python 3.9.
+- Add ``fastkml.CDATA``, a ``str`` subclass for text that should be written as a CDATA
+  section, such as HTML in a ``description`` (requires ``lxml``).
 - Add ``Update``, ``Create``, ``Change``, and ``Delete`` element support to
   ``NetworkLinkControl``.
 - Constructor keyword arguments beyond ``ns``/``name_spaces`` (e.g. ``id``, ``target_id``)

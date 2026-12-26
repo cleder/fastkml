@@ -238,3 +238,17 @@ see the CO2 emissions per capita grow over time, Google Earth Web does not suppo
 time animations, but
 `Cesium Ion <https://ion.cesium.com/stories/viewer/?id=602c8c64-72aa-4c57-8a01-752b6fbc62d0>`_
 can display the time animation.
+
+HTML in descriptions
+--------------------
+
+Wrap text in :class:`fastkml.types.CDATA` to write it as a CDATA section instead of
+escaped text. This needs ``lxml``; other backends escape it, which is equivalent XML.
+
+.. code-block:: pycon
+
+    >>> placemark = fastkml.Placemark(description=fastkml.CDATA("<b>bold</b>"))
+    >>> "<![CDATA[<b>bold</b>]]>" in placemark.to_string()
+    True
+
+CDATA sections in parsed files are read as ordinary strings.
