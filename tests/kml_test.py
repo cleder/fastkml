@@ -20,6 +20,7 @@ import io
 import pathlib
 import tempfile
 import zipfile
+from unittest import mock
 
 import pygeoif as geo
 import pytest
@@ -630,6 +631,24 @@ class TestPyuppsala(Pyuppsala, TestStdLibrary):
 
 class TestLxmlParseKML(Lxml, TestParseKML):
     """Test with Lxml."""
+
+    def test_parse_without_recover_support(self) -> None:
+        """Fall back to strict parsing if the backend cannot recover."""
+        parser = config.etree.XMLParser(huge_tree=True)
+        doc = io.StringIO('<kml xmlns="http://www.opengis.net/kml/2.2"/>')
+
+        with mock.patch.object(
+            config.etree,
+            "XMLParser",
+            side_effect=[NotImplementedError, parser],
+        ) as xml_parser:
+            root = kml.parse_and_validate(doc, strict=False, validate=False)
+
+        assert root.tag == "{http://www.opengis.net/kml/2.2}kml"
+        assert xml_parser.call_args_list == [
+            mock.call(huge_tree=True, recover=True),
+            mock.call(huge_tree=True),
+        ]
 
     def test_from_string_with_unbound_prefix_strict(self) -> None:
         doc = io.StringIO(
