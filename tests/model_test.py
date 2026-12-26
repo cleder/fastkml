@@ -156,9 +156,9 @@ class TestModel(StdLibrary):
         assert not fastkml.model.Scale.from_string(xml)
 
 
-class TestModelLxml(TestModel, Lxml):
+class TestModelLxml(Lxml, TestModel):
     pass
 
 
-class TestModelPyuppsala(TestModel, Pyuppsala):
+class TestModelPyuppsala(Pyuppsala, TestModel):
     pass

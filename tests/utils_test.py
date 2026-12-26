@@ -210,9 +210,9 @@ class TestFindAll(StdLibrary):
             assert data.schema_url == "#TrailHeadTypeId"
 
 
-class TestFindAllLxml(Lxml):
+class TestFindAllLxml(Lxml, TestFindAll):
     """Run the tests using lxml."""
 
 
-class TestFindAllPyuppsala(Pyuppsala):
+class TestFindAllPyuppsala(Pyuppsala, TestFindAll):
     """Run the tests using pyuppsala."""

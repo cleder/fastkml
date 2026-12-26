@@ -75,7 +75,7 @@ lxml = [
     "xmldiff",
 ]
 pyuppsala = [
-    "pyuppsala==0.13.3",
+    "pyuppsala>=0.13.3",
 ]
 tests = [
     "hypothesis[dateutil]<6.156",
