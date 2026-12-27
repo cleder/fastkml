@@ -56,8 +56,11 @@ extensions = [
     "sphinx.ext.autosummary",
     "sphinx.ext.coverage",
     "sphinx.ext.viewcode",
+    "sphinx_copybutton",
 ]
 autosummary_generate = True
+# Copy only the code of an example, without its prompts and output.
+copybutton_exclude = ".linenos, .gp, .go"
 
 
 templates_path = ["_templates"]
