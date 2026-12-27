@@ -1,0 +1,124 @@
+{
+  "module": "fastkml.helpers",
+  "records": [
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/enums.py": "df3f22e3462e2b7fea63cc2e102a2f8c2bffc014",
+        "fastkml/gx/track.py": "bf20464f45d769b840a422e23501b3749abec58c",
+        "fastkml/helpers.py": "114c3c92857a54a8e10ad14f79a63e1792de9b65",
+        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
+      },
+      "evidence": [
+        "fastkml/helpers.py:157",
+        "fastkml/helpers.py:159",
+        "fastkml/gx/track.py:274",
+        "fastkml/enums.py:161",
+        "fastkml/times.py:221"
+      ],
+      "function_hash": "80836ea29cabcb38ba945aa00b527eaf7fb76f1cd69dcdbdc3a8fbbc60e32d9d",
+      "history": [],
+      "last_reason": "coord is a coordinate tuple and has no get_ns_id, so the original raises AttributeError inside get_ns and returns obj.ns. None does exactly the same. The only get_ns_id definitions are on an enum class and KmlDateTime, neither of which is a coordinate.",
+      "mutant": "fastkml.helpers.x_coords_subelement_list__mutmut_11",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "get_ns(obj, None) instead of get_ns(obj, coord)."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        ".venv/lib/python3.14/site-packages/lxml/etree.pyx": "149a414df04e316ad4b08c67a7706bb1bb725e8f",
+        ".venv/lib/python3.14/site-packages/pyuppsala/etree.py": "8a052ea1de728641eebd04d9814666850555b1e4",
+        "fastkml/config.py": "f009c63b6e3be4700338dd7c54b270a7e7af28b4",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/xml/etree/ElementTree.py": "dafe5b1b8a0c3f7b1ddbdadf49f2a536489faaba"
+      },
+      "evidence": [
+        ".venv/lib/python3.14/site-packages/lxml/etree.pyx:3616",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/xml/etree/ElementTree.py:731",
+        ".venv/lib/python3.14/site-packages/pyuppsala/etree.py:2034",
+        ".venv/lib/python3.14/site-packages/pyuppsala/etree.py:2074"
+      ],
+      "function_hash": "bf4c59627df8c894ff74503e88eb524164c2de3b197557f6fd58dfb95050051e",
+      "history": [],
+      "last_reason": "All supported etree backends compare the encoding name case-insensitively, both for the codec and for deciding whether to write an XML declaration, so the bytes are identical.",
+      "mutant": "fastkml.helpers.x_handle_error__mutmut_8",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "tostring encoding 'UTF-8' changed to 'utf-8'."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/helpers.py": "114c3c92857a54a8e10ad14f79a63e1792de9b65",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/encodings/__init__.py": "298177eb8003a7af233fc286f2dfd954cb0cfd2d"
+      },
+      "evidence": [
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/encodings/__init__.py:85",
+        "fastkml/helpers.py:137"
+      ],
+      "function_hash": "bf4c59627df8c894ff74503e88eb524164c2de3b197557f6fd58dfb95050051e",
+      "history": [],
+      "last_reason": "Python codec lookup normalises the name and is case-insensitive; both spellings resolve to the same UTF-8 codec.",
+      "mutant": "fastkml.helpers.x_handle_error__mutmut_10",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "bytes.decode codec name 'UTF-8' changed to 'utf-8'."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        ".venv/lib/python3.14/site-packages/lxml/etree.pyx": "149a414df04e316ad4b08c67a7706bb1bb725e8f",
+        ".venv/lib/python3.14/site-packages/pyuppsala/etree.py": "8a052ea1de728641eebd04d9814666850555b1e4",
+        "fastkml/config.py": "f009c63b6e3be4700338dd7c54b270a7e7af28b4",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/xml/etree/ElementTree.py": "dafe5b1b8a0c3f7b1ddbdadf49f2a536489faaba"
+      },
+      "evidence": [
+        ".venv/lib/python3.14/site-packages/lxml/etree.pyx:3616",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/xml/etree/ElementTree.py:731",
+        ".venv/lib/python3.14/site-packages/pyuppsala/etree.py:2034",
+        ".venv/lib/python3.14/site-packages/pyuppsala/etree.py:2074"
+      ],
+      "function_hash": "bf4c59627df8c894ff74503e88eb524164c2de3b197557f6fd58dfb95050051e",
+      "history": [],
+      "last_reason": "All supported etree backends compare the encoding name case-insensitively, both for the codec and for deciding whether to write an XML declaration, so the bytes are identical.",
+      "mutant": "fastkml.helpers.x_handle_error__mutmut_18",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "tostring encoding 'UTF-8' changed to 'utf-8'."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/helpers.py": "114c3c92857a54a8e10ad14f79a63e1792de9b65",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/encodings/__init__.py": "298177eb8003a7af233fc286f2dfd954cb0cfd2d"
+      },
+      "evidence": [
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/encodings/__init__.py:85",
+        "fastkml/helpers.py:137"
+      ],
+      "function_hash": "bf4c59627df8c894ff74503e88eb524164c2de3b197557f6fd58dfb95050051e",
+      "history": [],
+      "last_reason": "Python codec lookup normalises the name and is case-insensitive; both spellings resolve to the same UTF-8 codec.",
+      "mutant": "fastkml.helpers.x_handle_error__mutmut_20",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "bytes.decode codec name 'UTF-8' changed to 'utf-8'."
+    }
+  ],
+  "version": 2
+}

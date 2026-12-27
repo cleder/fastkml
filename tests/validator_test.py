@@ -147,6 +147,82 @@ class TestLxml(Lxml):
         ):
             assert validate(element=element)
 
+    def test_validate_logs_parent_of_invalid_element(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """
+        A user with invalid KML is shown the element around the error.
+
+        Showing the whole document, or no XML at all, makes the fault hard to find.
+        """
+        element = config.etree.fromstring(
+            '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark>'
+            "<name>Town</name><visibility>maybe</visibility>"
+            "</Placemark></Document></kml>",
+        )
+
+        with pytest.raises(AssertionError):
+            validate(element=element)
+
+        # pyrefly: ignore[bad-index, unsupported-operation]
+        assert caplog.records[0].args[1].startswith("<Placemark")  # ty: ignore[invalid-argument-type, not-subscriptable]
+
+    def test_validate_logs_non_ascii_text_unescaped(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """
+        A user with non-ASCII text, such as place names, can read it in the context.
+
+        Numeric character references cannot be matched to the source document.
+        """
+        element = config.etree.fromstring(
+            '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark>'
+            "<name>Zürich</name><visibility>maybe</visibility>"
+            "</Placemark></Document></kml>",
+        )
+
+        with pytest.raises(AssertionError):
+            validate(element=element)
+
+        # pyrefly: ignore[bad-index, not-iterable, unsupported-operation]
+        assert "<name>Zürich</name>" in caplog.records[0].args[1]  # ty: ignore[invalid-argument-type, not-subscriptable, unsupported-operator]
+
+    def test_validate_element_against_custom_schema(self, tmp_path: Path) -> None:
+        """
+        A caller's own XSD is used, not silently the bundled OGC KML 2.2 schema.
+
+        Source: fastkml/validator.py, `validate` docstring (`schema` is the path
+        to the XML schema file).
+        """
+        schema = tmp_path / "custom.xsd"
+        schema.write_text(
+            '<schema xmlns="http://www.w3.org/2001/XMLSchema">'
+            '<element name="custom" type="string"/>'
+            "</schema>",
+        )
+        element = config.etree.Element("custom")
+
+        assert validate(schema=schema, element=element)
+
+    def test_validate_logs_indented_xml_context(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """No business rule could be found for this behaviour."""
+        element = config.etree.fromstring(
+            '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark>'
+            "<name>Town</name><visibility>maybe</visibility>"
+            "</Placemark></Document></kml>",
+        )
+
+        with pytest.raises(AssertionError):
+            validate(element=element)
+
+        # pyrefly: ignore[bad-index, not-iterable, unsupported-operation]
+        assert "\n  <name>Town</name>\n" in caplog.records[0].args[1]  # ty: ignore[invalid-argument-type, not-subscriptable, unsupported-operator]
+
 
 class TestPyuppsala(Pyuppsala):
     def setup_method(self) -> None:
@@ -206,3 +282,14 @@ class TestPyuppsala(Pyuppsala):
             match=r"^No element declaration found for 'kml' and no xsi:type supplied$",
         ):
             assert validate(element=element)
+
+
+def test_assert_valid_prefers_assert_method() -> None:
+    """No business rule could be found for this behaviour."""
+    schema_parser = mock.Mock(spec=["assert_", "assertValid"])
+    element = config.etree.Element("kml")
+
+    assert_valid(schema_parser, element)
+
+    schema_parser.assert_.assert_called_once_with(element)
+    schema_parser.assertValid.assert_not_called()

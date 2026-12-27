@@ -1,0 +1,176 @@
+{
+  "module": "fastkml.times",
+  "records": [
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
+      },
+      "evidence": [
+        "fastkml/times.py:88",
+        "fastkml/times.py:145",
+        "fastkml/times.py:153",
+        "fastkml/times.py:152"
+      ],
+      "function_hash": "b853fc4bd83f458de6631df49e62c9ad5dd2083f87dfdc9fb901ca213b9d46c3",
+      "history": [],
+      "last_reason": "The only changed case is a non-datetime dt with resolution None. adjust_date_to_resolution returns a plain date unchanged under either date or datetime resolution, and the second expression in __init__ then turns datetime resolution back into date for a non-datetime self.dt. Final self.dt and self.r",
+      "mutant": "fastkml.times.x\u01c1KmlDateTime\u01c1__init____mutmut_3",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "With no resolution given, a plain date now defaults to datetime resolution instead of date resolution."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
+      },
+      "evidence": [
+        "fastkml/times.py:205",
+        "fastkml/times.py:212",
+        "fastkml/times.py:218"
+      ],
+      "function_hash": "dd57ad09ef27d9f5357654cf11cf4a90912d002bfcea78ae07a849d3620ec3cc",
+      "history": [],
+      "last_reason": "The initial value is never read: the date branch assigns resolution unconditionally before using it, and the datetime branch does not use the local.",
+      "mutant": "fastkml.times.x\u01c1KmlDateTime\u01c1parse__mutmut_1",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "Initial resolution = None becomes \"\"."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
+      },
+      "evidence": [
+        "fastkml/times.py:206",
+        "fastkml/times.py:211",
+        "fastkml/times.py:218"
+      ],
+      "function_hash": "dd57ad09ef27d9f5357654cf11cf4a90912d002bfcea78ae07a849d3620ec3cc",
+      "history": [],
+      "last_reason": "The initial value is never read: dt is assigned before its only use in the date branch, and the datetime branch does not use it.",
+      "mutant": "fastkml.times.x\u01c1KmlDateTime\u01c1parse__mutmut_2",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "Initial dt = None becomes \"\"."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
+      },
+      "evidence": [
+        "fastkml/times.py:209"
+      ],
+      "function_hash": "dd57ad09ef27d9f5357654cf11cf4a90912d002bfcea78ae07a849d3620ec3cc",
+      "history": [],
+      "last_reason": "Only '2020--31', a day without a month, tells the two apart: the original silently reads it as 2020-01-01, the mutant rejects it. Do not require the lenient result in a test.",
+      "mutant": "fastkml.times.x\u01c1KmlDateTime\u01c1parse__mutmut_15",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "suspected_bug",
+      "summary": "The month default changes from 1 to 2."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
+      },
+      "evidence": [
+        "fastkml/times.py:210",
+        "fastkml/times.py:213",
+        "fastkml/times.py:87",
+        "fastkml/times.py:85"
+      ],
+      "function_hash": "dd57ad09ef27d9f5357654cf11cf4a90912d002bfcea78ae07a849d3620ec3cc",
+      "history": [],
+      "last_reason": "The default is used only when the day group is absent. Resolution is then year_month or year, and adjust_date_to_resolution rebuilds the date with day 1. Day 2 is valid in every month, so no new error can occur.",
+      "mutant": "fastkml.times.x\u01c1KmlDateTime\u01c1parse__mutmut_22",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "Default day when the day group is absent becomes 2 instead of 1."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
+      },
+      "evidence": [
+        "fastkml/times.py:211",
+        "fastkml/times.py:145",
+        "fastkml/times.py:149"
+      ],
+      "function_hash": "dd57ad09ef27d9f5357654cf11cf4a90912d002bfcea78ae07a849d3620ec3cc",
+      "history": [],
+      "last_reason": "dt is a date, not a datetime, so __init__ turns a None resolution into DateTimeResolution.date. The year and year_month cases overwrite it afterwards.",
+      "mutant": "fastkml.times.x\u01c1KmlDateTime\u01c1parse__mutmut_30",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "resolution = DateTimeResolution.date becomes None in the date branch."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        ".venv/lib/python3.14/site-packages/arrow/arrow.py": "d40927ed202e5869c5d97e64c1a0de9caf93c1a1",
+        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
+      },
+      "evidence": [
+        "fastkml/times.py:145",
+        "fastkml/times.py:150",
+        ".venv/lib/python3.14/site-packages/arrow/arrow.py:844"
+      ],
+      "function_hash": "dd57ad09ef27d9f5357654cf11cf4a90912d002bfcea78ae07a849d3620ec3cc",
+      "history": [],
+      "last_reason": "Arrow's .datetime always returns a datetime, and __init__ turns a None (default) resolution into DateTimeResolution.datetime for a datetime.",
+      "mutant": "fastkml.times.x\u01c1KmlDateTime\u01c1parse__mutmut_46",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "Datetime branch passes None as resolution."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        ".venv/lib/python3.14/site-packages/arrow/arrow.py": "d40927ed202e5869c5d97e64c1a0de9caf93c1a1",
+        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
+      },
+      "evidence": [
+        "fastkml/times.py:145",
+        "fastkml/times.py:150",
+        ".venv/lib/python3.14/site-packages/arrow/arrow.py:844"
+      ],
+      "function_hash": "dd57ad09ef27d9f5357654cf11cf4a90912d002bfcea78ae07a849d3620ec3cc",
+      "history": [],
+      "last_reason": "Arrow's .datetime always returns a datetime, and __init__ turns a None (default) resolution into DateTimeResolution.datetime for a datetime.",
+      "mutant": "fastkml.times.x\u01c1KmlDateTime\u01c1parse__mutmut_48",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "Datetime branch omits the resolution argument."
+    }
+  ],
+  "version": 2
+}

@@ -278,6 +278,48 @@ class TestStdLibrary(StdLibrary):
         assert len(polygon.inner_boundaries) == 0
         assert "tessellate>1</" in polygon.to_string()
 
+    def test_init_keeps_explicit_namespace(self) -> None:
+        """
+        A caller's namespace is used as given.
+
+        Otherwise the Polygon is written in another XML namespace than requested.
+        """
+        polygon = Polygon(ns="")
+
+        assert polygon.ns == ""
+
+    def test_init_keeps_custom_name_spaces(self) -> None:
+        """
+        A user's namespace prefixes stay on the Polygon.
+
+        Otherwise lookups of their custom namespaces fail.
+        """
+        polygon = Polygon(name_spaces={"foo": "{http://example.com/foo}"})
+
+        assert polygon.name_spaces["foo"] == "{http://example.com/foo}"
+
+    def test_from_string_keeps_target_id(self) -> None:
+        """
+        A parsed Polygon keeps its targetId.
+
+        Losing it breaks the user's reference to a loaded object, needed for Update.
+        """
+        doc = '<Polygon xmlns="http://www.opengis.net/kml/2.2" targetId="target-1"/>'
+
+        polygon = Polygon.from_string(doc)
+
+        assert polygon.target_id == "target-1"
+
+    def test_init_keeps_additional_kwargs(self) -> None:
+        """
+        Additional attributes, e.g. from registered extensions, stay on the Polygon.
+
+        Otherwise that data is silently lost.
+        """
+        polygon = Polygon(custom_attribute="value")
+
+        assert polygon.custom_attribute == "value"
+
 
 class TestLxml(Lxml, TestStdLibrary):
     """Test with lxml."""

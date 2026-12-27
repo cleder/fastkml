@@ -1,0 +1,158 @@
+{
+  "module": "fastkml.geometry",
+  "records": [
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/geometry.py": "d393b74112f33f6617bd31eab9203537ae64da45",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/encodings/utf_8.py": "1bf6336571547bcec3f5aa7978ff1c7f247490ce"
+      },
+      "evidence": [
+        "fastkml/geometry.py:122",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/encodings/utf_8.py:35"
+      ],
+      "function_hash": "a483204a6015127e4e240f0b23ac97b256da2f12fb41b590b7dabac56f88f8f9",
+      "history": [],
+      "last_reason": "Python codec lookup ignores case, so both names resolve to the same utf-8 codec (checked with codecs.lookup: both return name 'utf-8'). The decoded XML string, the log message and the KMLParseError are identical, so no test can observe the change.",
+      "mutant": "fastkml.geometry.x_handle_invalid_geometry_error__mutmut_10",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "The codec name passed to .decode() changes from \"UTF-8\" to \"utf-8\"."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/base.py": "8cf31a89621c1dff4d61d0a512e04d3c9e244bbf",
+        "fastkml/geometry.py": "d393b74112f33f6617bd31eab9203537ae64da45",
+        "fastkml/kml_base.py": "1f3909a81398ac9042b604ad89f3e1a70b65fb10"
+      },
+      "evidence": [
+        "fastkml/geometry.py:606",
+        "fastkml/geometry.py:617",
+        "fastkml/base.py:130",
+        "fastkml/geometry.py:689"
+      ],
+      "function_hash": "59ac720f9de36766f4757849d9d8b2747212a5cb246ce47528cc6b3e007b54a1",
+      "history": [],
+      "last_reason": "The fallback runs only when isinstance(other, LineString) is false. The inherited method is _XMLObject.__eq__, which returns False unless type(self) is type(other). self is a LineString or subclass, so an operand of the same type would have taken the first branch. Both other and None therefore give ",
+      "mutant": "fastkml.geometry.x\u01c1LineString\u01c1__eq____mutmut_17",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "The fallback for non-LineString operands calls super().__eq__(None) instead of super().__eq__(other)."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/abstract_geometry.py": "4b12637a73cdb1500b99157e592a623668bf6565",
+        "fastkml/base.py": "8cf31a89621c1dff4d61d0a512e04d3c9e244bbf",
+        "fastkml/geometry.py": "d393b74112f33f6617bd31eab9203537ae64da45",
+        "fastkml/kml_base.py": "1f3909a81398ac9042b604ad89f3e1a70b65fb10"
+      },
+      "evidence": [
+        "fastkml/geometry.py:437",
+        "fastkml/geometry.py:448",
+        "fastkml/base.py:130"
+      ],
+      "function_hash": "4081b31afb99dda6401ce36a06c332e8221b62a27a85dd6a01731b8c7cb63865",
+      "history": [],
+      "last_reason": "The fallback is reached only when other is not a Point instance. The next __eq__ in the MRO is _XMLObject.__eq__, which returns self.__dict__ == other.__dict__ only if type(self) is type(other), else False. self is a Point, so a same-typed other would have taken the isinstance branch. For both the o",
+      "mutant": "fastkml.geometry.x\u01c1Point\u01c1__eq____mutmut_17",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "In the non-Point fallback, super().__eq__(other) becomes super().__eq__(None)."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/geometry.py": "d393b74112f33f6617bd31eab9203537ae64da45"
+      },
+      "evidence": [
+        "fastkml/geometry.py:376",
+        "fastkml/geometry.py:388"
+      ],
+      "function_hash": "924c8b1934f5fe337f3de4a092340846670ed6ae305a0d2706211d315c806a25",
+      "history": [],
+      "last_reason": "Both geometry and kml_coordinates being set has already raised. So a truthy geometry implies kml_coordinates is None, and both conditions enter the block. The only extra entry under `or` is a None or falsy geometry with no kml_coordinates, where the inner ternary yields None, the value kml_coordinate",
+      "mutant": "fastkml.geometry.x\u01c1Point\u01c1__init____mutmut_4",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "`kml_coordinates is None and geometry` becomes `or`."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/geometry.py": "d393b74112f33f6617bd31eab9203537ae64da45"
+      },
+      "evidence": [
+        "fastkml/geometry.py:378",
+        "fastkml/geometry.py:388"
+      ],
+      "function_hash": "924c8b1934f5fe337f3de4a092340846670ed6ae305a0d2706211d315c806a25",
+      "history": [],
+      "last_reason": "The ternary is only reached inside `if kml_coordinates is None and geometry`, so geometry is already truthy and the condition is always true.",
+      "mutant": "fastkml.geometry.x\u01c1Point\u01c1__init____mutmut_8",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "Inner ternary condition `geometry` becomes `(geometry) or True`."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/geometry.py": "d393b74112f33f6617bd31eab9203537ae64da45",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/typing.py": "dbc8734418d9a9f7b5889ec6766a3b51bd24a18f"
+      },
+      "evidence": [
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/typing.py:2294",
+        "fastkml/geometry.py:386"
+      ],
+      "function_hash": "924c8b1934f5fe337f3de4a092340846670ed6ae305a0d2706211d315c806a25",
+      "history": [],
+      "last_reason": "typing.cast returns its value unchanged at runtime and ignores the type argument.",
+      "mutant": "fastkml.geometry.x\u01c1Point\u01c1__init____mutmut_10",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "`cast(\"LineType\", geometry.coords)` becomes `cast(None, geometry.coords)`."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/base.py": "8cf31a89621c1dff4d61d0a512e04d3c9e244bbf",
+        "fastkml/geometry.py": "d393b74112f33f6617bd31eab9203537ae64da45"
+      },
+      "evidence": [
+        "fastkml/geometry.py:1092",
+        "fastkml/geometry.py:1103",
+        "fastkml/base.py:130"
+      ],
+      "function_hash": "b06b866f7e1da9eb93be585b68f4305a38a4da99074db471f2faf874d0eb4ee5",
+      "history": [],
+      "last_reason": "The fallback is reached only when isinstance(other, Polygon) is False. _XMLObject.__eq__ returns True only if type(self) is type(other), which would make other a Polygon instance, so it is impossible on this path. The original therefore always returns False here. With None, type(self) is type(None) ",
+      "mutant": "fastkml.geometry.x\u01c1Polygon\u01c1__eq____mutmut_17",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "The fallback for non-Polygon operands calls super().__eq__(None) instead of super().__eq__(other)."
+    }
+  ],
+  "version": 2
+}

@@ -1,6 +1,6 @@
 ---
 ci:
-  skip: [pyprojectsort, ty, pyrefly, pretty-format-json]
+  skip: [ty, pyrefly, pretty-format-json]
 default_language_version:
   python: python3.12
 repos:
@@ -32,10 +32,8 @@ repos:
       - id: pretty-format-json
       - id: requirements-txt-fixer
       - id: trailing-whitespace
-  - repo: https://github.com/kieran-ryan/pyprojectsort
-    rev: v0.4.0
-    hooks:
-      - id: pyprojectsort
+  # pyprojectsort is not used: it sorts every list, which scrambles the
+  # command line in [tool.mutmut] type_check_command.
   - repo: https://github.com/abravalheri/validate-pyproject
     rev: 'v0.27'
     hooks:

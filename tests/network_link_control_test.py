@@ -23,6 +23,7 @@ import pygeoif.geometry as geo
 import pytest
 from dateutil.tz import tzutc
 
+import fastkml
 from fastkml import views
 from fastkml.containers import Folder
 from fastkml.enums import PairKey
@@ -273,6 +274,19 @@ class TestStdLibrary(StdLibrary):
         assert obj.name == "Changed Name"
         assert obj.target_id == "pm1"
 
+    def test_create_kml_parsing_without_namespace(self) -> None:
+        """
+        Parsing KML without a namespace must not silently lose features.
+
+        A user would otherwise lose those listed in an Update's Create.
+        """
+        create = Create.from_string(
+            '<Create><Folder targetId="f1"/></Create>',
+            ns="",
+        )
+
+        assert [obj.target_id for obj in create.objects] == ["f1"]
+
     @pytest.mark.parametrize(
         ("make_obj", "expected_type", "target_id"),
         [
@@ -496,6 +510,138 @@ class TestStdLibrary(StdLibrary):
         obj = nlc.update.operations[0].objects[0]
         assert isinstance(obj, Point)
         assert obj.target_id == "point123"
+
+    def test_network_link_control_keeps_namespaces(self) -> None:
+        """
+        A NetworkLinkControl stays in the namespace and prefixes of its document.
+
+        Otherwise users of KML 2.1 or custom namespaces get it rewritten or unreadable.
+        """
+        nlc = NetworkLinkControl(
+            ns="{http://earth.google.com/kml/2.1}",
+            name_spaces={"x": "http://example.com/x"},
+        )
+
+        assert nlc.ns == "{http://earth.google.com/kml/2.1}"
+        assert nlc.name_spaces["x"] == "http://example.com/x"
+
+    def test_network_link_control_keeps_custom_kwargs(self) -> None:
+        """
+        Extra data passed to a NetworkLinkControl is kept on the object.
+
+        Otherwise users and extensions silently lose it.
+        """
+        nlc = NetworkLinkControl(custom="value")
+
+        assert nlc.custom == "value"  # type: ignore[attr-defined]
+
+    def test_network_link_control_repr_roundtrip(self) -> None:
+        """
+        The repr of a NetworkLinkControl recreates an equal object.
+
+        Library users rely on this to debug or reproduce a document
+        (see tests/repr_eq_test.py).
+        """
+        nlc = NetworkLinkControl(cookie="cookie", min_refresh_period=1.5)
+
+        restored = eval(repr(nlc), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert restored == nlc
+
+    def test_update_without_namespace_stays_without_namespace(self) -> None:
+        """
+        An Update read from KML without a namespace is not moved into one.
+
+        Otherwise writing it back uses a namespace the rest of the user's document
+        does not (see docs/HISTORY.rst).
+        """
+        update = Update.from_string(
+            "<Update><targetHref>target.kml</targetHref></Update>",
+            ns="",
+        )
+
+        assert update.ns == ""
+
+    def test_update_keeps_custom_name_spaces(self) -> None:
+        """
+        A user's custom XML namespace prefixes are kept on an Update.
+
+        Otherwise lookups and output that depend on them lose them.
+        """
+        update = Update(name_spaces={"ex": "http://example.com/ns"})
+
+        assert update.name_spaces["ex"] == "http://example.com/ns"
+
+    def test_update_keeps_extra_keyword_arguments(self) -> None:
+        """
+        Extra constructor arguments of an Update are not silently discarded.
+
+        KML objects keep them for the user (see docs/HISTORY.rst).
+        """
+        update = Update(custom="value")
+
+        assert update.custom == "value"  # type: ignore[attr-defined]
+
+    def test_update_repr(self) -> None:
+        """
+        A user can evaluate the repr of an Update to rebuild the same Update.
+
+        Otherwise it, or a NetworkLinkControl holding it, cannot be reproduced
+        (see docs/HISTORY.rst).
+        """
+        placemark = Placemark(target_id="pm1", name="Updated Placemark")
+        update = Update(
+            target_href="http://example.com/target.kml",
+            operations=[Change(objects=[placemark])],
+        )
+
+        restored = eval(repr(update), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert restored == update
+
+    def test_change_keeps_explicit_namespace(self) -> None:
+        """
+        An Update action keeps an explicit namespace.
+
+        Otherwise KML without a namespace is written back in the default KML one.
+        """
+        change = Change(ns="")
+
+        assert change.ns == ""
+
+    def test_change_keeps_custom_name_spaces(self) -> None:
+        """
+        A user's custom namespace prefixes are kept on an Update action.
+
+        Otherwise they are silently lost.
+        """
+        change = Change(name_spaces={"ex": "http://example.com/ns"})
+
+        assert change.name_spaces["ex"] == "http://example.com/ns"
+
+    def test_update_action_repr_round_trip(self) -> None:
+        """
+        The repr of an Update action evaluates back to an equal object.
+
+        Otherwise a user copying it to rebuild a NetworkLinkControl update
+        gets a SyntaxError.
+        """
+        create = Create(objects=[Folder(target_id="f1", name="New Folder")])
+
+        restored = eval(repr(create), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert restored == create
+
+    def test_change_keeps_additional_keyword_arguments(self) -> None:
+        """No business rule could be found for this behaviour."""
+        change = Change(custom="value")
+
+        assert change.custom == "value"  # type: ignore[attr-defined]
+
+    def test_change_objects_error_names_the_rejected_type(self) -> None:
+        """No business rule could be found for this behaviour."""
+        with pytest.raises(TypeError, match="objects must be an iterable, got int"):
+            Change(objects=123)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
 
 
 class TestLxml(Lxml, TestStdLibrary):

@@ -1920,6 +1920,34 @@ class TestRepr(StdLibrary):
         assert str(self.clean_doc) == str(new_doc)
         assert new_doc == self.clean_doc
 
+    def test_hot_spot_repr_round_trip(self) -> None:
+        """
+        Hot spot repr round trip.
+
+        Users can rebuild an icon anchor (HotSpot) from its repr, or they cannot
+        reproduce a document containing one. Source: docs/HISTORY.rst.
+        """
+        hot_spot = fastkml.styles.HotSpot(x=0.5, y=0.5)
+
+        new_hot_spot = eval(repr(hot_spot), {}, eval_locals)  # noqa: S307
+
+        assert new_hot_spot == hot_spot
+
+    def test_repr_camera(self) -> None:
+        """
+        Repr camera.
+
+        Users can copy a Camera view's repr from logs or a debugger and recreate
+        an equal Camera from it.
+        """
+        camera = fastkml.views.Camera(
+            id="cam-id",
+            heading=10,
+            altitude_mode=AltitudeMode.relative_to_ground,
+        )
+
+        assert eval(repr(camera), {}, eval_locals) == camera  # noqa: S307
+
 
 class TestReprLxml(Lxml, TestRepr):
     """Test the __repr__ and __str__ methods of the KML document with lxml."""

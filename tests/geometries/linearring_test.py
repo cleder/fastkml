@@ -19,6 +19,7 @@
 import pygeoif.geometry as geo
 import pytest
 
+from fastkml.enums import AltitudeMode
 from fastkml.exceptions import KMLParseError
 from fastkml.geometry import LinearRing
 from tests.base import Lxml
@@ -36,6 +37,30 @@ class TestLinearRing(StdLibrary):
         assert linear_ring.geometry == lr
         assert linear_ring.altitude_mode is None
         assert linear_ring.extrude is None
+
+    def test_init_keeps_all_arguments(self) -> None:
+        """
+        A user's namespaces, ids, height settings and extra attributes survive.
+
+        Otherwise KML has wrong namespaces or heights and references to the ring break.
+        """
+        linear_ring = LinearRing(
+            ns="{http://example.com/kml}",
+            name_spaces={"ex": "http://example.com/ex"},
+            id="ring-id",
+            target_id="ring-target",
+            extrude=True,
+            altitude_mode=AltitudeMode.absolute,
+            custom="value",
+        )
+
+        assert linear_ring.ns == "{http://example.com/kml}"
+        assert linear_ring.name_spaces["ex"] == "http://example.com/ex"
+        assert linear_ring.id == "ring-id"
+        assert linear_ring.target_id == "ring-target"
+        assert linear_ring.extrude is True
+        assert linear_ring.altitude_mode == AltitudeMode.absolute
+        assert linear_ring.custom == "value"
 
     def test_to_string(self) -> None:
         """Test the to_string method."""

@@ -75,6 +75,39 @@ class TestCoordinates(StdLibrary):
 
         assert not coordinates.coords
 
+    def test_coordinates_keeps_explicit_namespace(self) -> None:
+        """
+        A KML 2.1 document must keep coordinates in its namespace.
+
+        Otherwise users get mixed-namespace output.
+        """
+        coordinates = Coordinates(ns="{http://earth.google.com/kml/2.1}")
+
+        assert coordinates.ns == "{http://earth.google.com/kml/2.1}"
+
+    def test_coordinates_uses_custom_name_spaces(self) -> None:
+        """
+        A user's own namespace mapping must govern how coordinates are written.
+
+        Otherwise they are silently written in the default KML 2.2 namespace.
+        """
+        coordinates = Coordinates(
+            name_spaces={"kml": "{http://earth.google.com/kml/2.1}"},
+        )
+
+        assert coordinates.name_spaces["kml"] == "{http://earth.google.com/kml/2.1}"
+        assert coordinates.ns == "{http://earth.google.com/kml/2.1}"
+
+    def test_coordinates_keeps_extra_keyword_arguments(self) -> None:
+        """
+        Extra keyword arguments are kept and shown in the repr.
+
+        Otherwise callers lose data they attached to the object.
+        """
+        coordinates = Coordinates(custom="value")
+
+        assert "'custom': 'value'" in repr(coordinates)
+
 
 class TestCoordinatesLxml(Lxml, TestCoordinates):
     pass

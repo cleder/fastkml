@@ -1,0 +1,92 @@
+{
+  "module": "fastkml.validator",
+  "records": [
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/validator.py": "e2f59693e0d2c4a11d8cd5e797fccb95205c044e",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/typing.py": "dbc8734418d9a9f7b5889ec6766a3b51bd24a18f"
+      },
+      "evidence": [
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/typing.py:2294",
+        "fastkml/validator.py:122"
+      ],
+      "function_hash": "a7d057904c76ce8ae4052da287afd65d990262a279f04b0b5c3304af54478e6b",
+      "history": [],
+      "last_reason": "typing.cast returns its value unchanged and ignores the type argument at runtime.",
+      "mutant": "fastkml.validator.x_handle_validation_error__mutmut_23",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "Only the type string passed to typing.cast changes."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/validator.py": "e2f59693e0d2c4a11d8cd5e797fccb95205c044e"
+      },
+      "evidence": [
+        "fastkml/validator.py:126",
+        "fastkml/validator.py:127"
+      ],
+      "function_hash": "a7d057904c76ce8ae4052da287afd65d990262a279f04b0b5c3304af54478e6b",
+      "history": [],
+      "last_reason": "The next statement replaces a None parent with element, so the value reaching tostring is the same.",
+      "mutant": "fastkml.validator.x_handle_validation_error__mutmut_30",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "In the except branch parent becomes None instead of element."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        ".venv/lib/python3.14/site-packages/lxml/etree.pyx": "149a414df04e316ad4b08c67a7706bb1bb725e8f",
+        ".venv/lib/python3.14/site-packages/lxml/serializer.pxi": "5266bdf2bdc71a0bbdbe0c8702dbc43f5684ee28",
+        ".venv/lib/python3.14/site-packages/pyuppsala/etree.py": "8a052ea1de728641eebd04d9814666850555b1e4",
+        "fastkml/validator.py": "e2f59693e0d2c4a11d8cd5e797fccb95205c044e"
+      },
+      "evidence": [
+        ".venv/lib/python3.14/site-packages/lxml/etree.pyx:3616",
+        ".venv/lib/python3.14/site-packages/pyuppsala/etree.py:2034",
+        "fastkml/validator.py:130"
+      ],
+      "function_hash": "a7d057904c76ce8ae4052da287afd65d990262a279f04b0b5c3304af54478e6b",
+      "history": [],
+      "last_reason": "Both backends compare the encoding name case-insensitively (lxml uses upper() and libxml2 handler lookup, pyuppsala uses lower()); serialising with both spellings gave identical bytes on both.",
+      "mutant": "fastkml.validator.x_handle_validation_error__mutmut_42",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "tostring encoding 'UTF-8' becomes 'utf-8'."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/validator.py": "e2f59693e0d2c4a11d8cd5e797fccb95205c044e",
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/include/python3.14/codecs.h": "512a3c723eca18344cca0b44fcf278fc79b364ac"
+      },
+      "evidence": [
+        "~/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/include/python3.14/codecs.h:91",
+        "fastkml/validator.py:133"
+      ],
+      "function_hash": "a7d057904c76ce8ae4052da287afd65d990262a279f04b0b5c3304af54478e6b",
+      "history": [],
+      "last_reason": "Python codec lookup is case-insensitive, so both names select the same codec.",
+      "mutant": "fastkml.validator.x_handle_validation_error__mutmut_45",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "decode codec 'UTF-8' becomes 'utf-8'."
+    }
+  ],
+  "version": 2
+}

@@ -168,6 +168,70 @@ class TestStdLibrary(StdLibrary):
         assert a.to_string() == a2.to_string()
         assert repr(a) == repr(a2)
 
+    def test_atom_link_keeps_extra_kwargs(self) -> None:
+        """
+        A user's extra keyword arguments on an Atom link must not be silently lost.
+
+        Source: fastkml/atom.py, Link.__init__ ("Additional keyword arguments").
+        """
+        link = atom.Link(href="#here", custom_attribute="value")
+
+        assert link.custom_attribute == "value"
+
+    def test_atom_link_explicit_ns(self) -> None:
+        """
+        Atom link explicit ns.
+
+        A caller's or parser's namespace on an Atom link must be kept, else it is
+        written under the default Atom namespace.
+
+        Source: fastkml/atom.py, Link.__init__ ("The namespace of the Link object").
+        """
+        ns = "{http://example.com/atom}"
+
+        link = atom.Link(ns=ns)
+
+        assert link.ns == ns
+
+    def test_atom_link_custom_name_spaces(self) -> None:
+        """
+        Atom link custom name spaces.
+
+        A user's atom namespace mapping on a link must be honoured, else the link
+        is written under the default Atom namespace instead of theirs.
+
+        Source: docs/architecture.rst.
+        """
+        ns = "{http://example.com/atom}"
+
+        link = atom.Link(name_spaces={"atom": ns})
+
+        assert link.name_spaces["atom"] == ns
+        assert link.ns == ns
+
+    def test_atom_author_custom_name_spaces(self) -> None:
+        """
+        A user's atom namespace mapping on an author must not revert to the default.
+
+        Source: docs/architecture.rst.
+        """
+        ns = "{http://example.com/atom}"
+
+        a = atom.Author(name_spaces={"atom": ns})
+
+        assert a.name_spaces["atom"] == ns
+        assert a.ns == ns
+
+    def test_atom_author_keeps_extra_kwargs(self) -> None:
+        """
+        Extra author fields, e.g. from a registry extension, must not be lost.
+
+        Source: docs/registry_and_serialization.rst.
+        """
+        a = atom.Author(name="Nobody", nickname="Nemo")
+
+        assert a.nickname == "Nemo"
+
 
 class TestLxml(Lxml, TestStdLibrary):
     """Test with lxml."""

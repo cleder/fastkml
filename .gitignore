@@ -67,3 +67,6 @@ venv
 
 # misc
 .dccache
+
+# mutmut generated mutants
+mutants/

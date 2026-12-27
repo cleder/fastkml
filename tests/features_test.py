@@ -22,7 +22,9 @@ import pytest
 from dateutil.tz import tzutc
 from pygeoif import geometry as geo
 
+import fastkml
 from fastkml import atom
+from fastkml import data
 from fastkml import features
 from fastkml import geometry
 from fastkml import links
@@ -93,6 +95,7 @@ class TestStdLibrary(StdLibrary):
         new_pm = features.Placemark.from_string(str(pm.to_string()))
 
         assert new_pm == pm
+        assert new_pm.times == time_span
 
     def test_placemark_geometry_parameter_set(self) -> None:
         """Placemark object can be created with geometry parameter."""
@@ -165,7 +168,7 @@ class TestStdLibrary(StdLibrary):
 
         assert network_link.name == "My NetworkLink"
         assert network_link.visibility
-        assert not network_link.isopen
+        assert network_link.isopen is False
         assert network_link.atom_link is not None
         assert network_link.atom_link.href == "http://example.com/kml_file.kml"
         assert network_link.refresh_visibility
@@ -217,7 +220,7 @@ class TestStdLibrary(StdLibrary):
 
         assert network_link.name == "My NetworkLink"
         assert network_link.visibility
-        assert not network_link.isopen
+        assert network_link.isopen is False
         assert network_link.atom_link is not None
         assert network_link.atom_link.href == "http://example.com/kml_file.kml"
         assert network_link.refresh_visibility
@@ -243,6 +246,164 @@ class TestStdLibrary(StdLibrary):
         assert len(network_link.styles) == 1
         assert network_link.styles[0].id == "style1"
         assert bool(network_link)
+
+    def test_network_link_custom_namespaces(self) -> None:
+        """
+        A caller's XML namespace and prefixes are kept on a NetworkLink.
+
+        Otherwise it is written or parsed under the default KML namespace.
+        """
+        network_link = features.NetworkLink(
+            ns="{http://example.com/ns}",
+            name_spaces={"ex": "http://example.com/ns"},
+        )
+
+        assert network_link.ns == "{http://example.com/ns}"
+        assert network_link.name_spaces["ex"] == "http://example.com/ns"
+
+    def test_network_link_times_region_extended_data(self) -> None:
+        """
+        A NetworkLink keeps its time, Region and custom data.
+
+        Otherwise users lose timeline placement, in-view loading or their own data.
+        """
+        time_stamp = times.TimeStamp(
+            timestamp=times.KmlDateTime(dt=dt.date(2012, 4, 5)),
+        )
+        region = views.Region(id="region1")
+        extended_data = data.ExtendedData()
+
+        network_link = features.NetworkLink(
+            times=time_stamp,
+            region=region,
+            extended_data=extended_data,
+        )
+
+        assert network_link.times is time_stamp
+        assert network_link.region is region
+        assert network_link.extended_data is extended_data
+
+    def test_network_link_extra_keyword_arguments(self) -> None:
+        """Extra keyword arguments on a NetworkLink are not silently discarded."""
+        network_link = features.NetworkLink(custom_attribute="custom value")
+
+        assert network_link.custom_attribute == "custom value"
+
+    def test_network_link_repr_roundtrip(self) -> None:
+        """
+        A logged NetworkLink repr can be evaluated back into an equal object.
+
+        Otherwise users cannot reconstruct it (see docs/HISTORY.rst).
+        """
+        network_link = features.NetworkLink(
+            link=links.Link(href="http://example.com/kml_file.kml"),
+        )
+
+        restored = eval(repr(network_link), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert restored == network_link
+
+    def test_placemark_custom_ns(self) -> None:
+        """A Placemark in a chosen namespace is not silently written as KML 2.2."""
+        ns = "{http://www.opengis.net/kml/2.1}"
+
+        placemark = features.Placemark(ns=ns)
+
+        assert placemark.ns == ns
+
+    def test_placemark_region_parameter_set(self) -> None:
+        """
+        A feature keeps its Region.
+
+        Otherwise the author's area of interest and level of detail are lost.
+        """
+        region = views.Region(id="region1")
+
+        placemark = features.Placemark(region=region)
+
+        assert placemark.region == region
+
+    def test_placemark_additional_kwargs_set(self) -> None:
+        """Extra keyword arguments on a Placemark are not silently discarded."""
+        placemark = features.Placemark(custom_attribute="custom value")
+
+        assert placemark.custom_attribute == "custom value"
+
+    def test_placemark_geometry_parameter_uses_ns(self) -> None:
+        """A Placemark and its geometry are not written with mixed KML namespaces."""
+        ns = "{http://www.opengis.net/kml/2.1}"
+
+        placemark = features.Placemark(ns=ns, geometry=geo.Point(10, 20))
+
+        assert placemark.kml_geometry.ns == ns  # ty: ignore[missing-union-attribute]
+
+    def test_placemark_geometry_parameter_uses_name_spaces(self) -> None:
+        """A Placemark's custom prefixes are not lost on its geometry."""
+        name_spaces = {"custom": "{http://example.com/custom}"}
+
+        placemark = features.Placemark(
+            name_spaces=name_spaces,
+            geometry=geo.Point(10, 20),
+        )
+
+        assert placemark.kml_geometry.name_spaces["custom"] == name_spaces["custom"]  # ty: ignore[missing-union-attribute]
+
+    def test_snippet_keeps_explicit_namespace(self) -> None:
+        """A Snippet is written in the namespace the caller or parser gave it."""
+        ns = "{http://earth.google.com/kml/2.1}"
+
+        snippet = features.Snippet(ns=ns, text="Short Desc")
+
+        assert snippet.ns == ns
+
+    def test_snippet_uses_custom_name_spaces(self) -> None:
+        """
+        A Snippet honours the caller's namespace mapping.
+
+        Otherwise it lands in the KML 2.2 namespace inside a custom-namespace file.
+        """
+        ns = "{http://earth.google.com/kml/2.1}"
+
+        snippet = features.Snippet(name_spaces={"kml": ns}, text="Short Desc")
+
+        assert snippet.name_spaces["kml"] == ns
+        assert snippet.ns == ns
+
+    def test_snippet_keeps_extra_keyword_arguments(self) -> None:
+        """Extra keyword arguments on a Snippet are not silently lost."""
+        snippet = features.Snippet(text="Short Desc", custom="value")
+
+        assert snippet.custom == "value"
+
+    def test_snippet_repr_can_be_evaluated(self) -> None:
+        """A user can rebuild an equal Snippet from its printed repr."""
+        snippet = features.Snippet(text="Short description", max_lines=2)
+
+        new_snippet = eval(repr(snippet), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert new_snippet == snippet
+
+    def test_snippet_terse_omits_default_max_lines(self) -> None:
+        """
+        Terse output leaves out a Snippet's maxLines equal to the KML default (2).
+
+        Otherwise users who ask for compact KML get redundant default values.
+        """
+        snippet = features.Snippet(text="Short description", max_lines=2)
+
+        xml = snippet.to_string(verbosity=fastkml.enums.Verbosity.terse)  # ty: ignore[possibly-missing-submodule]
+
+        assert "maxLines" not in xml
+
+    def test_feature_keeps_extension_attributes(self) -> None:
+        """
+        Custom fields registered on a feature are kept, not silently lost.
+
+        See docs/registry_and_serialization.rst.
+        """
+        placemark = features.Placemark(audit_label="verified")
+
+        assert placemark.audit_label == "verified"
 
 
 class TestLxml(Lxml, TestStdLibrary):
