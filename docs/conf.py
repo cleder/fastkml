@@ -56,7 +56,7 @@ extensions = [
     "sphinx.ext.viewcode",
 ]
 autosummary_generate = True
-# index.rst includes the README below its title, so its headings start at H2.
+# index.md includes the README below its title, so its headings start at H2.
 suppress_warnings = ["myst.header"]
 
 

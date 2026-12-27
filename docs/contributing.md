@@ -86,6 +86,9 @@ To build and preview the documentation locally:
 
 If you encounter issues, ensure you have Sphinx and the required extensions installed, and that your virtual environment is activated.
 
+The `>>>` examples in the documentation are run with `python -m doctest docs/*.md`.
+Leave a blank line before the closing fence of a `pycon` block, or `doctest` reads the fence as expected output.
+
 ## Type Checking
 
 fastkml is type-checked with [ty](https://github.com/astral-sh/ty) and [pyrefly](https://pyrefly.org/), not `mypy`.
