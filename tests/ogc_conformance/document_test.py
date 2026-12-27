@@ -24,12 +24,125 @@ test files for why fastkml doesn't (and can't, via XSD alone) always achieve a
 byte-identical round trip.
 """
 
+from typing import Any
+
+import pytest
+
 import fastkml.kml
 import fastkml.validator
+from fastkml import config
+from fastkml.base import _XMLObject
+from fastkml.data import ExtendedData
+from fastkml.helpers import attribute_text_kwarg
+from fastkml.helpers import node_text
+from fastkml.helpers import node_text_kwarg
+from fastkml.helpers import text_attribute
+from fastkml.helpers import xml_subelement
+from fastkml.helpers import xml_subelement_kwarg
+from fastkml.registry import RegistryItem
+from fastkml.registry import registry
 from tests.base import Lxml
 from tests.ogc_conformance._helpers import KMLFILEDIR
 from tests.ogc_conformance._helpers import actions
 from tests.ogc_conformance._helpers import xmldiff
+
+RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+DCT = "http://purl.org/dc/terms/"
+
+
+class _Custom(_XMLObject):
+    """An element in a foreign namespace."""
+
+    def __init__(
+        self,
+        ns: str | None = None,
+        name_spaces: dict[str, str] | None = None,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(ns=ns, name_spaces=name_spaces, **kwargs)
+
+
+# The class names are the tag names of the elements.
+class subject(_Custom):  # noqa: N801
+    """``<dct:subject>``."""
+
+    _default_nsid = "dct"
+
+
+class valid(_Custom):  # noqa: N801
+    """``<dct:valid>``."""
+
+    _default_nsid = "dct"
+
+
+class Description(_Custom):
+    """``<rdf:Description>``."""
+
+    _default_nsid = "rdf"
+
+
+@pytest.fixture
+def _rdf_extended_data(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Register the RDF elements of Document-clean.kml, for one test only."""
+    monkeypatch.setattr(
+        registry,
+        "_registry",
+        {cls: list(items) for cls, items in registry._registry.items()},
+    )
+    monkeypatch.setitem(config.NAME_SPACES, "rdf", f"{{{RDF}}}")
+    monkeypatch.setitem(config.NAME_SPACES, "dct", f"{{{DCT}}}")
+    config.register_namespaces(rdf=RDF, dct=DCT)
+
+    for cls, ns_id, attr_name, node_name, classes, get_kwarg, set_element in (
+        (
+            subject,
+            "",
+            "resource",
+            f"{{{RDF}}}resource",
+            (str,),
+            attribute_text_kwarg,
+            text_attribute,
+        ),
+        (valid, "", "text", "valid", (str,), node_text_kwarg, node_text),
+        (
+            Description,
+            "dct",
+            "subject",
+            "subject",
+            (subject,),
+            xml_subelement_kwarg,
+            xml_subelement,
+        ),
+        (
+            Description,
+            "dct",
+            "valid",
+            "valid",
+            (valid,),
+            xml_subelement_kwarg,
+            xml_subelement,
+        ),
+        (
+            ExtendedData,
+            "rdf",
+            "rdf_description",
+            "Description",
+            (Description,),
+            xml_subelement_kwarg,
+            xml_subelement,
+        ),
+    ):
+        registry.register(
+            cls,
+            RegistryItem(
+                ns_ids=(ns_id,),
+                attr_name=attr_name,
+                node_name=node_name,
+                classes=classes,
+                get_kwarg=get_kwarg,
+                set_element=set_element,
+            ),
+        )
 
 
 class TestLxml(Lxml):
@@ -61,6 +174,23 @@ class TestLxml(Lxml):
 
         assert len(diff) == 96, diff
         assert fastkml.validator.validate(file_to_validate=clean_doc)
+        assert fastkml.validator.validate(element=doc.etree_element())
+
+    @pytest.mark.usefixtures("_rdf_extended_data")
+    def test_document_clean_with_custom_extended_data(self) -> None:
+        """
+        Registering the RDF elements in ExtendedData keeps them on round-trip.
+
+        Without the registration they are dropped, which accounts for 6 of the
+        96 actions in ``test_document_clean``.
+        """
+        clean_doc = KMLFILEDIR / "Document-clean.kml"
+
+        doc = fastkml.kml.KML.parse(clean_doc)
+        diff = xmldiff(doc.to_string(), clean_doc.read_bytes())
+
+        assert len(diff) == 90, diff
+        assert "<dct:valid" in doc.to_string()
         assert fastkml.validator.validate(element=doc.etree_element())
 
     def test_document_deprecated(self) -> None:
