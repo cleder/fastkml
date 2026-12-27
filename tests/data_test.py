@@ -21,6 +21,10 @@ import fastkml as kml
 from fastkml import data
 from fastkml.enums import DataType
 from fastkml.exceptions import KMLSchemaError
+from fastkml.helpers import int_subelement
+from fastkml.helpers import subelement_int_kwarg
+from fastkml.registry import RegistryItem
+from fastkml.registry import registry
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -622,4 +626,35 @@ class TestLxml(Lxml, TestStdLibrary):
 
 
 class TestPyuppsala(Pyuppsala, TestStdLibrary):
+    """Test with pyuppsala."""
+
+
+class TestCustomExtendedData(StdLibrary):
+    def test_only_registered_custom_values_is_not_empty(self) -> None:
+        class CustomExtendedData(data.ExtendedData):
+            """Subclass to keep the registration out of ExtendedData."""
+
+        registry.register(
+            CustomExtendedData,
+            RegistryItem(
+                ns_ids=("kml",),
+                attr_name="number",
+                node_name="number",
+                classes=(int,),
+                get_kwarg=subelement_int_kwarg,
+                set_element=int_subelement,
+            ),
+        )
+
+        assert not CustomExtendedData()
+        assert CustomExtendedData(number=14)
+        assert CustomExtendedData(number=0)
+        assert "number>14</" in CustomExtendedData(number=14).to_string()
+
+
+class TestCustomExtendedDataLxml(Lxml, TestCustomExtendedData):
+    """Test with lxml."""
+
+
+class TestCustomExtendedDataPyuppsala(Pyuppsala, TestCustomExtendedData):
     """Test with pyuppsala."""

@@ -262,3 +262,80 @@ Now we can remove the CascadingStyle from the document and have a look at the re
 <BLANKLINE>
 
 ```
+
+## Custom elements in ExtendedData
+
+KML allows you to put your own XML elements directly into `ExtendedData`, as long as they have a namespace.
+Google Earth preserves [this data](https://developers.google.com/kml/documentation/extendeddata#adding-arbitrary-xml-data-to-a-feature) but does not process it.
+
+Make the namespace known to FastKML, and declare a class for your element.
+The class name is the tag name, `_default_nsid` is the namespace, and the value is the text of the element.
+
+```pycon
+>>> from fastkml import ExtendedData, KML, Placemark, config
+>>> from fastkml.base import _XMLObject
+>>> from fastkml.helpers import node_text, node_text_kwarg
+>>> from fastkml.helpers import xml_subelement, xml_subelement_kwarg
+>>> from fastkml.registry import RegistryItem, registry
+>>> from fastkml.utils import find
+>>> config.NAME_SPACES["camp"] = "{http://campsites.com}"
+>>> config.register_namespaces(camp="http://campsites.com")
+>>> class number(_XMLObject):
+...     _default_nsid = "camp"
+...     def __init__(self, ns=None, name_spaces=None, text=None, **kwargs):
+...         super().__init__(ns=ns, name_spaces=name_spaces, **kwargs)
+...         self.text = text
+...     def __bool__(self):
+...         return bool(self.text)
+...
+>>> registry.register(
+...     number,
+...     RegistryItem(
+...         ns_ids=("camp",),
+...         attr_name="text",
+...         node_name="number",
+...         classes=(str,),
+...         get_kwarg=node_text_kwarg,
+...         set_element=node_text,
+...     ),
+... )
+
+```
+
+Then register the element as a new attribute of `ExtendedData`:
+
+```pycon
+>>> registry.register(
+...     ExtendedData,
+...     RegistryItem(
+...         ns_ids=("camp",),
+...         attr_name="camp_number",
+...         node_name="number",
+...         classes=(number,),
+...         get_kwarg=xml_subelement_kwarg,
+...         set_element=xml_subelement,
+...     ),
+... )
+
+```
+
+You can now write the element, and read it back:
+
+```pycon
+>>> placemark = Placemark(
+...     name="CampsiteData",
+...     extended_data=ExtendedData(camp_number=number(text="14")),
+... )
+>>> document = KML(features=[placemark]).to_string()
+>>> "camp:number" in document
+True
+>>> parsed = KML.from_string(document)
+>>> find(parsed, of_type=Placemark).extended_data.camp_number.text
+'14'
+
+```
+
+````{note}
+Only elements you have registered are read, any other XML in `ExtendedData` is ignored.
+For an element that may occur more than once, use `xml_subelement_list` and `xml_subelement_list_kwarg`.
+````

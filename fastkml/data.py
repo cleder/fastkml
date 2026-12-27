@@ -754,15 +754,21 @@ class ExtendedData(_XMLObject):
 
     def __bool__(self) -> bool:
         """
-        Check if the object has any elements.
+        Check if the object has anything to serialize.
+
+        This covers ``elements`` as well as custom attributes that have been added
+        to ``ExtendedData`` through the registry. Numbers count even when zero.
 
         Returns
         -------
         bool
-            True if the object has elements, False otherwise.
+            True if a registered attribute has a value, False otherwise.
 
         """
-        return bool(self.elements)
+        values = (
+            getattr(self, item.attr_name, None) for item in registry.get(self.__class__)
+        )
+        return any(value or isinstance(value, (int, float)) for value in values)
 
 
 registry.register(
