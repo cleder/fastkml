@@ -316,8 +316,28 @@ def current_function_hash(ctx: Context, ref: MutantRef) -> str | None:
 
 
 def _resolve(ctx: Context, name: str) -> Path:
-    path = Path(name)
+    path = Path(name).expanduser()
     return path if path.is_absolute() else ctx.root / path
+
+
+def _portable(ctx: Context, name: str) -> str:
+    """Write a path relative to the project, or else to the home directory."""
+    path = Path(name).expanduser()
+    if not path.is_absolute():
+        return name
+    if path.is_relative_to(ctx.root.resolve()):
+        return path.relative_to(ctx.root.resolve()).as_posix()
+    if path.is_relative_to(Path.home()):
+        return f"~/{path.relative_to(Path.home()).as_posix()}"
+    return name
+
+
+def _portable_text(ctx: Context, text: str) -> str:
+    """Rewrite the paths cited as ``path:line`` in a piece of evidence."""
+    return CITATION.sub(
+        lambda m: f"{_portable(ctx, m['path'])}:{m['line']}",
+        text,
+    )
 
 
 def _unchanged(ctx: Context, name: str, recorded: str) -> bool:
@@ -510,7 +530,7 @@ def _dependencies(
     if missing:
         msg = f"depends_on names files that do not exist: {', '.join(missing)}"
         raise StateError(msg)
-    return {p: blob_hash(_resolve(ctx, p)) for p in paths}
+    return {_portable(ctx, p): blob_hash(_resolve(ctx, p)) for p in paths}
 
 
 def _new_record(ctx: Context, analysis: Analysis, key: str) -> Record:
@@ -521,7 +541,7 @@ def _new_record(ctx: Context, analysis: Analysis, key: str) -> Record:
         mutmut_version=ctx.mutmut_version,
         config_hash=ctx.config_hash,
         last_reason=analysis.reason,
-        evidence=list(analysis.evidence),
+        evidence=[_portable_text(ctx, e) for e in analysis.evidence],
         summary=analysis.summary,
         business_rule=analysis.business_rule.strip(),
         source=analysis.source.strip(),
