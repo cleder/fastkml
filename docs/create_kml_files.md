@@ -45,7 +45,6 @@ Read the shapefile:
 Read the CSV file and store the CO2 data for 2020:
 
 ```pycon
->>> shp = shapefile.Reader("examples/ne_110m_admin_0_countries.shp")
 >>> co2_csv = pathlib.Path("examples/owid-co2-data.csv")
 >>> co2_data = {}
 >>> with co2_csv.open() as csvfile:

@@ -36,7 +36,7 @@ You can pass any module that implements the `ElementTree` interface to the `set_
 ## Registering additional namespaces
 
 The `fastkml.config.set_default_namespaces` function registers the `kml`, `gx` and `atom` namespaces with the `ElementTree`.
-You can add any other namespaces you want to use by calling `fastkml.config.register_namespace` with the namespace prefix and the namespace URI.
+You can add any other namespaces you want to use by calling `fastkml.config.register_namespaces`, with each namespace prefix as a keyword and its URI as the value.
 
 ```pycon
 >>> import fastkml.config

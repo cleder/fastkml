@@ -25,7 +25,7 @@ This helps to manage dependencies and avoid conflicts:
 
 ```bash
 python3 -m venv .venv
-source venv/bin/activate  # On Windows use `venv\Scripts\activate`
+source .venv/bin/activate  # On Windows use `.venv\Scripts\activate`
 ```
 
 Then, install the required packages:
@@ -86,7 +86,7 @@ To build and preview the documentation locally:
 
 If you encounter issues, ensure you have Sphinx and the required extensions installed, and that your virtual environment is activated.
 
-The `>>>` examples in the documentation are run with `python -m doctest docs/*.md`.
+The `>>>` examples in the documentation are run from the repository root with `python -m doctest docs/*.md`.
 Leave a blank line before the closing fence of a `pycon` block, or `doctest` reads the fence as expected output.
 
 ## Type Checking

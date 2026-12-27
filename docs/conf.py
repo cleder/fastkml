@@ -25,6 +25,8 @@
 import pathlib
 import sys
 
+from docutils import nodes
+
 DOC_ROOT = pathlib.Path(__file__).parent
 PROJECT_ROOT = DOC_ROOT.parent
 
@@ -56,14 +58,29 @@ extensions = [
     "sphinx.ext.viewcode",
 ]
 autosummary_generate = True
-# index.md includes the README below its title, so its headings start at H2.
-suppress_warnings = ["myst.header"]
 
 
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 root_doc = "index"
+
+
+def trim_code_blocks(_app, doctree):  # noqa: ANN001, ANN201
+    """
+    Drop the blank line at the end of a code block.
+
+    ``doctest`` needs it before the closing fence in Markdown, but it should not render.
+    """
+    for block in doctree.findall(nodes.literal_block):
+        text = block.astext().rstrip()
+        # Sphinx only highlights a block whose rawsource matches its text.
+        block.rawsource = text
+        block[:] = [nodes.Text(text)]
+
+
+def setup(app):  # noqa: ANN001, ANN201, D103
+    app.connect("doctree-read", trim_code_blocks)
 
 
 # -- Options for HTML output -------------------------------------------------
