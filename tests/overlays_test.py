@@ -182,7 +182,7 @@ class TestScreenOverlay(StdLibrary):
         """
         A user can evaluate a copied OverlayXY repr to rebuild the point.
 
-        A malformed repr breaks any containing overlay's too. Source: docs/HISTORY.rst
+        A malformed repr breaks any containing overlay's too. Source: docs/HISTORY.md
         """
         overlay_xy = overlays.OverlayXY(x=0.5, y=0.5)
 
@@ -446,7 +446,7 @@ class TestGroundOverlay(StdLibrary):
         """
         A user can rebuild an overlay's bounding box from the LatLonBox repr.
 
-        Source: docs/HISTORY.rst
+        Source: docs/HISTORY.md
         """
         llb = overlays.LatLonBox(north=10.0, south=20.0, east=30.0, west=40.0)
 

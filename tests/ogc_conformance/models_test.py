@@ -34,7 +34,7 @@ from tests.ogc_conformance._helpers import xmldiff
 MODELSDIR = KMLFILEDIR / "models"
 
 # All three fixtures use an empty `<Location />` element; fastkml's __bool__
-# convention (see docs/contributing.rst) treats content-less elements as
+# convention (see docs/contributing.md) treats content-less elements as
 # falsy and omits them from serialized output -- documented, not a bug.
 _EMPTY_LOCATION_DROPPED = 1
 

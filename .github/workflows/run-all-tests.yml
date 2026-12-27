@@ -88,7 +88,7 @@ jobs:
           pip install -e ".[tests, lxml, docs]"
       - name: test the python code in the documentation
         run: |
-          python -m doctest docs/*.rst
+          python -m doctest docs/*.md
       - name: Run the python code in the examples
         run: |
           python examples/read_kml.py

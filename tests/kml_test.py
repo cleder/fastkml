@@ -133,7 +133,7 @@ class TestStdLibrary(StdLibrary):
         """
         A user's own 'kml' namespace must set the document namespace.
 
-        Otherwise the output is written in the wrong one (docs/architecture.rst).
+        Otherwise the output is written in the wrong one (docs/architecture.md).
         """
         ns = "{http://earth.google.com/kml/2.2}"
 
@@ -146,7 +146,7 @@ class TestStdLibrary(StdLibrary):
         """
         Users extending KML with a registered element must not lose its value.
 
-        See docs/registry_and_serialization.rst.
+        See docs/registry_and_serialization.md.
         """
         k = kml.KML(custom_attribute="value")
 

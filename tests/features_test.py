@@ -293,7 +293,7 @@ class TestStdLibrary(StdLibrary):
         """
         A logged NetworkLink repr can be evaluated back into an equal object.
 
-        Otherwise users cannot reconstruct it (see docs/HISTORY.rst).
+        Otherwise users cannot reconstruct it (see docs/HISTORY.md).
         """
         network_link = features.NetworkLink(
             link=links.Link(href="http://example.com/kml_file.kml"),
@@ -399,7 +399,7 @@ class TestStdLibrary(StdLibrary):
         """
         Custom fields registered on a feature are kept, not silently lost.
 
-        See docs/registry_and_serialization.rst.
+        See docs/registry_and_serialization.md.
         """
         placemark = features.Placemark(audit_label="verified")
 

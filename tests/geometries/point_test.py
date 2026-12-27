@@ -61,7 +61,7 @@ class TestPoint(StdLibrary):
 
         Values of registered custom elements arrive as extra constructor arguments; a
         Point must keep them or parsed extension data is silently lost
-        (docs/registry_and_serialization.rst).
+        (docs/registry_and_serialization.md).
         """
         p = geo.Point(1, 2)
 

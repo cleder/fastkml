@@ -281,7 +281,7 @@ class TestStdLibrary(StdLibrary):
         """
         A user can rebuild a region's bounding box from the LatLonAltBox repr.
 
-        An invalid repr prevents that (source: docs/HISTORY.rst).
+        An invalid repr prevents that (source: docs/HISTORY.md).
         """
         box = views.LatLonAltBox(north=37.85, south=37.8, east=-122.35, west=-122.4)
 

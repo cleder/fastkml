@@ -191,7 +191,7 @@ class TestStdLibrary(StdLibrary):
         Consumers must never receive unnamed or empty gx array columns.
 
         A SimpleArrayData lacking a name or values is left out of the written KML
-        (docs/extended_data.rst).
+        (docs/extended_data.md).
         """
         assert not SimpleArrayData(name="cadence")
         assert not SimpleArrayData(data=["86"])
@@ -266,7 +266,7 @@ class TestStdLibrary(StdLibrary):
         """
         A developer can evaluate the repr to rebuild an equal field when debugging.
 
-        See docs/HISTORY.rst.
+        See docs/HISTORY.md.
         """
         field = SimpleArrayField(
             name="Integer",
