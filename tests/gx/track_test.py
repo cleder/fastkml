@@ -399,6 +399,56 @@ class TestTrack(StdLibrary):
 
         assert track.track_items == []
 
+    @pytest.mark.parametrize("bad_when", ["2020--31", "2020--12"])
+    def test_track_from_str_non_strict_keeps_pairs(self, bad_when: str) -> None:
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>{bad_when}</kml:when>
+            <kml:when>2021</kml:when>
+            <kml:when>2022</kml:when>
+            <gx:coord>1 2 3</gx:coord>
+            <gx:coord>4 5 6</gx:coord>
+            <gx:coord>7 8 9</gx:coord>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        assert [when.dt.year for when in track.whens] == [2021, 2022]
+        assert track.geometry == geo.LineString([(4, 5, 6), (7, 8, 9)])
+
+    def test_track_from_str_non_strict_in_kml(self) -> None:
+        doc = """
+            <kml:kml xmlns:kml="http://www.opengis.net/kml/2.2"
+              xmlns:gx="http://www.google.com/kml/ext/2.2">
+            <kml:Placemark><gx:Track>
+            <kml:when>2020--31</kml:when>
+            <kml:when>2021</kml:when>
+            <gx:coord>1 2 3</gx:coord>
+            <gx:coord>4 5 6</gx:coord>
+            </gx:Track></kml:Placemark>
+            </kml:kml>
+        """
+
+        kml = fastkml.KML.from_string(doc, strict=False)
+
+        track = kml.features[0].kml_geometry
+        assert [when.dt.year for when in track.whens] == [2021]
+        assert track.track_items[0].coord == geo.Point(4, 5, 6)
+
+    def test_track_from_str_strict_rejects_day_without_month(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2020--31</kml:when>
+            <gx:coord>1 2 3</gx:coord>
+            </gx:Track>
+        """
+
+        with pytest.raises(KMLParseError, match="expected: DateTime"):
+            Track.from_string(doc)
+
     def test_track_from_str_extended_data(self) -> None:
         doc = (
             '<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2">'

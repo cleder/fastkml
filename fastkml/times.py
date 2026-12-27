@@ -49,7 +49,7 @@ __all__ = [
 # year and month may be separated by an optional dash
 # year is always 4 digits, month, day is always 2 digits
 year_month_day = re.compile(
-    r"^(?P<year>\d{4})(?:-)?(?P<month>\d{2})?(?:-)?(?P<day>\d{2})?$",
+    r"^(?P<year>\d{4})(?:-)?(?:(?P<month>\d{2})(?:-)?(?P<day>\d{2})?)?$",
 )
 
 

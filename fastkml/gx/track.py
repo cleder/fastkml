@@ -21,6 +21,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import cast
 
 import pygeoif.geometry as geo
 from pygeoif.types import PointType
@@ -41,6 +42,7 @@ from fastkml.helpers import xml_subelement_list_kwarg
 from fastkml.registry import RegistryItem
 from fastkml.registry import registry
 from fastkml.times import KmlDateTime
+from fastkml.types import Element
 
 if TYPE_CHECKING:
     from fastkml.data import ExtendedData
@@ -113,6 +115,32 @@ def track_items_to_geometry(track_items: Iterable[TrackItem]) -> geo.LineString:
     return geo.LineString.from_points(
         *[item.coord for item in track_items if item.coord is not None],
     )
+
+
+def _children(element: Element, name: str) -> list[Element]:
+    return [
+        child
+        for child in element
+        if isinstance(child.tag, str) and child.tag.rsplit("}", 1)[-1] == name
+    ]
+
+
+def _parse_when(element: Element) -> KmlDateTime | None:
+    try:
+        return KmlDateTime.parse(element.text.strip()) if element.text else None
+    except ValueError:
+        return None
+
+
+def _parse_point(element: Element) -> PointType | None:
+    try:
+        return (
+            cast("PointType", tuple(float(c) for c in element.text.split()))
+            if element.text
+            else None
+        )
+    except ValueError:
+        return None
 
 
 class Track(_Geometry):
@@ -210,6 +238,48 @@ class Track(_Geometry):
             altitude_mode=altitude_mode,
             **kwargs,
         )
+
+    @classmethod
+    def _get_kwargs(
+        cls,
+        *,
+        ns: str,
+        name_spaces: dict[str, str] | None = None,
+        element: Element,
+        strict: bool,
+    ) -> dict[str, Any]:
+        kwargs = super()._get_kwargs(
+            ns=ns,
+            name_spaces=name_spaces,
+            element=element,
+            strict=strict,
+        )
+        if strict:
+            return kwargs
+        whens = _children(element, "when")
+        coords = _children(element, "coord")
+        if len(whens) != len(coords):
+            return kwargs
+        angles = _children(element, "angles")
+        keep_angles = len(angles) == len(whens)
+        paired: list[tuple[KmlDateTime, PointType, PointType | None]] = []
+        for index, (when, coord) in enumerate(zip(whens, coords, strict=True)):
+            parsed_when = _parse_when(when)
+            parsed_coord = _parse_point(coord)
+            if parsed_when is None or parsed_coord is None:
+                continue
+            angle = _parse_point(angles[index]) if keep_angles else None
+            paired.append((parsed_when, parsed_coord, angle))
+        kwargs.pop("whens", None)
+        kwargs.pop("coords", None)
+        if keep_angles:
+            kwargs.pop("angles", None)
+        if paired:
+            kwargs["whens"] = [item[0] for item in paired]
+            kwargs["coords"] = [item[1] for item in paired]
+            if keep_angles:
+                kwargs["angles"] = [item[2] or (0.0, 0.0, 0.0) for item in paired]
+        return kwargs
 
     def __repr__(self) -> str:
         """
