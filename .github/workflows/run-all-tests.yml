@@ -96,6 +96,7 @@ jobs:
           python examples/shp2kml_timed.py
           python examples/simple_example.py
           python examples/transform_cascading_style.py
+          python examples/extended_data_custom_elements.py
 
 
   static-tests:

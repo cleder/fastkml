@@ -262,3 +262,171 @@ Now we can remove the CascadingStyle from the document and have a look at the re
 <BLANKLINE>
 
 ```
+
+## Reading custom elements in ExtendedData
+
+KML allows you to put your own XML elements directly into `ExtendedData`, as long as they have a namespace.
+Google Earth preserves [this data](https://developers.google.com/kml/documentation/extendeddata#adding-arbitrary-xml-data-to-a-feature) but does not process it.
+By default FastKML does not read these elements, you have to register the ones you are interested in.
+
+This document describes a campsite:
+
+```pycon
+>>> campsite = """<kml xmlns="http://www.opengis.net/kml/2.2">
+...   <Document>
+...     <name>ExtendedData Test</name>
+...     <Placemark>
+...       <name>CampsiteData</name>
+...       <ExtendedData xmlns:camp="http://campsites.com">
+...         <camp:number>14</camp:number>
+...         <camp:parkingSpaces>2</camp:parkingSpaces>
+...         <camp:tentSites>4</camp:tentSites>
+...       </ExtendedData>
+...       <Point>
+...         <coordinates>-114.041,53.7199</coordinates>
+...       </Point>
+...     </Placemark>
+...   </Document>
+... </kml>"""
+
+```
+
+Make the namespace known to FastKML, and declare a class for each element.
+The class name is the tag name, `_default_nsid` is the namespace, and the value is the text of the element.
+
+```pycon
+>>> from fastkml import ExtendedData, KML, Placemark, config
+>>> from fastkml.base import _XMLObject
+>>> from fastkml.helpers import node_text, node_text_kwarg
+>>> from fastkml.helpers import xml_subelement, xml_subelement_kwarg
+>>> from fastkml.registry import RegistryItem, registry
+>>> from fastkml.utils import find_all
+>>> config.NAME_SPACES["camp"] = "{http://campsites.com}"
+>>> config.register_namespaces(camp="http://campsites.com")  # keeps the prefix on output
+>>> class CampElement(_XMLObject):
+...     _default_nsid = "camp"
+...     def __init__(self, ns=None, name_spaces=None, text=None, **kwargs):
+...         super().__init__(ns=ns, name_spaces=name_spaces, text=text, **kwargs)
+...     def __bool__(self):
+...         return bool(self.text)
+...
+>>> class number(CampElement):
+...     pass
+...
+>>> class parkingSpaces(CampElement):
+...     pass
+...
+>>> class tentSites(CampElement):
+...     pass
+...
+
+```
+
+Register the text of each element, and each element as a new attribute of `ExtendedData`:
+
+```pycon
+>>> for cls in (number, parkingSpaces, tentSites):
+...     registry.register(
+...         cls,
+...         RegistryItem(
+...             ns_ids=("camp",),
+...             attr_name="text",
+...             node_name=cls.__name__,
+...             classes=(str,),
+...             get_kwarg=node_text_kwarg,
+...             set_element=node_text,
+...         ),
+...     )
+...     registry.register(
+...         ExtendedData,
+...         RegistryItem(
+...             ns_ids=("camp",),
+...             attr_name=f"camp_{cls.__name__}",
+...             node_name=cls.__name__,
+...             classes=(cls,),
+...             get_kwarg=xml_subelement_kwarg,
+...             set_element=xml_subelement,
+...         ),
+...     )
+...
+
+```
+
+Now parse the document and read the values:
+
+```pycon
+>>> parsed = KML.from_string(campsite)
+>>> for placemark in find_all(parsed, of_type=Placemark):
+...     data = placemark.extended_data
+...     print(data.camp_number.text, data.camp_parkingSpaces.text, data.camp_tentSites.text)
+...
+14 2 4
+
+```
+
+`find_all` also finds the placemarks inside folders.
+An element that is not in the document has no attribute, so use `getattr(data, "camp_number", None)` if it is optional.
+
+````{note}
+Only elements you have registered are read.
+Any other XML in `ExtendedData` is ignored, and is lost when you write the document again.
+The registered elements are written back.
+For an element that may occur more than once, use `xml_subelement_list` and `xml_subelement_list_kwarg`.
+````
+
+### Converting custom elements to SchemaData
+
+Google Earth does not display custom elements.
+To make the values visible, declare a `Schema` in the document and move them into `SchemaData`.
+
+```pycon
+>>> from fastkml import Document, Schema, SchemaData, SimpleData, SimpleField
+>>> from fastkml.enums import DataType
+>>> from fastkml.utils import find
+>>> field_names = ["number", "parkingSpaces", "tentSites"]
+>>> kml_document = find(parsed, of_type=Document)
+>>> kml_document.schemata.append(
+...     Schema(
+...         id="campsite",
+...         name="Campsite",
+...         fields=[SimpleField(name=name, type_=DataType.int_) for name in field_names],
+...     )
+... )
+>>> for placemark in find_all(kml_document, of_type=Placemark):
+...     values = []
+...     for name in field_names:
+...         if element := getattr(placemark.extended_data, f"camp_{name}", None):
+...             values.append(SimpleData(name=name, value=element.text))
+...             setattr(placemark.extended_data, f"camp_{name}", None)
+...     if values:
+...         placemark.extended_data.elements.append(
+...             SchemaData(schema_url="#campsite", data=values)
+...         )
+...
+>>> print(parsed.to_string())
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>ExtendedData Test</name>
+    <Schema id="campsite" name="Campsite">
+      <SimpleField name="number" type="int"/>
+      <SimpleField name="parkingSpaces" type="int"/>
+      <SimpleField name="tentSites" type="int"/>
+    </Schema>
+    <Placemark>
+      <name>CampsiteData</name>
+      <ExtendedData>
+        <SchemaData schemaUrl="#campsite">
+          <SimpleData name="number">14</SimpleData>
+          <SimpleData name="parkingSpaces">2</SimpleData>
+          <SimpleData name="tentSites">4</SimpleData>
+        </SchemaData>
+      </ExtendedData>
+      <Point>
+        <coordinates>-114.041,53.7199</coordinates>
+      </Point>
+    </Placemark>
+  </Document>
+</kml>
+<BLANKLINE>
+
+```

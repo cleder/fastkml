@@ -9,6 +9,8 @@ The relevant code lives in `fastkml/data.py` and `fastkml/gx/data.py`.
 `Schema` is usually attached to a `Document`, while `SchemaData` is attached to a feature and points back to the schema through `schema_url`.
 This mirrors how the KML spec separates schema declaration from schema-backed values.
 
+See [reading custom elements in ExtendedData](working_with_kml.md#reading-custom-elements-in-extendeddata) for XML elements in your own namespace.
+
 ## How It Relates To Other Concepts
 
 - `ExtendedData` is a regular feature attribute on `_Feature`, so it travels with placemarks and overlays.

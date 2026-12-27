@@ -4,6 +4,7 @@
 
 - Convert the documentation to Markdown, rendered with MyST-Parser.
 - Add a copy button to the code blocks in the documentation.
+- Fix `ExtendedData` being dropped when it holds only custom elements added through the registry, and document how to add them (#77).
 
 ## 1.5.1 (2026/12/27)
 
