@@ -1,8 +1,9 @@
 Welcome to FastKML's documentation!
 ===================================
 
-.. include:: ../README.rst
-    :start-after: inclusion-marker-do-not-remove
+.. include:: ../README.md
+    :parser: myst_parser.sphinx_
+    :start-after: <!-- inclusion-marker-do-not-remove -->
 
 Rationale
 ---------

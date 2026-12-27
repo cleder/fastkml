@@ -57,6 +57,7 @@ dev = [
     "shapely",
 ]
 docs = [
+    "myst-parser",
     "Sphinx",
     "pyshp",
     "sphinx-autodoc-typehints",
@@ -93,8 +94,8 @@ typing = [
 ]
 
 [project.readme]
-content-type = "text/x-rst"
-file = "README.rst"
+content-type = "text/markdown"
+file = "README.md"
 keywords = [
     "GIS",
     "Google",

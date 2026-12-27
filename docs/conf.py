@@ -47,6 +47,7 @@ release = about.__version__
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
 
 extensions = [
+    "myst_parser",
     "sphinx.ext.autodoc",
     "sphinx.ext.doctest",
     "sphinx.ext.napoleon",
@@ -55,6 +56,8 @@ extensions = [
     "sphinx.ext.viewcode",
 ]
 autosummary_generate = True
+# index.rst includes the README below its title, so its headings start at H2.
+suppress_warnings = ["myst.header"]
 
 
 templates_path = ["_templates"]
