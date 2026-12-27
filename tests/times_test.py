@@ -170,12 +170,13 @@ class TestDateTime(StdLibrary):
         ):
             KmlDateTime.parse("2000-05-00")
 
-    def test_parse_day_without_month(self) -> None:
+    @pytest.mark.parametrize("value", ["2020--31", "2020--", "2020-05-"])
+    def test_parse_malformed_date_without_month(self, value: str) -> None:
         with pytest.raises(
             ValueError,
-            match=r"^Could not match input '2020--31' to any of the following formats:",
+            match=rf"^Could not match input '{value}' to any of the following formats:",
         ):
-            KmlDateTime.parse("2020--31")
+            KmlDateTime.parse(value)
 
     def test_parse_datetime_utc(self) -> None:
         moment = KmlDateTime.parse("1997-07-16T07:30:15Z")
