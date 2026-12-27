@@ -553,7 +553,7 @@ class TestStdLibrary(StdLibrary):
         An Update read from KML without a namespace is not moved into one.
 
         Otherwise writing it back uses a namespace the rest of the user's document
-        does not (see docs/HISTORY.rst).
+        does not (see docs/HISTORY.md).
         """
         update = Update.from_string(
             "<Update><targetHref>target.kml</targetHref></Update>",
@@ -576,7 +576,7 @@ class TestStdLibrary(StdLibrary):
         """
         Extra constructor arguments of an Update are not silently discarded.
 
-        KML objects keep them for the user (see docs/HISTORY.rst).
+        KML objects keep them for the user (see docs/HISTORY.md).
         """
         update = Update(custom="value")
 
@@ -587,7 +587,7 @@ class TestStdLibrary(StdLibrary):
         A user can evaluate the repr of an Update to rebuild the same Update.
 
         Otherwise it, or a NetworkLinkControl holding it, cannot be reproduced
-        (see docs/HISTORY.rst).
+        (see docs/HISTORY.md).
         """
         placemark = Placemark(target_id="pm1", name="Updated Placemark")
         update = Update(

@@ -561,7 +561,7 @@ class TestTrack(StdLibrary):
         """
         The repr of a gx:Track can be evaluated to rebuild an equal object.
 
-        A malformed repr breaks that reconstruction (docs/HISTORY.rst:74).
+        A malformed repr breaks that reconstruction (docs/HISTORY.md).
         """
         track = Track()
 

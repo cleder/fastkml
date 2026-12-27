@@ -57,9 +57,11 @@ dev = [
     "shapely",
 ]
 docs = [
+    "myst-parser",
     "Sphinx",
     "pyshp",
     "sphinx-autodoc-typehints",
+    "sphinx-copybutton",
     "sphinx-rtd-theme",
 ]
 linting = [
@@ -93,8 +95,8 @@ typing = [
 ]
 
 [project.readme]
-content-type = "text/x-rst"
-file = "README.rst"
+content-type = "text/markdown"
+file = "README.md"
 keywords = [
     "GIS",
     "Google",
@@ -104,7 +106,7 @@ keywords = [
 ]
 
 [project.urls]
-Changelog = "https://github.com/cleder/fastkml/blob/develop/docs/HISTORY.rst"
+Changelog = "https://github.com/cleder/fastkml/blob/develop/docs/HISTORY.md"
 Documentation = "https://fastkml.readthedocs.org/"
 Homepage = "https://github.com/cleder/fastkml"
 
@@ -201,8 +203,21 @@ ignore_directives = [
 ]
 report_level = "WARNING"
 
+[tool.rumdl]
+flavor = "myst"
+respect-gitignore = true
+
+[tool.rumdl.MD013]
+line-length = 0
+reflow = true
+reflow-mode = "sentence-per-line"
+
 [tool.ruff]
 fix = true
+
+[tool.ruff.format]
+# blacken-docs formats the Markdown examples; the two disagree about "..." lines.
+exclude = ["*.md"]
 
 [tool.ruff.lint]
 ignore = [

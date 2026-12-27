@@ -219,7 +219,7 @@ class TestStdLibrary(StdLibrary):
 
         A SimpleField type with a namespace qualifier must give the underlying data
         type, or users with qualified types cannot load their schema in strict mode.
-        Source: docs/HISTORY.rst.
+        Source: docs/HISTORY.md.
         """
         element = Mock()
         element.get.return_value = "http://www.w3.org/2001/XMLSchema:string"
@@ -522,7 +522,7 @@ class TestStdLibrary(StdLibrary):
 
         Users can register extra child elements on KML classes; an object without
         that child must still serialize, omitting it, rather than crash.
-        Source: docs/working_with_kml.rst.
+        Source: docs/working_with_kml.md.
         """
         element = config.etree.Element("parent")
 

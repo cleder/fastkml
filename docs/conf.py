@@ -25,6 +25,8 @@
 import pathlib
 import sys
 
+from docutils import nodes
+
 DOC_ROOT = pathlib.Path(__file__).parent
 PROJECT_ROOT = DOC_ROOT.parent
 
@@ -47,20 +49,41 @@ release = about.__version__
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
 
 extensions = [
+    "myst_parser",
     "sphinx.ext.autodoc",
     "sphinx.ext.doctest",
     "sphinx.ext.napoleon",
     "sphinx.ext.autosummary",
     "sphinx.ext.coverage",
     "sphinx.ext.viewcode",
+    "sphinx_copybutton",
 ]
 autosummary_generate = True
+# Copy only the code of an example, without its prompts and output.
+copybutton_exclude = ".linenos, .gp, .go"
 
 
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 root_doc = "index"
+
+
+def trim_code_blocks(_app, doctree):  # noqa: ANN001, ANN201
+    """
+    Drop the blank line at the end of a code block.
+
+    ``doctest`` needs it before the closing fence in Markdown, but it should not render.
+    """
+    for block in doctree.findall(nodes.literal_block):
+        text = block.astext().rstrip()
+        # Sphinx only highlights a block whose rawsource matches its text.
+        block.rawsource = text
+        block[:] = [nodes.Text(text)]
+
+
+def setup(app):  # noqa: ANN001, ANN201, D103
+    app.connect("doctree-read", trim_code_blocks)
 
 
 # -- Options for HTML output -------------------------------------------------

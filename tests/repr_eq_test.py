@@ -1925,7 +1925,7 @@ class TestRepr(StdLibrary):
         Hot spot repr round trip.
 
         Users can rebuild an icon anchor (HotSpot) from its repr, or they cannot
-        reproduce a document containing one. Source: docs/HISTORY.rst.
+        reproduce a document containing one. Source: docs/HISTORY.md.
         """
         hot_spot = fastkml.styles.HotSpot(x=0.5, y=0.5)
 

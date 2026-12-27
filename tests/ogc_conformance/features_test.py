@@ -103,7 +103,7 @@ class TestLxml(Lxml):
         [ERROR]: ImagePyramid is present but Icon has no href -- both are empty.
 
         `<Icon />` and `<ImagePyramid />` are empty elements; fastkml's __bool__
-        convention (see docs/contributing.rst) treats content-less elements as
+        convention (see docs/contributing.md) treats content-less elements as
         falsy and omits them from serialized output, so they're missing from
         the round trip -- documented, not a bug.
         """
