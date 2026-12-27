@@ -136,7 +136,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        pypy-version: ['pypy-3.11']
+        pypy-version: ['pypy-3.11', 'pypy-3.12']
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python ${{ matrix.pypy-version }}
@@ -155,7 +155,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        graalpy-version: ['graalpy-24.1', 'graalpy-25.0']
+        graalpy-version: ['graalpy-24.1', 'graalpy-25.0', 'graalpy-25.6']
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python ${{ matrix.graalpy-version }}
