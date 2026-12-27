@@ -283,8 +283,7 @@ The class name is the tag name, `_default_nsid` is the namespace, and the value 
 >>> class number(_XMLObject):
 ...     _default_nsid = "camp"
 ...     def __init__(self, ns=None, name_spaces=None, text=None, **kwargs):
-...         super().__init__(ns=ns, name_spaces=name_spaces, **kwargs)
-...         self.text = text
+...         super().__init__(ns=ns, name_spaces=name_spaces, text=text, **kwargs)
 ...     def __bool__(self):
 ...         return bool(self.text)
 ...
@@ -336,7 +335,8 @@ True
 ```
 
 ````{note}
-Only elements you have registered are read, any other XML in `ExtendedData` is ignored.
+Only elements you have registered are read.
+Any other XML in `ExtendedData` is ignored, and is lost when you write the document again.
 For an element that may occur more than once, use `xml_subelement_list` and `xml_subelement_list_kwarg`.
 ````
 
@@ -344,10 +344,12 @@ For an element that may occur more than once, use `xml_subelement_list` and `xml
 
 Google Earth does not display custom elements.
 To make the values visible, declare a `Schema` in the document and move them into `SchemaData`.
+`find_all` also finds the placemarks inside folders.
 
 ```pycon
 >>> from fastkml import Document, Schema, SchemaData, SimpleData, SimpleField
 >>> from fastkml.enums import DataType
+>>> from fastkml.utils import find_all
 >>> placemark = Placemark(
 ...     name="CampsiteData",
 ...     extended_data=ExtendedData(camp_number=number(text="14")),
@@ -362,8 +364,10 @@ To make the values visible, declare a `Schema` in the document and move them int
 ...         fields=[SimpleField(name="number", type_=DataType.int_)],
 ...     )
 ... )
->>> for feature in kml_document.features:
+>>> for feature in find_all(kml_document, of_type=Placemark):
 ...     extended_data = feature.extended_data
+...     if not getattr(extended_data, "camp_number", None):
+...         continue
 ...     extended_data.elements.append(
 ...         SchemaData(
 ...             schema_url="#campsite",
