@@ -1,12 +1,13 @@
 Changelog
 =========
 
-Unreleased
-----------
+1.5.1 (2026/12/27)
+------------------
 
 - Fix ``GroundOverlay``, ``PhotoOverlay`` and ``ScreenOverlay`` raising ``TypeError`` for
   additional keyword arguments, such as custom elements added through the registry.
 - Test against surviving mutants with ``mutmut``.
+- Convert the README to Markdown, so that PyPI renders the project description again.
 
 1.5.0 (2026/12/26)
 ------------------
