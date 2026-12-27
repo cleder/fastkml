@@ -18,11 +18,14 @@
 
 import pytest
 
+from fastkml import atom
 from fastkml import containers
 from fastkml import data
 from fastkml import features
 from fastkml import kml
 from fastkml import styles
+from fastkml import views
+from fastkml.enums import Verbosity
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -113,7 +116,7 @@ class TestStdLibrary(StdLibrary):
         feature = features._Feature(name="new_feature")
         container.append(feature)
         assert feature in container.features
-        with pytest.raises(ValueError, match="Cannot append self"):
+        with pytest.raises(ValueError, match=r"^Cannot append self$"):
             container.append(container)
 
     def test_document_container_get_style_url(self) -> None:
@@ -180,6 +183,115 @@ class TestStdLibrary(StdLibrary):
         assert style1.id == "linestyleExample"
         assert isinstance(style2, styles.StyleMap)
         assert style2.id == "styleMapExample"
+
+    def test_document_keeps_custom_namespaces(self) -> None:
+        """
+        A caller's KML namespace and extra prefixes are kept on a Document.
+
+        Otherwise their KML is written under the wrong namespace.
+        """
+        document = containers.Document(
+            ns="{http://example.com/kml}",
+            name_spaces={"ex": "{http://example.com/ex}"},
+        )
+
+        assert document.ns == "{http://example.com/kml}"
+        assert document.name_spaces["ex"] == "{http://example.com/ex}"
+
+    def test_document_keeps_feature_metadata(self) -> None:
+        """
+        Information a user gives a Document must not be lost from the published KML.
+
+        This covers targetId, atom link and author, address, phone number, snippet,
+        style URL and region.
+        """
+        atom_link = atom.Link(href="http://example.com")
+        atom_author = atom.Author(name="Jane Doe")
+        snippet = features.Snippet(text="snippet")
+        style_url = styles.StyleUrl(url="#style")
+        region = views.Region(id="region-1")
+
+        document = containers.Document(
+            target_id="target-1",
+            atom_link=atom_link,
+            atom_author=atom_author,
+            address="1 Main Street",
+            phone_number="+1 555 0100",
+            snippet=snippet,
+            style_url=style_url,
+            region=region,
+        )
+
+        assert document.target_id == "target-1"
+        assert document.atom_link is atom_link
+        assert document.atom_author is atom_author
+        assert document.address == "1 Main Street"
+        assert document.phone_number == "+1 555 0100"
+        assert document.snippet is snippet
+        assert document.style_url is style_url
+        assert document.region is region
+
+    def test_document_keeps_extra_keyword_arguments(self) -> None:
+        """
+        Extra keyword arguments are kept on a Document, not silently discarded.
+
+        Extensions relying on them would otherwise lose their data.
+        """
+        document = containers.Document(custom_attribute="value")
+
+        assert document.custom_attribute == "value"
+
+    def test_document_terse_omits_default_values(self) -> None:
+        """A user asking for terse KML gets a Document without KML default values."""
+        document = containers.Document(visibility=True, isopen=False)
+
+        element = document.etree_element(verbosity=Verbosity.terse)
+
+        assert list(element) == []
+
+    def test_container_keeps_custom_name_spaces(self) -> None:
+        """
+        Custom namespace declarations given to a Folder or Document are kept.
+
+        Otherwise callers using extension namespaces cannot resolve them.
+        """
+        folder = containers.Folder(name_spaces={"x": "{http://example.com/x}"})
+
+        assert folder.name_spaces["x"] == "{http://example.com/x}"
+
+    def test_container_keeps_feature_metadata(self) -> None:
+        """
+        A Folder or Document keeps its link, author, contact details and region.
+
+        Otherwise the publisher's link, attribution, address, phone number and
+        Snippet are silently lost, and viewers no longer limit display to the Region.
+        """
+        atom_link = atom.Link(href="http://example.com")
+        atom_author = atom.Author(name="John Doe")
+        snippet = features.Snippet(text="Short description")
+        region = views.Region(id="region-1")
+
+        folder = containers.Folder(
+            atom_link=atom_link,
+            atom_author=atom_author,
+            address="123 Main St",
+            phone_number="555-1234",
+            snippet=snippet,
+            region=region,
+        )
+
+        assert folder.atom_link == atom_link
+        assert folder.atom_author == atom_author
+        assert folder.address == "123 Main St"
+        assert folder.phone_number == "555-1234"
+        assert folder.snippet == snippet
+        assert folder.region == region
+
+    def test_container_keeps_additional_keyword_arguments(self) -> None:
+        """No business rule could be found for this behaviour."""
+        folder = containers.Folder(custom_attribute="custom value")
+
+        assert folder.custom_attribute == "custom value"
 
 
 class TestLxml(Lxml, TestStdLibrary):

@@ -128,6 +128,7 @@ class _Overlay(_Feature):
         color: str | None = None,
         draw_order: int | None = None,
         icon: Icon | None = None,
+        **kwargs: Any,
     ) -> None:
         """
         Initialize an Overlay object.
@@ -178,6 +179,8 @@ class _Overlay(_Feature):
             The draw order of the overlay.
         icon : Optional[Icon]
             The icon associated with the overlay.
+        **kwargs : Any
+            Additional keyword arguments.
 
         Returns
         -------
@@ -204,6 +207,7 @@ class _Overlay(_Feature):
             styles=styles,
             region=region,
             extended_data=extended_data,
+            **kwargs,
         )
         self.icon = icon
         self.color = clean_string(color)

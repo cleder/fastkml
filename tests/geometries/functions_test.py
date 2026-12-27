@@ -24,6 +24,7 @@ import pytest
 from fastkml.enums import Verbosity
 from fastkml.exceptions import KMLParseError
 from fastkml.exceptions import KMLWriteError
+from fastkml.geometry import _unknown_geometry_type
 from fastkml.geometry import coordinates_subelement
 from fastkml.geometry import handle_invalid_geometry_error
 from tests.base import StdLibrary
@@ -87,3 +88,52 @@ class TestGeometryFunctions(StdLibrary):
                 verbosity=Verbosity.terse,
                 default=None,
             )
+
+    def test_coordinates_subelement_error_names_coordinates(self) -> None:
+        """
+        Coordinates subelement error names coordinates.
+
+        A user whose geometry cannot be written to KML is told that the coordinate
+        dimensions are invalid and which coordinates caused it, so they can fix them.
+        """
+        obj = Mock()
+        obj.coordinates = [(1.0, 2.0, 3.0, 4.0)]
+
+        with pytest.raises(
+            KMLWriteError,
+            match=r"^Invalid dimensions in coordinates '\[\(1.0, 2.0, 3.0, 4.0\)\]'$",
+        ):
+            coordinates_subelement(
+                obj=obj,
+                attr_name="coordinates",
+                node_name="",
+                element=Mock(),
+                precision=None,
+                verbosity=Verbosity.terse,
+                default=None,
+            )
+
+    def test_unknown_geometry_type_names_the_type(self) -> None:
+        """No business rule could be found for this behaviour."""
+        with pytest.raises(
+            KMLWriteError,
+            match="Unsupported geometry type <class 'object'>",
+        ):
+            _unknown_geometry_type(object())  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+
+    def test_coordinates_subelement_missing_attribute(self) -> None:
+        """No business rule could be found for this behaviour."""
+        element = Mock()
+        element.text = None
+
+        coordinates_subelement(
+            obj=Mock(spec=[]),
+            attr_name="coords",
+            node_name="",
+            element=element,
+            precision=None,
+            verbosity=Verbosity.normal,
+            default=None,
+        )
+
+        assert element.text is None

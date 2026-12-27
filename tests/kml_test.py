@@ -17,6 +17,7 @@
 """Test the kml class."""
 
 import io
+import locale
 import pathlib
 import tempfile
 import zipfile
@@ -112,6 +113,39 @@ class TestStdLibrary(StdLibrary):
         assert isinstance(k.features[0].features[0].features[0].geometry, geo.Polygon)
         assert len(list(k.features[0].features[0].features[0].geometry.interiors)) == 2
 
+    def test_kml_custom_name_spaces(self) -> None:
+        """
+        A user's own 'kml' namespace must set the document namespace.
+
+        Otherwise the output is written in the wrong one (docs/architecture.rst).
+        """
+        ns = "{http://earth.google.com/kml/2.2}"
+
+        k = kml.KML(name_spaces={"kml": ns})
+
+        assert k.name_spaces["kml"] == ns
+        assert k.ns == ns
+
+    def test_kml_keeps_extra_keyword_arguments(self) -> None:
+        """
+        Users extending KML with a registered element must not lose its value.
+
+        See docs/registry_and_serialization.rst.
+        """
+        k = kml.KML(custom_attribute="value")
+
+        assert k.custom_attribute == "value"  # type: ignore[attr-defined]
+
+    def test_kml_root_element_has_no_attributes(self) -> None:
+        """
+        A stray nsmap attribute on <kml> makes the written file schema-invalid.
+
+        This would hit users who run without lxml.
+        """
+        k = kml.KML()
+
+        assert dict(k.etree_element().attrib) == {}
+
 
 class TestParseKML(StdLibrary):
     def test_parse_kml(self) -> None:
@@ -182,6 +216,32 @@ class TestParseKML(StdLibrary):
                 ),
             ],
         )
+
+    def test_parse_non_kml_root_has_empty_namespace(self) -> None:
+        """
+        Only a <kml> root determines the KML namespace.
+
+        For any other root users must not get one made up from the tag name.
+        """
+        doc = io.StringIO("<Document/>")
+
+        k = kml.KML.parse(doc, validate=False)
+
+        assert k.ns == ""
+
+    def test_parse_kml_older_namespace(self) -> None:
+        """
+        Users reading a file in an older KML namespace must get its features.
+
+        Otherwise the data of e.g. Google Earth 2.1 files is silently lost.
+        """
+        doc = io.StringIO(
+            '<kml xmlns="http://earth.google.com/kml/2.1"><Placemark/></kml>',
+        )
+
+        k = kml.KML.parse(doc, validate=False)
+
+        assert len(k.features) == 1
 
 
 class TestParseKMLNone(StdLibrary):
@@ -255,6 +315,60 @@ class TestWriteKML(StdLibrary):
                     assert kml_content == tree, (
                         "KML content does not match expected content"
                     )
+
+    def test_write_applies_precision(self) -> None:
+        """Users asking for a coordinate precision must get rounded coordinates."""
+        doc = kml.KML(features=[Placemark(geometry=geo.Point(1.123456, 2.345678))])
+        with tempfile.TemporaryDirectory() as tmpdir_name:
+            file_path = pathlib.Path(tmpdir_name) / "output.kml"
+
+            doc.write(file_path=file_path, precision=2)
+
+            content = file_path.read_text(encoding="UTF-8")
+            assert "coordinates>1.12,2.35</" in content
+
+    def test_write_applies_verbosity(self) -> None:
+        """Users asking for verbose output must get default values written out."""
+        doc = kml.KML(features=[Placemark()])
+        with tempfile.TemporaryDirectory() as tmpdir_name:
+            file_path = pathlib.Path(tmpdir_name) / "output.kml"
+
+            doc.write(file_path=file_path, verbosity=kml.Verbosity.verbose)
+
+            assert "visibility>1</" in file_path.read_text(encoding="UTF-8")
+
+    def test_write_kmz_file_is_compressed(self) -> None:
+        """
+        KMZ is the compressed form of KML.
+
+        Stored uncompressed, users get files as large as the plain KML.
+        """
+        doc = kml.KML(features=[Placemark(name="Home")])
+        with tempfile.TemporaryDirectory() as tmpdir_name:
+            file_path = pathlib.Path(tmpdir_name) / "output.kmz"
+
+            doc.write(file_path=file_path)
+
+            with zipfile.ZipFile(file_path, "r") as kmz:
+                assert kmz.getinfo("doc.kml").compress_type == zipfile.ZIP_DEFLATED
+
+    def test_write_kml_file_is_utf8_regardless_of_locale(self) -> None:
+        """
+        A written .kml file is UTF-8 whatever the user's locale.
+
+        Otherwise non-ASCII names fail to write or corrupt the file.
+        """
+        doc = kml.KML(features=[Placemark(name="Z\u00fcrich")])
+        previous = locale.setlocale(locale.LC_CTYPE)
+        with tempfile.TemporaryDirectory() as tmpdir_name:
+            file_path = pathlib.Path(tmpdir_name) / "output.kml"
+            try:
+                locale.setlocale(locale.LC_CTYPE, "C")
+                doc.write(file_path=file_path)
+            finally:
+                locale.setlocale(locale.LC_CTYPE, previous)
+
+            assert "Z\u00fcrich" in file_path.read_text(encoding="UTF-8")
 
 
 class TestKmlFromString(StdLibrary):
@@ -764,6 +878,16 @@ class TestParseKMLPyuppsala(Pyuppsala, TestParseKML):
 
 class TestWriteKMLLxmk(Lxml, TestWriteKML):
     """Test with lxml."""
+
+    def test_write_pretty_prints_by_default(self) -> None:
+        """Users get a human-readable file from KML.write without asking for it."""
+        doc = kml.KML(features=[Placemark(name="Home")])
+        with tempfile.TemporaryDirectory() as tmpdir_name:
+            file_path = pathlib.Path(tmpdir_name) / "output.kml"
+
+            doc.write(file_path=file_path)
+
+            assert "\n  <Placemark>" in file_path.read_text(encoding="UTF-8")
 
 
 class TestWriteKMLPyuppsala(Pyuppsala, TestWriteKML):

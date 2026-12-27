@@ -18,6 +18,7 @@
 
 import pytest
 
+import fastkml
 from fastkml import links
 from fastkml import styles
 from fastkml.containers import Document
@@ -128,6 +129,25 @@ class TestStdLibrary(StdLibrary):
         assert 'yunits="insetPixels"' in serialized
         assert "Icon>" not in serialized
         assert "href" not in serialized
+
+    def test_hot_spot_to_string_terse_default_units(self) -> None:
+        """
+        Terse output omits default HotSpot units, keeping compact files lean.
+
+        Source of the rule: fastkml/helpers.py
+        """
+        hot_spot = styles.HotSpot(
+            x=0.5,
+            y=0.7,
+            xunits=Units.fraction,
+            yunits=Units.fraction,
+        )
+
+        serialized = hot_spot.to_string(verbosity=Verbosity.terse)
+
+        assert 'y="0.7"' in serialized
+        assert "xunits" not in serialized
+        assert "yunits" not in serialized
 
     def test_icon_style_read(self) -> None:
         icons = styles.IconStyle.from_string(
@@ -690,6 +710,462 @@ class TestStdLibrary(StdLibrary):
 
         assert sm.normal is None
         assert sm.highlight is None
+
+    def test_balloon_style_without_content_is_falsy(self) -> None:
+        """
+        Empty balloon styles stay out of the output.
+
+        A BalloonStyle without colours, text or display mode carries no styling
+        and must not end up in the user's KML as an empty element.
+        """
+        bs = styles.BalloonStyle()
+
+        assert not bs
+
+    def test_balloon_style_keeps_namespace(self) -> None:
+        """
+        Balloon styles stay in the caller's namespace.
+
+        A non-default namespace and extra prefixes must be kept, or the user's
+        BalloonStyle is written and looked up in the wrong namespace.
+        """
+        bs = styles.BalloonStyle(
+            ns="{http://earth.google.com/kml/2.1}",
+            name_spaces={"custom": "{http://example.com/custom}"},
+        )
+
+        assert bs.ns == "{http://earth.google.com/kml/2.1}"
+        assert bs.name_spaces["custom"] == "{http://example.com/custom}"
+
+    def test_balloon_style_keeps_extra_kwargs(self) -> None:
+        """
+        Balloon style extension data is not lost.
+
+        Extension data a user gives to a BalloonStyle must stay on the object,
+        or it is silently lost.
+        """
+        bs = styles.BalloonStyle(custom_attribute="custom value")
+
+        assert bs.custom_attribute == "custom value"
+
+    def test_balloon_style_repr_can_be_evaluated(self) -> None:
+        """
+        A logged balloon style can be rebuilt.
+
+        A user who logs a BalloonStyle must be able to evaluate the repr to
+        rebuild an equal object.
+        """
+        balloon_style = styles.BalloonStyle(
+            id="id-0",
+            bg_color="7fff0000",
+            text_color="ff00ff00",
+            text="Hello",
+        )
+
+        restored = eval(repr(balloon_style), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert restored == balloon_style
+
+    def test_hot_spot_keeps_explicit_empty_namespace(self) -> None:
+        """
+        Plain KML stays plain.
+
+        A hotSpot in un-namespaced KML must stay un-namespaced, or the user's
+        document mixes namespaced and plain elements.
+        """
+        hot_spot = styles.HotSpot(ns="", x=0.5, y=0.5)
+
+        assert hot_spot.ns == ""
+
+    def test_hot_spot_uses_custom_name_spaces(self) -> None:
+        """
+        Hot spots follow the user's KML namespace.
+
+        A user who supplies their own KML namespace must get the hotSpot written
+        in it, not silently in the default one.
+        """
+        hot_spot = styles.HotSpot(name_spaces={"kml": "{http://example.com/kml}"})
+
+        assert hot_spot.ns == "{http://example.com/kml}"
+
+    def test_hot_spot_keeps_extra_keyword_arguments(self) -> None:
+        """
+        Hot spot extension data is not lost.
+
+        Extra keyword arguments must stay on the hotSpot, or users' additional
+        data is silently lost.
+        """
+        hot_spot = styles.HotSpot(custom="value")
+
+        assert hot_spot.custom == "value"  # type: ignore[attr-defined]
+
+    def test_icon_style_keeps_namespaces(self) -> None:
+        """
+        Icon styles stay in the caller's namespace.
+
+        An IconStyle must keep its namespace and prefix map, or documents using
+        a non-default KML namespace are rewritten to the default one.
+        """
+        icons = styles.IconStyle(
+            ns="{http://earth.google.com/kml/2.2}",
+            name_spaces={"test": "{http://example.com/test}"},
+        )
+
+        assert icons.ns == "{http://earth.google.com/kml/2.2}"
+        assert icons.name_spaces["test"] == "{http://example.com/test}"
+
+    def test_icon_style_keeps_extra_kwargs(self) -> None:
+        """
+        Icon style extension data is not lost.
+
+        Extra attributes must be preserved on an IconStyle, or they are silently
+        discarded and lost from the repr round-trip.
+        """
+        icons = styles.IconStyle(custom_attribute="custom value")
+
+        assert icons.custom_attribute == "custom value"
+
+    def test_icon_style_single_icon_source_does_not_warn(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """
+        Valid icon input is accepted quietly.
+
+        Users are warned that icon_href is ignored only when icon is given too;
+        a single icon source is valid input and raises no warning.
+        """
+        styles.IconStyle(icon_href="http://example.com/icon.png")
+        styles.IconStyle(icon=links.Icon(href="http://example.com/icon.png"))
+
+        assert not caplog.records
+
+    def test_icon_style_icon_href_inherits_namespaces(self) -> None:
+        """
+        Shortcut icons belong with their parent.
+
+        The Icon made from the icon_href shortcut must share its IconStyle's
+        namespaces, or it is written and read inconsistently with its parent.
+        """
+        icons = styles.IconStyle(
+            ns="{http://earth.google.com/kml/2.2}",
+            name_spaces={"test": "{http://example.com/test}"},
+            icon_href="http://example.com/icon.png",
+        )
+
+        assert icons.icon
+        assert icons.icon.ns == "{http://earth.google.com/kml/2.2}"
+        assert icons.icon.name_spaces["test"] == "{http://example.com/test}"
+
+    def test_label_style_custom_ns(self) -> None:
+        """
+        Label styles stay in the caller's namespace.
+
+        A LabelStyle must keep an explicit namespace, or authors of
+        non-default-namespace documents get it in the standard KML namespace.
+        """
+        ls = styles.LabelStyle(ns="{http://example.com/ns}")
+
+        assert ls.ns == "{http://example.com/ns}"
+
+    def test_label_style_custom_name_spaces(self) -> None:
+        """
+        Label styles keep the caller's prefixes.
+
+        Caller-supplied prefixes must stay on a LabelStyle, or users of custom
+        or extension namespaces lose them.
+        """
+        ls = styles.LabelStyle(name_spaces={"ex": "{http://example.com/ns}"})
+
+        assert ls.name_spaces["ex"] == "{http://example.com/ns}"
+
+    def test_label_style_extra_kwargs(self) -> None:
+        """
+        Label style extension data is not lost.
+
+        Users who extend LabelStyle through the registry must not silently lose
+        extra constructor data (docs/registry_and_serialization.rst).
+        """
+        ls = styles.LabelStyle(custom_attribute="custom value")
+
+        assert ls.custom_attribute == "custom value"
+
+    def test_label_style_repr_round_trip(self) -> None:
+        """
+        A printed label style can be rebuilt.
+
+        Evaluating the repr of a LabelStyle must give an equal one, or it cannot
+        be used to reproduce or debug a document's label styling.
+        """
+        ls = styles.LabelStyle(
+            id="id-0",
+            target_id="target-0",
+            color="ff0000ff",
+            scale=1.5,
+        )
+
+        restored = eval(repr(ls), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert restored == ls
+
+    def test_line_style_keeps_namespace(self) -> None:
+        """
+        Line styles stay in the caller's namespace.
+
+        A LineStyle must keep its KML namespace, or users get it written in a
+        different namespace than their document uses.
+        """
+        lines = styles.LineStyle(ns="{http://www.opengis.net/kml/2.1}")
+
+        assert lines.ns == "{http://www.opengis.net/kml/2.1}"
+
+    def test_line_style_keeps_name_spaces(self) -> None:
+        """
+        Line styles follow the user's mappings.
+
+        A user's namespace mappings must be honoured, or LineStyle elements are
+        read and written with the default namespaces instead.
+        """
+        name_spaces = {"kml": "{http://www.opengis.net/kml/2.1}"}
+
+        lines = styles.LineStyle(name_spaces=name_spaces)
+
+        assert lines.name_spaces["kml"] == "{http://www.opengis.net/kml/2.1}"
+
+    def test_line_style_keeps_extra_kwargs(self) -> None:
+        """
+        Line style extension data is not lost.
+
+        Extra keyword arguments must stay on a LineStyle, or user-supplied data
+        is silently lost.
+        """
+        lines = styles.LineStyle(custom="value")
+
+        assert lines.custom == "value"
+
+    def test_pair_keeps_explicit_namespace(self) -> None:
+        """
+        Pairs stay in the caller's namespace.
+
+        A Pair in a non-default namespace must keep it, or users get its element
+        emitted in the wrong namespace.
+        """
+        pair = styles.Pair(ns="{http://example.com/custom}")
+
+        assert pair.ns == "{http://example.com/custom}"
+
+    def test_pair_keeps_custom_name_spaces(self) -> None:
+        """
+        Pairs keep the caller's prefixes.
+
+        Caller-supplied prefixes must stay available on a Pair, so users of
+        custom or extension namespaces can resolve them.
+        """
+        pair = styles.Pair(name_spaces={"custom": "{http://example.com/custom}"})
+
+        assert pair.name_spaces["custom"] == "{http://example.com/custom}"
+
+    def test_pair_keeps_id_and_target_id(self) -> None:
+        """
+        Pairs remain identifiable for updates.
+
+        KML's Update mechanism identifies loaded objects by id and targetId, so
+        a Pair must preserve both (fastkml/kml_base.py).
+        """
+        pair = styles.Pair(id="pair-0", target_id="target-0")
+
+        assert pair.id == "pair-0"
+        assert pair.target_id == "target-0"
+
+    def test_pair_keeps_additional_keyword_arguments(self) -> None:
+        """
+        Pair extension data is not lost.
+
+        Extension values a user registers must stay on a Pair instead of being
+        silently discarded.
+        """
+        pair = styles.Pair(custom_attribute="value")
+
+        assert pair.custom_attribute == "value"
+
+    def test_style_keeps_poly_style_with_only_fill_disabled(self) -> None:
+        """
+        Disabled polygon fill is saved.
+
+        An author who only turns off polygon fill must keep that setting in the
+        written file, or viewers draw the fill anyway.
+        """
+        style = styles.Style(styles=[styles.PolyStyle(fill=False)])
+
+        serialized = style.to_string()
+
+        assert "<kml:fill>0</kml:fill>" in serialized
+
+    def test_poly_style_keeps_namespace(self) -> None:
+        """
+        Polygon styles stay in the caller's namespace.
+
+        A PolyStyle must keep its KML namespace, or users get it written in a
+        different namespace than their document uses.
+        """
+        ps = styles.PolyStyle(ns="{http://www.opengis.net/kml/2.1}")
+
+        assert ps.ns == "{http://www.opengis.net/kml/2.1}"
+
+    def test_poly_style_keeps_name_spaces(self) -> None:
+        """
+        Polygon styles follow the user's mappings.
+
+        A user's namespace mappings must be honoured, or the PolyStyle uses the
+        default namespaces instead of theirs.
+        """
+        name_spaces = {"kml": "{http://www.opengis.net/kml/2.1}"}
+
+        ps = styles.PolyStyle(name_spaces=name_spaces)
+
+        assert ps.name_spaces["kml"] == "{http://www.opengis.net/kml/2.1}"
+
+    def test_poly_style_keeps_extra_kwargs(self) -> None:
+        """
+        Polygon style extension data is not lost.
+
+        Extra keyword arguments must stay on a PolyStyle, or user-supplied data
+        is silently lost.
+        """
+        ps = styles.PolyStyle(custom="value")
+
+        assert ps.custom == "value"
+
+    def test_style_keeps_namespace(self) -> None:
+        """
+        Styles stay in the caller's namespace.
+
+        A user working in KML 2.1 must get a Style in that namespace, not one
+        silently switched to the default 2.2 namespace.
+        """
+        ns = "{http://earth.google.com/kml/2.1}"
+        name_spaces = {"kml": ns}
+
+        style = styles.Style(ns=ns, name_spaces=name_spaces)
+
+        assert style.ns == ns
+        assert style.name_spaces["kml"] == ns
+
+    def test_style_keeps_additional_kwargs(self) -> None:
+        """
+        Style extension data is not lost.
+
+        Users who extend Style through the registry must not lose the extra
+        attributes they pass (docs/registry_and_serialization.rst).
+        """
+        style = styles.Style(custom_attribute="value")
+
+        assert style.custom_attribute == "value"
+
+    def test_style_map_keeps_explicit_namespace(self) -> None:
+        """
+        Style maps stay in the caller's namespace.
+
+        A StyleMap must keep its namespace, including none, or users get KML in
+        a different namespace than they asked for.
+        """
+        style_map = styles.StyleMap(ns="")
+
+        assert style_map.ns == ""
+
+    def test_style_map_keeps_custom_name_spaces(self) -> None:
+        """
+        Style maps keep the caller's prefixes.
+
+        A StyleMap must keep its namespace mappings, or users with custom or
+        non-default namespaces lose them.
+        """
+        style_map = styles.StyleMap(name_spaces={"custom": "{http://example.com/ns}"})
+
+        assert style_map.name_spaces["custom"] == "{http://example.com/ns}"
+
+    def test_style_map_keeps_additional_keyword_arguments(self) -> None:
+        """
+        Style map extension data is not lost.
+
+        Extra attributes passed to a StyleMap must be retained, as on other KML
+        objects, not silently lost.
+        """
+        style_map = styles.StyleMap(custom_attribute="value")
+
+        assert style_map.custom_attribute == "value"
+
+    def test_style_url_keeps_explicit_namespace(self) -> None:
+        """
+        Style references survive other namespaces.
+
+        A styleUrl in the legacy Google Earth namespace must stay in it, or the
+        author's KML mixes namespaces and viewers lose the style reference.
+        """
+        url = styles.StyleUrl(ns="{http://earth.google.com/kml/2.1}", url="#style-0")
+
+        assert url.ns == "{http://earth.google.com/kml/2.1}"
+
+    def test_style_url_keeps_custom_name_spaces(self) -> None:
+        """
+        Style URLs follow the user's KML namespace.
+
+        A caller who sets the KML namespace through name_spaces must get the
+        styleUrl in it, not silently in the default OGC one.
+        """
+        name_spaces = {"kml": "{http://earth.google.com/kml/2.1}"}
+
+        url = styles.StyleUrl(name_spaces=name_spaces, url="#style-0")
+
+        assert url.name_spaces["kml"] == "{http://earth.google.com/kml/2.1}"
+        assert url.ns == "{http://earth.google.com/kml/2.1}"
+
+    def test_color_style_keeps_explicit_namespace(self) -> None:
+        """
+        Colour styles stay in the caller's namespace.
+
+        A colour style must keep its namespace, including none, or users get KML
+        written in a different namespace than they asked for.
+        """
+        style = styles.LineStyle(ns="")
+
+        assert style.ns == ""
+
+    def test_color_style_keeps_custom_name_spaces(self) -> None:
+        """
+        Colour styles keep the caller's prefixes.
+
+        A colour style must keep its namespace mappings, or users with custom
+        namespaces silently lose them.
+        """
+        style = styles.LineStyle(name_spaces={"custom": "{http://example.com/ns}"})
+
+        assert style.name_spaces["custom"] == "{http://example.com/ns}"
+
+    def test_color_style_keeps_extra_kwargs(self) -> None:
+        """
+        Colour style extension data is not lost.
+
+        Extra keyword arguments given to a colour style must be kept as
+        attributes, or user-supplied data is silently lost.
+        """
+        style = styles.LineStyle(custom_attribute="value")
+
+        assert style.custom_attribute == "value"
+
+    def test_style_url_keeps_extra_keyword_arguments(self) -> None:
+        """No business rule could be found for this behaviour."""
+        url = styles.StyleUrl(url="#style-0", custom="value")
+
+        assert url.custom == "value"
+
+    def test_style_namespace_overrides_name_spaces(self) -> None:
+        """An explicit namespace wins over the one in the namespace mapping."""
+        ns = "{http://earth.google.com/kml/2.1}"
+
+        style = styles.Style(ns=ns)
+
+        assert style.ns == ns
 
 
 class TestStyleUsage:

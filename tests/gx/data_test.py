@@ -184,6 +184,144 @@ class TestStdLibrary(StdLibrary):
         sd1 = SchemaData.from_string(sd.to_string())
         assert sd1.schema_url == "#schema"
         assert sd.to_string() == sd1.to_string()
+        assert sd1.array_data == sd.array_data
+
+    def test_simple_array_data_without_name_or_values_is_falsy(self) -> None:
+        """
+        Consumers must never receive unnamed or empty gx array columns.
+
+        A SimpleArrayData lacking a name or values is left out of the written KML
+        (docs/extended_data.rst).
+        """
+        assert not SimpleArrayData(name="cadence")
+        assert not SimpleArrayData(data=["86"])
+
+    def test_simple_array_data_keeps_explicit_namespace(self) -> None:
+        """An array built in a given namespace stays in it, or KML gets mixed."""
+        array_data = SimpleArrayData(ns="{http://example.com/gx}")
+
+        assert array_data.ns == "{http://example.com/gx}"
+
+    def test_simple_array_data_uses_custom_name_spaces(self) -> None:
+        """A user's namespace mapping is applied, not silently the default one."""
+        array_data = SimpleArrayData(name_spaces={"gx": "{http://example.com/gx}"})
+
+        assert array_data.ns == "{http://example.com/gx}"
+
+    def test_simple_array_data_keeps_id_and_target_id(self) -> None:
+        """Losing id or targetId breaks the author's references and Updates."""
+        array_data = SimpleArrayData(id="cadence-1", target_id="cadence-0")
+
+        assert array_data.id == "cadence-1"
+        assert array_data.target_id == "cadence-0"
+
+    def test_simple_array_data_repr_round_trip(self) -> None:
+        """
+        A developer can evaluate the repr to reproduce track data when debugging.
+
+        See tests/repr_eq_test.py.
+        """
+        array_data = SimpleArrayData(data=["86", "103"], name="cadence")
+
+        assert eval(repr(array_data), {}, {"fastkml": kml}) == array_data  # noqa: S307
+
+    def test_schema_ignores_incomplete_simple_array_field(self) -> None:
+        """
+        Users' KML never contains a half-declared custom field.
+
+        A gx:SimpleArrayField missing its name or type is ignored
+        (SimpleArrayField docstring in fastkml/gx/data.py).
+        """
+        schema = Schema(
+            id="some_id",
+            array_fields=[
+                SimpleArrayField(name="heartrate"),
+                SimpleArrayField(type_=DataType.int_),
+            ],
+        )
+
+        assert "SimpleArrayField" not in schema.to_string()
+
+    def test_simple_array_field_keeps_explicit_namespace(self) -> None:
+        """A field is not rewritten under a namespace the document does not use."""
+        field = SimpleArrayField(ns="", name="cadence", type_=DataType.int_)
+
+        assert field.ns == ""
+
+    def test_simple_array_field_keeps_custom_name_spaces(self) -> None:
+        """Namespace prefixes a user declares must not be silently lost."""
+        name_spaces = {"foo": "{http://example.com/foo}"}
+
+        field = SimpleArrayField(name_spaces=name_spaces)
+
+        assert field.name_spaces["foo"] == "{http://example.com/foo}"
+
+    def test_simple_array_field_keeps_extra_kwargs(self) -> None:
+        """Extra keyword arguments are retained, not silently discarded."""
+        field = SimpleArrayField(name="cadence", type_=DataType.int_, extra="value")
+
+        assert field._get_splat() == {"extra": "value"}
+
+    def test_simple_array_field_repr(self) -> None:
+        """
+        A developer can evaluate the repr to rebuild an equal field when debugging.
+
+        See docs/HISTORY.rst.
+        """
+        field = SimpleArrayField(
+            name="Integer",
+            type_=DataType.int_,
+            display_name="An Integer",
+        )
+
+        new_field = eval(  # noqa: S307
+            repr(field),
+            {},
+            {"fastkml": kml, "DataType": DataType},
+        )
+
+        assert new_field == field
+
+    def test_simple_array_data_keeps_empty_values(self) -> None:
+        """
+        An empty value is kept as a gap in the user's track samples.
+
+        Otherwise parsing fails, or later cadence or heart rate readings shift.
+        """
+        doc = (
+            '<gx:SimpleArrayData xmlns:gx="http://www.google.com/kml/ext/2.2" '
+            'name="cadence"><gx:value>86</gx:value><gx:value/>'
+            "<gx:value>103</gx:value></gx:SimpleArrayData>"
+        )
+
+        array_data = SimpleArrayData.from_string(doc)
+
+        assert array_data.data == ["86", None, "103"]
+
+    def test_simple_array_data_reads_unqualified_values(self) -> None:
+        """Samples written without the gx prefix are read, not silently lost."""
+        doc = (
+            '<gx:SimpleArrayData xmlns:gx="http://www.google.com/kml/ext/2.2" '
+            'name="cadence"><value>86</value></gx:SimpleArrayData>'
+        )
+
+        array_data = SimpleArrayData.from_string(doc)
+
+        assert array_data.data == ["86"]
+
+    def test_simple_array_data_writes_values(self) -> None:
+        """Users must not silently lose their sensor samples on KML export."""
+        array_data = SimpleArrayData(name="cadence", data=["86", "103"])
+
+        parsed = SimpleArrayData.from_string(array_data.to_string())
+
+        assert parsed.data == ["86", "103"]
+
+    def test_simple_array_data_keeps_additional_kwargs(self) -> None:
+        """No business rule could be found for this behaviour."""
+        array_data = SimpleArrayData(extra="value")
+
+        assert getattr(array_data, "extra", None) == "value"
 
 
 class TestLxml(Lxml, TestStdLibrary):

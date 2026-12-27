@@ -23,8 +23,12 @@ import pytest
 from dateutil.tz import tzoffset
 from dateutil.tz import tzutc
 
+import fastkml
 from fastkml.data import ExtendedData
 from fastkml.data import SchemaData
+from fastkml.enums import AltitudeMode
+from fastkml.exceptions import KMLParseError
+from fastkml.features import Placemark
 from fastkml.gx import Angle
 from fastkml.gx import MultiTrack
 from fastkml.gx import Track
@@ -177,6 +181,7 @@ class TestTrack(StdLibrary):
         assert ">1 2</" in track.to_string()
         assert "angles>" in track.to_string()
         assert ">0.0 0.0 0.0</" in track.to_string()
+        assert "None" not in track.to_string()
 
     def test_track_from_whens_and_coords(self) -> None:
         whens = [
@@ -476,6 +481,137 @@ class TestTrack(StdLibrary):
         track = Track.from_string(doc)
         assert track.extended_data == expected_data
 
+    def test_track_from_whens_and_track_items(self) -> None:
+        """
+        A caller passing only timestamps along with track_items gets an error.
+
+        Otherwise that data would be silently discarded.
+        """
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        track_items = [TrackItem(when=when, coord=geo.Point(1, 2))]
+
+        with pytest.raises(
+            ValueError,
+            match=r"^Cannot specify both geometry and track_items$",
+        ):
+            Track(whens=[when], track_items=track_items)
+
+    def test_track_from_unpaired_whens_and_coords(self) -> None:
+        """
+        Every track position needs a timestamp and a coordinate.
+
+        Unequal lists are rejected, or a user's track is silently truncated.
+        """
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        with pytest.raises(ValueError, match=r"zip\(\)"):
+            Track(whens=[when], coords=[(1, 2), (3, 4)])
+
+    def test_track_keeps_namespace(self) -> None:
+        """
+        A caller's chosen namespace is used for the track.
+
+        Otherwise it is written and looked up under the gx namespace instead.
+        """
+        track = Track(ns="")
+
+        assert track.ns == ""
+
+    def test_track_keeps_name_spaces(self) -> None:
+        """
+        A caller's custom namespace mappings are retained on the track.
+
+        Otherwise its namespace lookups use only the library defaults.
+        """
+        track = Track(name_spaces={"foo": "{http://example.com/foo}"})
+
+        assert track.name_spaces["foo"] == "{http://example.com/foo}"
+
+    def test_track_keeps_id(self) -> None:
+        """
+        A track's id survives construction.
+
+        Otherwise KML updates and references can no longer target it.
+        """
+        track = Track(id="track-1")
+
+        assert track.id == "track-1"
+
+    def test_track_keeps_altitude_mode(self) -> None:
+        """
+        The altitude mode of a track is kept.
+
+        Otherwise viewers clamp the track to the ground and ignore its altitudes.
+        """
+        track = Track(altitude_mode=AltitudeMode.absolute)
+
+        assert track.altitude_mode == AltitudeMode.absolute
+
+    def test_track_keeps_additional_kwargs(self) -> None:
+        """
+        Extra attributes, such as those of registered extensions, are retained.
+
+        Otherwise that data is silently lost.
+        """
+        track = Track(extension_value="kept")
+
+        assert track.extension_value == "kept"
+
+    def test_track_repr_round_trip(self) -> None:
+        """
+        The repr of a gx:Track can be evaluated to rebuild an equal object.
+
+        A malformed repr breaks that reconstruction (docs/HISTORY.rst:74).
+        """
+        track = Track()
+
+        assert eval(repr(track), {}, {"fastkml": fastkml}) == track  # noqa: S307
+
+    def test_track_from_str_unqualified_coord(self) -> None:
+        """
+        A gx:Track with coordinates lacking the gx namespace keeps its positions.
+
+        Otherwise the reader silently loads an empty track.
+        """
+        doc = (
+            '<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2">'
+            "<when>2020-01-01T00:00:00Z</when>"
+            "<coord>1 2</coord>"
+            "</gx:Track>"
+        )
+
+        track = Track.from_string(doc)
+
+        assert track.coords == ((1.0, 2.0),)
+
+    def test_track_writes_when_in_kml_namespace(self) -> None:
+        """
+        A gx:Track timestamp is written as a KML when element.
+
+        Otherwise consumers such as Google Earth cannot place positions in time.
+        """
+        track = Track(
+            whens=[KmlDateTime(dt.datetime(2023, 1, 1, tzinfo=dt.UTC))],
+            coords=[(1, 2)],
+        )
+
+        element = track.etree_element()
+
+        assert element.find(f"{track.name_spaces['kml']}when") is not None
+
+    def test_track_from_str_invalid_coord_strict(self) -> None:
+        """No business rule could be found for this behaviour."""
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <gx:coord>XYZ 37.371915 156.000000</gx:coord>
+            </gx:Track>
+        """
+
+        with pytest.raises(KMLParseError, match="expected: Coordinates"):
+            Track.from_string(doc)
+
 
 class TestMultiTrack(StdLibrary):
     """Test gx.MultiTrack."""
@@ -603,6 +739,86 @@ class TestMultiTrack(StdLibrary):
         assert "coord>" in track.to_string()
         assert "angles>" in track.to_string()
         assert "when>" in track.to_string()
+
+    def test_placemark_keeps_multitrack(self) -> None:
+        """
+        A Placemark writes its MultiTrack to KML.
+
+        Otherwise users silently lose their recorded track data on export.
+        """
+        track = Track(
+            ns="",
+            track_items=[
+                TrackItem(
+                    when=KmlDateTime(dt.date(2010, 5, 28)),
+                    coord=geo.Point(0, 0),
+                ),
+            ],
+        )
+        placemark = Placemark(ns="", kml_geometry=MultiTrack(ns="", tracks=[track]))
+
+        assert "MultiTrack>" in placemark.to_string()
+
+    def test_multitrack_keeps_explicit_namespace(self) -> None:
+        """
+        A namespace the caller sets on a gx:MultiTrack is used.
+
+        Otherwise the element is written in a namespace the caller did not ask for.
+        """
+        ns = "{http://www.opengis.net/kml/2.2}"
+
+        track = MultiTrack(ns=ns)
+
+        assert track.ns == ns
+
+    def test_multitrack_keeps_custom_name_spaces(self) -> None:
+        """
+        A user's custom namespace prefixes are retained on a gx:MultiTrack.
+
+        Otherwise lookups of those prefixes on the object fail.
+        """
+        track = MultiTrack(name_spaces={"acme": "{http://example.com/acme}"})
+
+        assert track.name_spaces["acme"] == "{http://example.com/acme}"
+
+    def test_multitrack_keeps_id_and_target_id(self) -> None:
+        """
+        A gx:MultiTrack keeps its id and targetId.
+
+        Otherwise Update and other elements lose the references used to find it.
+        """
+        track = MultiTrack(id="ride-1", target_id="ride-0")
+
+        assert track.id == "ride-1"
+        assert track.target_id == "ride-0"
+
+    def test_multitrack_keeps_altitude_mode(self) -> None:
+        """
+        The altitudeMode of a gx:MultiTrack is kept.
+
+        Otherwise Google Earth places the tracks at the wrong height.
+        """
+        track = MultiTrack(altitude_mode=AltitudeMode.absolute)
+
+        assert track.altitude_mode == AltitudeMode.absolute
+
+    def test_multitrack_repr_round_trip(self) -> None:
+        """
+        A user printing a gx:MultiTrack gets a repr that rebuilds an equal object.
+
+        A malformed repr cannot be evaluated.
+        """
+        track = MultiTrack(ns="", interpolate=True)
+
+        new_track = eval(repr(track), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert new_track == track
+
+    def test_multitrack_keeps_extra_keyword_arguments(self) -> None:
+        """No business rule could be found for this behaviour."""
+        track = MultiTrack(custom_attribute="custom value")
+
+        assert track.custom_attribute == "custom value"
 
 
 class TestLxmlGetGxGeometry(Lxml, TestGetGxGeometry):

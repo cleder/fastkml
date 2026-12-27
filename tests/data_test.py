@@ -312,6 +312,310 @@ class TestStdLibrary(StdLibrary):
         assert d1.name == "holeNumber"
         assert d.to_string() == d1.to_string()
 
+    def test_incomplete_data_is_left_out_of_extended_data(self) -> None:
+        """
+        A Data lacking a name or a value is left out of ExtendedData.
+
+        Otherwise users get nameless or valueless <Data> entries (fastkml/data.py).
+        """
+        complete = data.Data(name="holeNumber", value="1")
+
+        extended_data = kml.ExtendedData(
+            elements=[
+                data.Data(name="info"),
+                data.Data(value="so much to see"),
+                complete,
+            ],
+        )
+
+        assert extended_data.elements == [complete]
+
+    def test_data_keeps_explicit_empty_namespace(self) -> None:
+        """
+        An explicitly given namespace, even the empty one, is used for Data.
+
+        Otherwise it is silently replaced by the default KML namespace.
+        """
+        d = data.Data(ns="", name="holeNumber", value="1")
+
+        assert d.ns == ""
+
+    def test_data_uses_custom_name_spaces(self) -> None:
+        """
+        Caller-supplied namespace prefixes apply to a Data element.
+
+        Otherwise documents using another KML namespace are mishandled.
+        """
+        kml_ns = "{http://earth.google.com/kml/2.2}"
+
+        d = data.Data(name_spaces={"kml": kml_ns}, name="holeNumber", value="1")
+
+        assert d.name_spaces["kml"] == kml_ns
+        assert d.ns == kml_ns
+
+    def test_data_from_string_keeps_id_and_target_id(self) -> None:
+        """
+        A Data read from KML keeps its id and targetId.
+
+        Otherwise users cannot reference or update it, e.g. via Update
+        (fastkml/kml_base.py, _BaseObject docstring).
+        """
+        doc = (
+            '<Data xmlns="http://www.opengis.net/kml/2.2" '
+            'id="data-id" targetId="target-id" name="holeNumber">'
+            "<value>1</value></Data>"
+        )
+
+        d = data.Data.from_string(doc)
+
+        assert d.id == "data-id"
+        assert d.target_id == "target-id"
+
+    def test_extended_data_keeps_explicit_namespace(self) -> None:
+        """
+        ExtendedData built in a chosen namespace stays in that namespace.
+
+        Otherwise it is silently written in the default KML namespace.
+        """
+        extended_data = kml.ExtendedData(ns="")
+
+        assert extended_data.ns == ""
+
+    def test_extended_data_keeps_custom_name_spaces(self) -> None:
+        """
+        Caller-supplied prefixes override the defaults on ExtendedData.
+
+        Otherwise it is resolved against the wrong XML namespace.
+        """
+        name_spaces = {"kml": "{http://example.com/kml}"}
+
+        extended_data = kml.ExtendedData(name_spaces=name_spaces)
+
+        assert extended_data.name_spaces["kml"] == "{http://example.com/kml}"
+
+    def test_extended_data_keeps_additional_keyword_arguments(self) -> None:
+        """
+        Extra keyword arguments are kept as attributes of ExtendedData.
+
+        Otherwise information passed by the caller is silently discarded.
+        """
+        extended_data = kml.ExtendedData(custom="value")
+
+        assert extended_data.custom == "value"  # type: ignore[attr-defined]
+
+    def test_schema_keeps_explicit_namespace(self) -> None:
+        """
+        A Schema keeps an explicitly given XML namespace.
+
+        Otherwise KML users get it written under the default namespace.
+        """
+        s = kml.Schema(ns="", id="some_id")
+
+        assert s.ns == ""
+
+    def test_schema_keeps_custom_name_spaces(self) -> None:
+        """
+        A Schema keeps user-supplied namespace prefixes.
+
+        Otherwise custom namespace mappings are silently lost.
+        """
+        s = kml.Schema(name_spaces={"ex": "http://example.com/ns"}, id="some_id")
+
+        assert s.name_spaces["ex"] == "http://example.com/ns"
+
+    def test_schema_keeps_additional_keyword_arguments(self) -> None:
+        """
+        A Schema retains additional attributes given to it.
+
+        Otherwise they are silently discarded.
+        """
+        s = kml.Schema(id="some_id", custom="value")
+
+        assert s.custom == "value"  # type: ignore[attr-defined]
+
+    def test_schema_repr_eval_round_trip(self) -> None:
+        """
+        Evaluating the repr of a Schema rebuilds an equal Schema.
+
+        Otherwise the repr of a Schema, or a Document holding one, is unusable.
+        """
+        ns = "{http://www.opengis.net/kml/2.2}"
+        schema = kml.Schema(ns=ns, id="some_id", name="some_name")
+
+        new_schema = eval(repr(schema), {}, {"fastkml": kml})  # noqa: S307
+
+        assert new_schema == schema
+
+    def test_schema_data_keeps_base_object_arguments(self) -> None:
+        """
+        SchemaData keeps its namespace, id, targetId and extra attributes.
+
+        Otherwise KML users lose them and references to the element break.
+        """
+        sd = data.SchemaData(
+            ns="{http://example.com/ns}",
+            name_spaces={"ex": "http://example.com/ns"},
+            id="sd-1",
+            target_id="target-1",
+            custom="value",
+        )
+
+        assert sd.ns == "{http://example.com/ns}"
+        assert sd.name_spaces["ex"] == "http://example.com/ns"
+        assert sd.id == "sd-1"
+        assert sd.target_id == "target-1"
+        assert sd.custom == "value"  # type: ignore[attr-defined]
+
+    def test_schema_data_repr_can_be_evaluated(self) -> None:
+        """
+        Evaluating the repr of a SchemaData rebuilds the same custom data.
+
+        A malformed repr breaks that round trip (tests/hypothesis/common.py).
+        """
+        schema_data = data.SchemaData(
+            schema_url="#TrailHeadTypeId",
+            data=[data.SimpleData(name="TrailHeadName", value="Pi in the sky")],
+        )
+
+        new_schema_data = eval(  # noqa: S307
+            repr(schema_data),
+            {},
+            {"fastkml": kml},
+        )
+
+        assert new_schema_data == schema_data
+
+    def test_simple_data_requires_name_and_value(self) -> None:
+        """
+        A SimpleData lacking a field name or a value carries no usable data.
+
+        It must be left out of a Feature's KML (docs/contributing.rst).
+        """
+        assert not data.SimpleData(name="Integer")
+        assert not data.SimpleData(value="1")
+
+    def test_simple_data_keeps_explicit_namespace(self) -> None:
+        """
+        A SimpleData in a non-default KML namespace stays in that namespace.
+
+        Otherwise users of that namespace do not find the custom field value.
+        """
+        ns = "{http://earth.google.com/kml/2.1}"
+
+        simple_data = data.SimpleData(ns=ns, name="TrailLength", value="347.45")
+
+        assert simple_data.ns == ns
+
+    def test_simple_data_uses_custom_name_spaces(self) -> None:
+        """
+        Caller-supplied namespace prefixes apply to a SimpleData element.
+
+        Otherwise it is serialized in the default KML namespace.
+        """
+        ns = "{http://earth.google.com/kml/2.1}"
+
+        simple_data = data.SimpleData(
+            name_spaces={"kml": ns},
+            name="TrailLength",
+            value="347.45",
+        )
+
+        assert simple_data.name_spaces["kml"] == ns
+        assert simple_data.ns == ns
+
+    def test_simple_data_keeps_additional_keyword_arguments(self) -> None:
+        """
+        Extra keyword arguments, as used by extensions, are kept on SimpleData.
+
+        Otherwise an extension's own attributes are silently discarded.
+        """
+        simple_data = data.SimpleData(
+            name="TrailLength",
+            value="347.45",
+            unit="km",
+        )
+
+        assert simple_data.unit == "km"  # type: ignore[attr-defined]
+
+    def test_simple_data_repr_round_trip(self) -> None:
+        """
+        Evaluating the repr of a SimpleData rebuilds an equal object.
+
+        Otherwise users cannot reconstruct a document's custom fields from it.
+        """
+        simple_data = data.SimpleData(name="Integer", value="1")
+
+        restored = eval(repr(simple_data), {}, {"fastkml": kml})  # noqa: S307
+
+        assert restored == simple_data
+
+    def test_schema_omits_incomplete_simple_fields(self) -> None:
+        """
+        A schema field must declare both name and type, otherwise it is ignored.
+
+        Incomplete fields must not be published (SimpleField docstring,
+        fastkml/data.py).
+        """
+        schema = kml.Schema(
+            id="some_id",
+            fields=[
+                data.SimpleField(name="name_only"),
+                data.SimpleField(type_=DataType.string),
+                data.SimpleField(name="complete", type_=DataType.int_),
+            ],
+        )
+
+        written = kml.Schema.from_string(schema.to_string())
+
+        assert [field.name for field in written.fields] == ["complete"]
+
+    def test_simple_field_keeps_namespaces_and_extra_arguments(self) -> None:
+        """
+        A SimpleField keeps its namespace, prefix mapping and extra attributes.
+
+        Otherwise users of custom or un-namespaced KML get schema fields written
+        differently or lose information.
+        """
+        sf = data.SimpleField(
+            ns="{http://example.com/kml}",
+            name_spaces={"ex": "{http://example.com/ex}"},
+            custom="value",
+        )
+
+        assert sf.ns == "{http://example.com/kml}"
+        assert sf.name_spaces["ex"] == "{http://example.com/ex}"
+        assert sf.custom == "value"  # type: ignore[attr-defined]
+
+    def test_simple_field_repr_round_trip(self) -> None:
+        """
+        Evaluating the repr of a SimpleField rebuilds an equal declaration.
+
+        A malformed repr breaks that round trip (tests/repr_eq_test.py).
+        """
+        field = data.SimpleField(
+            name="Elevation",
+            type_=DataType.int_,
+            display_name="Elevation in m",
+        )
+
+        restored = eval(  # noqa: S307
+            repr(field),
+            {"fastkml": kml, "DataType": DataType},
+        )
+
+        assert restored == field
+
+    def test_data_keeps_additional_keyword_arguments(self) -> None:
+        """No business rule could be found for this behaviour."""
+        d = data.Data(name="holeNumber", value="1", custom="extra")
+
+        assert d.custom == "extra"  # type: ignore[attr-defined]
+
+    def test_schema_requires_id_error_message(self) -> None:
+        """No business rule could be found for this behaviour."""
+        with pytest.raises(KMLSchemaError, match=r"^Id is required for schema$"):
+            kml.Schema("")
+
 
 class TestLxml(Lxml, TestStdLibrary):
     """Test with lxml."""

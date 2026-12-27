@@ -255,6 +255,28 @@ def test_registry_get_multi() -> None:
     assert registry.get(D)[7].classes == (Enum,)
 
 
+def test_registry_get_includes_items_of_xml_base_class() -> None:
+    """
+    A mapping registered on the XML base class applies to every derived object.
+
+    Otherwise a user's extension attribute is silently neither parsed nor written.
+    """
+    registry = Registry()
+    registry.register(
+        _XMLObject,
+        RegistryItem(
+            ns_ids=("kml",),
+            classes=(int,),
+            attr_name="base",
+            get_kwarg=get_kwarg,
+            set_element=set_element,
+            node_name="base",
+        ),
+    )
+
+    assert [item.attr_name for item in registry.get(A)] == ["base"]
+
+
 def test_registry_repr() -> None:
     registry = Registry()
 

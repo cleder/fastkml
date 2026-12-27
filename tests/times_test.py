@@ -17,6 +17,7 @@
 """Test the times classes."""
 
 import datetime as dt
+import time
 
 import pytest
 from dateutil.tz import gettz
@@ -227,6 +228,73 @@ class TestDateTime(StdLibrary):
             match=r"^Could not match input '19973' to any of the following formats:",
         ):
             KmlDateTime.parse("19973")
+
+    def test_kml_datetime_date_resolution_drops_time(self) -> None:
+        """A user's day-precision time must equal that day read back from KML."""
+        moment = dt.datetime(2000, 3, 1, 12, 30)  # noqa: DTZ001
+
+        kdt = KmlDateTime(moment, DateTimeResolution.date)
+
+        assert kdt == KmlDateTime.parse("2000-03-01")
+
+    def test_kml_datetime_different_resolution_not_equal(self) -> None:
+        """Users comparing features must not see a year and a day as the same time."""
+        moment = dt.date(2000, 1, 1)
+
+        year = KmlDateTime(moment, DateTimeResolution.year)
+        day = KmlDateTime(moment, DateTimeResolution.date)
+
+        assert year != day
+
+    @pytest.mark.skipif(not hasattr(time, "tzset"), reason="needs time.tzset")
+    def test_kml_datetime_equal_at_max_date_ahead_of_utc(self) -> None:
+        """Far-future KML times must compare on any host timezone without overflow."""
+        moment = dt.datetime(9999, 12, 31, 23, 0, tzinfo=tzutc())
+
+        try:
+            with pytest.MonkeyPatch.context() as mp:
+                mp.setenv("TZ", "UTC-12")
+                time.tzset()
+
+                assert KmlDateTime(moment) == KmlDateTime(moment)
+        finally:
+            time.tzset()
+
+    def test_kml_datetime_date_with_datetime_resolution(self) -> None:
+        """
+        A date has no time of day, so it must get day precision.
+
+        Otherwise it differs from that day read from KML (KmlDateTime docstring
+        in fastkml/times.py).
+        """
+        moment = dt.date(2000, 1, 1)
+
+        kdt = KmlDateTime(moment, DateTimeResolution.datetime)
+
+        assert kdt.resolution == DateTimeResolution.date
+
+    def test_kml_datetime_repr_round_trips(self) -> None:
+        """A developer can rebuild an equal KML time from its printed repr."""
+        kdt = KmlDateTime(dt.date(2000, 3, 1), DateTimeResolution.year_month)
+
+        restored = eval(  # noqa: S307
+            repr(kdt),
+            {},
+            {
+                "fastkml": kml,
+                "datetime": dt,
+                "DateTimeResolution": DateTimeResolution,
+            },
+        )
+
+        assert restored == kdt
+
+    def test_parse_year_ignores_day_without_month(self) -> None:
+        """No business rule could be found for this behaviour."""
+        moment = KmlDateTime.parse("2020--31")
+
+        assert moment.resolution == DateTimeResolution.year
+        assert moment.dt == dt.date(2020, 1, 1)
 
 
 class TestStdLibrary(StdLibrary):
@@ -463,6 +531,103 @@ class TestStdLibrary(StdLibrary):
         assert d.begin.dt == dt.date(1876, 8, 1)
         assert d.end
         assert d.end.dt == dt.datetime(1997, 7, 16, 7, 30, 15, tzinfo=tzutc())
+
+    def test_feature_timespan_end_only(self) -> None:
+        """An open-start time span must be written, or map users lose the limit."""
+        f = kml.Document()
+
+        f.times = kml.TimeSpan(end=KmlDateTime(dt.date(2000, 1, 1)))
+
+        assert "TimeSpan>" in str(f.to_string())
+
+    def test_timespan_keeps_namespace(self) -> None:
+        """A gx:TimeSpan must keep its namespace, or it is written in the wrong one."""
+        ts = kml.TimeSpan(ns=kml.config.GXNS)  # ty: ignore[possibly-missing-submodule]
+
+        assert ts.ns == kml.config.GXNS  # ty: ignore[possibly-missing-submodule]
+
+    def test_timespan_keeps_name_spaces(self) -> None:
+        """A user's namespace prefixes on a TimeSpan must be kept with the defaults."""
+        ts = kml.TimeSpan(name_spaces={"ex": "http://example.com/ns"})
+
+        assert ts.name_spaces["ex"] == "http://example.com/ns"
+
+    def test_timespan_writes_id(self) -> None:
+        """The KML Update mechanism can only target a TimeSpan written with its id."""
+        ts = kml.TimeSpan(id="span-1", begin=KmlDateTime(dt.date(2000, 1, 1)))
+
+        assert 'id="span-1"' in ts.to_string()
+
+    def test_timespan_repr_round_trip(self) -> None:
+        """A user debugging a document can rebuild an equal TimeSpan from its repr."""
+        ts = kml.TimeSpan(
+            id="span-1",
+            begin=KmlDateTime(dt.date(1876, 8, 1)),
+            end=KmlDateTime(dt.date(1997, 7, 16)),
+        )
+        eval_locals = {
+            "datetime": dt,
+            "DateTimeResolution": DateTimeResolution,
+            "fastkml": kml,
+        }
+
+        assert eval(repr(ts), {}, eval_locals) == ts  # noqa: S307
+
+    def test_timestamp_keeps_namespace(self) -> None:
+        """A gx TimeStamp must not be written back in the default KML namespace."""
+        ts = kml.TimeStamp(ns="{http://www.google.com/kml/ext/2.2}")
+
+        assert ts.ns == "{http://www.google.com/kml/ext/2.2}"
+
+    def test_timestamp_keeps_name_spaces(self) -> None:
+        """A user's prefixes must be kept so their namespaced elements resolve."""
+        ts = kml.TimeStamp(name_spaces={"ex": "{http://example.com/ns}"})
+
+        assert ts.name_spaces["ex"] == "{http://example.com/ns}"
+
+    def test_read_timestamp_id(self) -> None:
+        """Without its id a read TimeStamp cannot be targeted by a KML Update."""
+        doc = """
+        <TimeStamp id="stamp-1">
+          <when>1997</when>
+        </TimeStamp>
+        """
+
+        ts = kml.TimeStamp.from_string(doc, ns="")
+
+        assert ts.id == "stamp-1"
+
+    def test_timestamp_keeps_extra_kwargs(self) -> None:
+        """A user's extension data on a TimeStamp must not be silently lost."""
+        ts = kml.TimeStamp(extra="value")
+
+        assert ts.extra == "value"
+
+    def test_timestamp_repr_roundtrip(self) -> None:
+        """
+        A logged TimeStamp repr can be evaluated back into an equal object.
+
+        Otherwise users cannot reconstruct a point in time (see docs/HISTORY.rst).
+        """
+        time_stamp = kml.TimeStamp(timestamp=KmlDateTime(dt.date(2012, 4, 5)))
+
+        restored = eval(  # noqa: S307
+            repr(time_stamp),
+            {},
+            {
+                "fastkml": kml,
+                "datetime": dt,
+                "DateTimeResolution": DateTimeResolution,
+            },
+        )
+
+        assert restored == time_stamp
+
+    def test_timespan_keeps_extra_kwargs(self) -> None:
+        """No business rule could be found for this behaviour."""
+        ts = kml.TimeSpan(custom="value")
+
+        assert ts.custom == "value"
 
 
 class TestLxml(Lxml, TestStdLibrary):

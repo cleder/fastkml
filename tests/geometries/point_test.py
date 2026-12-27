@@ -42,6 +42,33 @@ class TestPoint(StdLibrary):
         assert point.altitude_mode is None
         assert point.extrude is None
 
+    def test_init_discards_tessellate(self) -> None:
+        """
+        Init discards tessellate.
+
+        A KML Point has no tessellate setting, so one passed by a generic caller
+        (create_kml_geometry, MultiGeometry) must not end up in its repr and equality.
+        """
+        p = geo.Point(1, 2)
+
+        point = Point(geometry=p, tessellate=True)
+
+        assert not hasattr(point, "tessellate")
+
+    def test_init_keeps_extra_kwargs(self) -> None:
+        """
+        Init keeps extra kwargs.
+
+        Values of registered custom elements arrive as extra constructor arguments; a
+        Point must keep them or parsed extension data is silently lost
+        (docs/registry_and_serialization.rst).
+        """
+        p = geo.Point(1, 2)
+
+        point = Point(geometry=p, label="verified")
+
+        assert point.label == "verified"  # type: ignore[attr-defined]
+
     def test_geometry_error(self) -> None:
         """Test GeometryError."""
         p = geo.Point(1, 2)

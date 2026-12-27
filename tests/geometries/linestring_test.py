@@ -236,6 +236,26 @@ class TestLineString(StdLibrary):
         assert "tessellate>0</" in xml
         assert "extrude>0</" in xml
 
+    def test_init_passes_base_arguments(self) -> None:
+        """
+        A LineString keeps the caller's namespace, prefixes, targetId and extras.
+
+        Losing any gives users wrongly namespaced, untargeted or incomplete elements.
+        """
+        name_spaces = {"custom": "http://example.com/custom"}
+
+        line_string = LineString(
+            ns="{http://example.com/kml}",
+            name_spaces=name_spaces,
+            target_id="target-1",
+            custom_attr="custom value",
+        )
+
+        assert line_string.ns == "{http://example.com/kml}"
+        assert line_string.name_spaces["custom"] == "http://example.com/custom"
+        assert line_string.target_id == "target-1"
+        assert line_string.custom_attr == "custom value"
+
 
 class TestLineStringLxml(Lxml, TestLineString):
     """Test with lxml."""

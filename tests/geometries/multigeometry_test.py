@@ -19,6 +19,7 @@
 import pygeoif.geometry as geo
 import pytest
 
+from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
 from fastkml.exceptions import GeometryError
 from fastkml.geometry import MultiGeometry
@@ -64,6 +65,21 @@ class TestMultiPointStdLibrary(StdLibrary):
 
         assert mg.geometry == geo.MultiPoint([(1, 2), (3, 4)])
 
+    def test_read_children_without_namespace(self) -> None:
+        """
+        A KML written without a namespace keeps its MultiGeometry members.
+
+        Otherwise the reader silently loses the map's shapes.
+        """
+        xml = (
+            "<MultiGeometry><Point><coordinates>1.000000,2.000000"
+            "</coordinates></Point></MultiGeometry>"
+        )
+
+        mg = MultiGeometry.from_string(xml, ns="")
+
+        assert mg.geometry == geo.MultiPoint([(1, 2)])
+
 
 class TestMultiLineStringStdLibrary(StdLibrary):
     def test_1_linestring(self) -> None:
@@ -106,6 +122,46 @@ class TestMultiLineStringStdLibrary(StdLibrary):
         mg = MultiGeometry.from_string(xml, ns="")
 
         assert mg.geometry == geo.MultiLineString([[(1, 2), (3, 4)], [(5, 6), (7, 8)]])
+
+    def test_geometry_namespace_applies_to_child_geometries(self) -> None:
+        """A caller's namespace applies to children, or the KML mixes namespaces."""
+        p = geo.MultiLineString([[(1, 2), (3, 4)]])
+
+        mg = MultiGeometry(ns="", geometry=p)
+
+        assert mg.kml_geometries[0].ns == ""
+
+    def test_geometry_name_spaces_apply_to_child_geometries(self) -> None:
+        """
+        A caller's namespace mapping applies to the generated child geometries.
+
+        Otherwise they are written with the default mapping.
+        """
+        p = geo.MultiLineString([[(1, 2), (3, 4)]])
+
+        mg = MultiGeometry(name_spaces={"ex": "{http://example.com/}"}, geometry=p)
+
+        assert mg.kml_geometries[0].name_spaces["ex"] == "{http://example.com/}"
+
+    def test_geometry_display_options_apply_to_child_geometries(self) -> None:
+        """
+        extrude, tessellate and altitudeMode are set on each child geometry.
+
+        If lost, the map author's shapes are drawn clamped flat on the ground.
+        """
+        p = geo.MultiLineString([[(1, 2), (3, 4)]])
+
+        mg = MultiGeometry(
+            geometry=p,
+            extrude=True,
+            tessellate=True,
+            altitude_mode=AltitudeMode.absolute,
+        )
+
+        child = mg.kml_geometries[0]
+        assert child.extrude is True  # ty: ignore[missing-union-attribute]
+        assert child.tessellate is True  # ty: ignore[missing-union-attribute]
+        assert child.altitude_mode == AltitudeMode.absolute  # ty: ignore[missing-union-attribute]
 
 
 class TestMultiPolygonStdLibrary(StdLibrary):
@@ -420,6 +476,54 @@ class TestGeometryCollectionStdLibrary(StdLibrary):
         assert not hasattr(mg, "tessellate")
 
 
+class TestMultiGeometryAttributesStdLibrary(StdLibrary):
+    """Test the attributes of the MultiGeometry itself."""
+
+    def test_explicit_namespace_is_kept(self) -> None:
+        """
+        A MultiGeometry is written in the namespace the caller or document gives.
+
+        Otherwise the KML output has the wrong element namespace.
+        """
+        mg = MultiGeometry(ns="")
+
+        assert mg.ns == ""
+
+    def test_custom_name_spaces_are_kept(self) -> None:
+        """The document's namespace mapping is kept so extension namespaces resolve."""
+        mg = MultiGeometry(name_spaces={"ex": "{http://example.com/}"})
+
+        assert mg.name_spaces["ex"] == "{http://example.com/}"
+
+    def test_target_id_is_kept(self) -> None:
+        """Without its targetId a KML Update no longer targets the MultiGeometry."""
+        mg = MultiGeometry(target_id="target-1")
+
+        assert mg.target_id == "target-1"
+
+    def test_additional_keyword_arguments_are_kept(self) -> None:
+        """Extra (user-registered extension) attributes are not silently discarded."""
+        mg = MultiGeometry(custom="value")
+
+        assert mg.custom == "value"
+
+    def test_read_name_spaces_apply_to_child_geometries(self) -> None:
+        """
+        A caller's namespace mapping carries over to the parsed child geometries.
+
+        Otherwise map authors lose their custom namespaces on those children.
+        """
+        xml = (
+            '<kml:MultiGeometry xmlns:kml="http://www.opengis.net/kml/2.2">'
+            "<kml:Point><kml:coordinates>1.000000,2.000000</kml:coordinates>"
+            "</kml:Point></kml:MultiGeometry>"
+        )
+
+        mg = MultiGeometry.from_string(xml, name_spaces={"ex": "{http://example.com/}"})
+
+        assert mg.kml_geometries[0].name_spaces["ex"] == "{http://example.com/}"
+
+
 class TestMultiPointLxml(Lxml, TestMultiPointStdLibrary):
     """Test with lxml."""
 
@@ -449,4 +553,15 @@ class TestGeometryCollectionLxml(Lxml, TestGeometryCollectionStdLibrary):
 
 
 class TestGeometryCollectionPyuppsala(Pyuppsala, TestGeometryCollectionStdLibrary):
+    """Test with pyuppsala."""
+
+
+class TestMultiGeometryAttributesLxml(Lxml, TestMultiGeometryAttributesStdLibrary):
+    """Test with lxml."""
+
+
+class TestMultiGeometryAttributesPyuppsala(
+    Pyuppsala,
+    TestMultiGeometryAttributesStdLibrary,
+):
     """Test with pyuppsala."""

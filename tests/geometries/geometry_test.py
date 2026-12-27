@@ -325,6 +325,47 @@ class TestGeometry(StdLibrary):
         assert g.id == "id"
         assert g.altitude_mode == AltitudeMode.clamp_to_ground
 
+    def test_init_keeps_name_spaces(self) -> None:
+        """
+        A user's namespaces are kept with the defaults on a geometry.
+
+        Otherwise users of custom or extension namespaces silently lose them.
+        """
+        g = _Geometry(name_spaces={"x": "http://example.com/x"})
+
+        assert g.name_spaces["x"] == "http://example.com/x"
+        assert g.name_spaces["kml"] == "{http://www.opengis.net/kml/2.2}"
+
+    def test_init_keeps_extra_kwargs(self) -> None:
+        """
+        Extra keyword arguments are stored on the geometry.
+
+        Otherwise users of registry extensions lose the values parsed for their
+        custom elements (docs/registry_and_serialization.rst).
+        """
+        g = _Geometry(custom="value")
+
+        assert g.custom == "value"
+
+    def test_sea_floor_altitude_mode_uses_gx_namespace(self) -> None:
+        """
+        Sea floor altitude modes are written as gx:altitudeMode.
+
+        They are Google extensions (fastkml/enums.py, AltitudeMode docstring), so
+        users otherwise get invalid KML and lose the sea floor positioning.
+        """
+        g = Point(
+            geometry=geo.Point(0, 1),
+            altitude_mode=AltitudeMode.clamp_to_sea_floor,
+        )
+
+        mode = g.etree_element().find(
+            "{http://www.google.com/kml/ext/2.2}altitudeMode",
+        )
+
+        assert mode is not None
+        assert mode.text == "clampToSeaFloor"
+
     def test_to_string(self) -> None:
         """Test the to_string method."""
         g = _Geometry()
@@ -589,6 +630,44 @@ class TestCreateKmlGeometry(StdLibrary):
         mg = MultiGeometry.from_string(g.to_string())
 
         assert mg.geometry == gc
+
+    def test_create_kml_geometry_keeps_identity_arguments(self) -> None:
+        """
+        A user's namespaces, id and targetId are kept on a created geometry.
+
+        Otherwise custom namespace users are moved to the default one, and KML
+        references and updates miss their object (create_kml_geometry docstring).
+        """
+        g = create_kml_geometry(
+            geo.Point(0, 1),
+            ns="{custom}",
+            name_spaces={"x": "{custom}"},
+            id="my-id",
+            target_id="my-target",
+        )
+
+        assert g.ns == "{custom}"
+        assert g.name_spaces["x"] == "{custom}"
+        assert g.id == "my-id"
+        assert g.target_id == "my-target"
+
+    def test_create_kml_geometry_keeps_rendering_options(self) -> None:
+        """
+        A user's extrude, tessellate and altitude mode reach the geometry.
+
+        Otherwise the line is not joined to the ground, ignores the terrain or is
+        drawn at the wrong height (create_kml_geometry docstring).
+        """
+        g = create_kml_geometry(
+            geo.LineString([(0, 0), (1, 1)]),
+            extrude=True,
+            tessellate=True,
+            altitude_mode=AltitudeMode.absolute,
+        )
+
+        assert g.extrude is True  # ty: ignore[missing-union-attribute]
+        assert g.tessellate is True  # ty: ignore[missing-union-attribute]
+        assert g.altitude_mode == AltitudeMode.absolute  # ty: ignore[missing-union-attribute]
 
     def test_create_kml_geometry_non_geometry(self) -> None:
         """Test the create_kml_geometry function."""

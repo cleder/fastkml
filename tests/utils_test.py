@@ -131,6 +131,41 @@ class TestFindAll(StdLibrary):
         assert find(b, x=0) == a2
         assert find(b, x=1, y=1) == a3
 
+    def test_find_returns_none_when_nothing_matches(self) -> None:
+        """
+        A user searching for an absent element gets None, not StopIteration.
+
+        Source: the docstring of find in fastkml/utils.py.
+        """
+
+        class A:
+            def __init__(self, x: int) -> None:
+                self.x = x
+
+        assert find(A(1), x=2) is None
+
+    def test_find_skips_matches_of_other_types(self) -> None:
+        """
+        A search restricted to a type (e.g. Placemark) returns only that type.
+
+        Otherwise a user reading or editing a KML tree gets and changes the wrong
+        element. Source: the docstring of find in fastkml/utils.py.
+        """
+
+        class A:
+            def __init__(self, x: int) -> None:
+                self.x = x
+
+        class B:
+            def __init__(self, x: int, a: A) -> None:
+                self.x = x
+                self.a = a
+
+        a = A(1)
+        b = B(1, a)
+
+        assert find(b, of_type=A, x=1) is a
+
     def test_find_schema_by_url(self) -> None:
         doc = (
             '<kml xmlns="http://www.opengis.net/kml/2.2">'

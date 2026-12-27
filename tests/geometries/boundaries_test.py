@@ -137,6 +137,47 @@ class TestBoundaries(StdLibrary):
             },
         )
 
+    def test_empty_boundary_has_no_linear_ring(self) -> None:
+        """An empty boundary must not show callers a phantom empty LinearRing."""
+        assert OuterBoundaryIs().kml_geometry is None
+
+    def test_boundary_ns_is_used_for_boundary_and_ring(self) -> None:
+        """
+        A namespace chosen for a polygon boundary also applies to its LinearRing.
+
+        Otherwise the user's KML is written in the wrong or in mixed namespaces.
+        """
+        coords = ((1, 2), (2, 0), (0, 0), (1, 2))
+
+        boundary = OuterBoundaryIs(ns="{custom}", geometry=geo.LinearRing(coords))
+
+        assert boundary.ns == "{custom}"
+        assert boundary.kml_geometry
+        assert boundary.kml_geometry.ns == "{custom}"
+
+    def test_boundary_name_spaces_are_used_for_boundary_and_ring(self) -> None:
+        """
+        Namespace prefixes given to a boundary are kept and apply to its LinearRing.
+
+        Otherwise the user's lookups of custom namespaces fail or are inconsistent.
+        """
+        coords = ((1, 2), (2, 0), (0, 0), (1, 2))
+
+        boundary = OuterBoundaryIs(
+            name_spaces={"custom": "{custom}"},
+            geometry=geo.LinearRing(coords),
+        )
+
+        assert boundary.name_spaces["custom"] == "{custom}"
+        assert boundary.kml_geometry
+        assert boundary.kml_geometry.name_spaces["custom"] == "{custom}"
+
+    def test_boundary_keeps_extra_keyword_arguments(self) -> None:
+        """Extra attributes passed to a boundary must not be silently dropped."""
+        boundary = OuterBoundaryIs(custom_attribute="value")
+
+        assert boundary.custom_attribute == "value"
+
 
 class TestBoundariesLxml(Lxml, TestBoundaries):
     pass

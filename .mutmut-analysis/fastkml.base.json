@@ -1,0 +1,51 @@
+{
+  "module": "fastkml.base",
+  "records": [
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "/home/christian/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/encodings/__init__.py": "298177eb8003a7af233fc286f2dfd954cb0cfd2d",
+        "fastkml/base.py": "8cf31a89621c1dff4d61d0a512e04d3c9e244bbf"
+      },
+      "evidence": [
+        "fastkml/base.py:480",
+        "/home/christian/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/encodings/__init__.py:85"
+      ],
+      "function_hash": "caf9a203681e23424202fc4ba99db3d21015ab51d0438afa6353976a12a238c6",
+      "history": [],
+      "last_reason": "Python codec lookup ignores case, so both names resolve to the same utf-8 codec and yield identical bytes for any str (checked: codecs.lookup('UTF-8').name == codecs.lookup('utf-8').name == 'utf-8' on CPython 3.14). The parser receives the same input either way. The only observer would be a str subc",
+      "mutant": "fastkml.base.x\u01c1_XMLObject\u01c1from_string__mutmut_21",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "string.encode(\"utf-8\") changed to string.encode(\"UTF-8\") before passing the bytes to config.etree.fromstring."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        ".venv/lib/python3.14/site-packages/lxml/etree.pyx": "149a414df04e316ad4b08c67a7706bb1bb725e8f",
+        ".venv/lib/python3.14/site-packages/pyuppsala/etree.py": "8a052ea1de728641eebd04d9814666850555b1e4",
+        "fastkml/base.py": "8cf31a89621c1dff4d61d0a512e04d3c9e244bbf",
+        "fastkml/config.py": "f009c63b6e3be4700338dd7c54b270a7e7af28b4"
+      },
+      "evidence": [
+        ".venv/lib/python3.14/site-packages/lxml/etree.pyx:3608",
+        ".venv/lib/python3.14/site-packages/pyuppsala/etree.py:2035",
+        "fastkml/base.py:242"
+      ],
+      "function_hash": "e576821cd2c52d735ed203d3d6043e0f9b94f7fce8e2814141584d48e144b0dc",
+      "history": [],
+      "last_reason": "All supported backends treat the encoding name case-insensitively or never reach it. lxml lowercases it before comparing and then normalises it to the unicode type, and pyuppsala compares the lowercased name. The stdlib ElementTree.tostring has no pretty_print parameter, so this call raises TypeError",
+      "mutant": "fastkml.base.x\u01c1_XMLObject\u01c1to_string__mutmut_14",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "equivalent",
+      "summary": "encoding=\"unicode\" becomes encoding=\"UNICODE\" in the first tostring call of to_string."
+    }
+  ],
+  "version": 2
+}

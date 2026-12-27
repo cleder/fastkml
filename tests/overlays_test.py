@@ -17,13 +17,20 @@
 """Test the kml overlay classes."""
 
 import contextlib
+import datetime as dt
 
 from pygeoif import geometry as geo
 
+import fastkml
+from fastkml import atom
+from fastkml import data
 from fastkml import enums
+from fastkml import features
 from fastkml import geometry
 from fastkml import links
 from fastkml import overlays
+from fastkml import styles
+from fastkml import times
 from fastkml import views
 from fastkml.enums import AltitudeMode
 from fastkml.enums import Units
@@ -92,6 +99,110 @@ class TestScreenOverlay(StdLibrary):
         )
         with contextlib.suppress(TypeError):
             screen_overlay.validate()
+
+    def test_screen_overlay_keeps_custom_namespaces(self) -> None:
+        """
+        A caller's custom KML namespace on a ScreenOverlay is honoured.
+
+        Otherwise the element is written and parsed under the wrong namespace.
+        """
+        screen_overlay = overlays.ScreenOverlay(
+            ns="{http://example.com/ns}",
+            name_spaces={"ex": "{http://example.com/ns}"},
+        )
+
+        assert screen_overlay.ns == "{http://example.com/ns}"
+        assert screen_overlay.name_spaces["ex"] == "{http://example.com/ns}"
+
+    def test_screen_overlay_keeps_object_feature_and_overlay_arguments(self) -> None:
+        """
+        Metadata given to a ScreenOverlay must reach the written KML.
+
+        Otherwise identity, attribution, timeline or styling are silently lost.
+        """
+        arguments = {
+            "id": "overlay_1",
+            "target_id": "target_1",
+            "isopen": True,
+            "atom_link": atom.Link(href="https://example.com"),
+            "atom_author": atom.Author(name="Jane Doe"),
+            "address": "1 Main Street",
+            "phone_number": "+1 234 567",
+            "snippet": features.Snippet(text="Short text"),
+            "view": views.LookAt(latitude=1, longitude=2),
+            "times": times.TimeStamp(
+                timestamp=times.KmlDateTime(dt.date(2024, 1, 1)),
+            ),
+            "style_url": styles.StyleUrl(url="#style"),
+            "styles": [styles.Style(id="style")],
+            "region": views.Region(id="region"),
+            "extended_data": data.ExtendedData(elements=[data.Data(name="k")]),
+            "color": "ff0000ff",
+        }
+
+        screen_overlay = overlays.ScreenOverlay(**arguments)  # ty: ignore[invalid-argument-type]
+
+        assert {name: getattr(screen_overlay, name) for name in arguments} == arguments
+
+    def test_screen_overlay_repr_round_trip(self) -> None:
+        """
+        A user can evaluate a copied ScreenOverlay repr to rebuild the overlay.
+
+        A malformed repr also breaks the repr of any document containing it.
+        """
+        overlay = overlays.ScreenOverlay(name="Logo")
+
+        new_overlay = eval(repr(overlay), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert new_overlay == overlay
+
+    def test_overlay_xy_keeps_explicit_namespace(self) -> None:
+        """
+        An overlay point given an explicit namespace (even none) must keep it.
+
+        Otherwise users get it written out under the wrong XML namespace.
+        """
+        overlay_xy = overlays.OverlayXY(ns="")
+
+        assert overlay_xy.ns == ""
+
+    def test_overlay_xy_uses_custom_name_spaces(self) -> None:
+        """
+        An overlay point honours the caller's namespace mapping.
+
+        Otherwise a non-default KML namespace is written as the default one.
+        """
+        namespace = "{http://earth.google.com/kml/2.2}"
+
+        overlay_xy = overlays.OverlayXY(name_spaces={"kml": namespace})
+
+        assert overlay_xy.ns == namespace
+
+    def test_overlay_xy_repr_round_trip(self) -> None:
+        """
+        A user can evaluate a copied OverlayXY repr to rebuild the point.
+
+        A malformed repr breaks any containing overlay's too. Source: docs/HISTORY.rst
+        """
+        overlay_xy = overlays.OverlayXY(x=0.5, y=0.5)
+
+        new_overlay_xy = eval(  # noqa: S307
+            repr(overlay_xy),
+            {},
+            {"fastkml": fastkml},
+        )
+
+        assert new_overlay_xy == overlay_xy
+
+    def test_overlay_xy_keeps_extra_kwargs(self) -> None:
+        """No business rule could be found for this behaviour."""
+        overlay_xy = overlays.OverlayXY(custom="value")
+
+        assert overlay_xy.custom == "value"  # type: ignore[attr-defined]
+
+    def test_rotation_is_kept(self) -> None:
+        """A rotated screen overlay must not be published unrotated."""
+        assert overlays.ScreenOverlay(rotation=-45.0).rotation == -45.0
 
 
 class TestGroundOverlay(StdLibrary):
@@ -266,6 +377,93 @@ class TestGroundOverlay(StdLibrary):
 
         assert g.to_string() == expected.to_string()
 
+    def test_ground_overlay_keeps_constructor_arguments(self) -> None:
+        """
+        An author building a GroundOverlay in code keeps every value passed.
+
+        Otherwise information is silently missing from the KML they publish.
+        """
+        names = "isopen atom_link atom_author snippet times style_url region"
+        kept = {name: name for name in [*names.split(), "extended_data", "address"]}
+        kept |= {"target_id": "t1", "phone_number": "555", "styles": ["style"]}  # ty: ignore[unsupported-operator]
+
+        # pyrefly: ignore[bad-argument-type]
+        g = overlays.GroundOverlay(ns="{urn:x}", name_spaces={"x": "{urn:x}"}, **kept)
+
+        assert (g.ns, g.name_spaces["x"]) == ("{urn:x}", "{urn:x}")
+        assert {name: getattr(g, name) for name in kept} == kept
+
+    def test_overlays_keep_additional_kwargs(self) -> None:
+        """
+        Extension data on an overlay is not lost.
+
+        Users who extend an overlay through the registry must be able to build
+        and parse it, as with any other feature.
+        """
+        for cls in (
+            overlays.GroundOverlay,
+            overlays.PhotoOverlay,
+            overlays.ScreenOverlay,
+        ):
+            assert cls(custom_attribute="value").custom_attribute == "value"
+
+    def test_repr_round_trip(self) -> None:
+        """
+        A user can evaluate a copied GroundOverlay repr to rebuild the overlay.
+
+        A malformed repr also breaks the repr of any document containing it.
+        """
+        overlay = overlays.GroundOverlay(name="Mount Etna")
+
+        new_overlay = eval(repr(overlay), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert new_overlay == overlay
+
+    def test_latlonbox_keeps_name_spaces(self) -> None:
+        """Users with their own namespaces keep the prefixes set on a LatLonBox."""
+        llb = overlays.LatLonBox(name_spaces={"x": "http://example.com/x"})
+
+        assert llb.name_spaces["x"] == "http://example.com/x"
+
+    def test_latlonbox_keeps_id_and_target_id(self) -> None:
+        """
+        Without id and targetId a LatLonBox cannot be targeted in an <Update>.
+
+        Source: fastkml/kml_base.py
+        """
+        llb = overlays.LatLonBox(id="box-1", target_id="box-0")
+
+        assert llb.id == "box-1"
+        assert llb.target_id == "box-0"
+
+    def test_latlonbox_keeps_additional_kwargs(self) -> None:
+        """A caller's extra data on a KML object is kept, not silently dropped."""
+        llb = overlays.LatLonBox(custom="value")
+
+        assert llb.custom == "value"
+
+    def test_latlonbox_repr_round_trip(self) -> None:
+        """
+        A user can rebuild an overlay's bounding box from the LatLonBox repr.
+
+        Source: docs/HISTORY.rst
+        """
+        llb = overlays.LatLonBox(north=10.0, south=20.0, east=30.0, west=40.0)
+
+        restored = eval(repr(llb), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert restored == llb
+
+    def test_explicit_namespace_and_altitude_mode_are_kept(self) -> None:
+        """An author's namespace and altitude mode must reach the published KML."""
+        ns = "{http://earth.google.com/kml/2.1}"
+
+        overlay = overlays.GroundOverlay(altitude_mode=AltitudeMode.absolute)
+        box = overlays.LatLonBox(ns=ns)
+
+        assert overlay.altitude_mode == AltitudeMode.absolute
+        assert box.ns == ns
+
 
 class TestPhotoOverlay(StdLibrary):
     def test_create_photo_overlay_with_all_optional_parameters(self) -> None:
@@ -436,6 +634,167 @@ class TestPhotoOverlay(StdLibrary):
         assert po.view.heading == 40
         assert po.view.tilt == 50
         assert po.view.roll == 60
+
+    def test_image_pyramid_without_max_height_is_false(self) -> None:
+        """
+        An ImagePyramid lacking the image width or height is incomplete.
+
+        Written into a PhotoOverlay it gives viewers an unusable tiling description.
+        """
+        image_pyramid = overlays.ImagePyramid(max_width=2048)
+
+        assert not image_pyramid
+
+    def test_image_pyramid_keeps_base_object_arguments(self) -> None:
+        """
+        Namespace, ids and extra content of an ImagePyramid survive rewriting.
+
+        Otherwise they are lost or misaddressed. Source: fastkml/kml_base.py
+        """
+        image_pyramid = overlays.ImagePyramid(
+            ns="{urn:custom}",
+            name_spaces={"custom": "{urn:custom}"},
+            id="pyramid_1",
+            target_id="target_1",
+            custom_attribute="custom",
+        )
+
+        assert image_pyramid.ns == "{urn:custom}"
+        assert image_pyramid.name_spaces["custom"] == "{urn:custom}"
+        assert image_pyramid.id == "pyramid_1"
+        assert image_pyramid.target_id == "target_1"
+        assert image_pyramid.custom_attribute == "custom"
+
+    def test_image_pyramid_repr_round_trip(self) -> None:
+        """
+        A copied ImagePyramid repr must rebuild an equal object for debugging.
+
+        Source: tests/repr_eq_test.py
+        """
+        image_pyramid = overlays.ImagePyramid(
+            tile_size=256,
+            max_width=1024,
+            max_height=768,
+        )
+
+        new_pyramid = eval(  # noqa: S307
+            repr(image_pyramid),
+            {},
+            {"fastkml": fastkml},
+        )
+
+        assert new_pyramid == image_pyramid
+
+    def test_photo_overlay_keeps_custom_namespaces(self) -> None:
+        """
+        A caller's custom KML namespace on a PhotoOverlay is honoured.
+
+        Otherwise the element is written and parsed under the wrong namespace.
+        """
+        photo_overlay = overlays.PhotoOverlay(
+            ns="{http://example.com/ns}",
+            name_spaces={"ex": "{http://example.com/ns}"},
+        )
+
+        assert photo_overlay.ns == "{http://example.com/ns}"
+        assert photo_overlay.name_spaces["ex"] == "{http://example.com/ns}"
+
+    def test_photo_overlay_keeps_feature_and_overlay_arguments(self) -> None:
+        """
+        Metadata given to a PhotoOverlay must reach the written KML.
+
+        Otherwise attribution, timeline, styling or stacking are silently lost.
+        """
+        atom_link = atom.Link(href="https://example.com")
+        atom_author = atom.Author(name="Jane Doe")
+        snippet = features.Snippet(text="Short text")
+        time_stamp = times.TimeStamp(
+            timestamp=times.KmlDateTime(dt.date(2020, 1, 1)),
+        )
+        style_url = styles.StyleUrl(url="#style")
+        style = styles.Style(id="style")
+        region = views.Region(id="region")
+        extended_data = data.ExtendedData(elements=[data.Data(name="k", value="v")])
+
+        photo_overlay = overlays.PhotoOverlay(
+            isopen=True,
+            atom_link=atom_link,
+            atom_author=atom_author,
+            address="1 Main Street",
+            phone_number="+1 234 567",
+            snippet=snippet,
+            times=time_stamp,
+            style_url=style_url,
+            styles=[style],
+            region=region,
+            extended_data=extended_data,
+            color="ff0000ff",
+            draw_order=3,
+        )
+
+        assert photo_overlay.isopen is True
+        assert photo_overlay.atom_link == atom_link
+        assert photo_overlay.atom_author == atom_author
+        assert photo_overlay.address == "1 Main Street"
+        assert photo_overlay.phone_number == "+1 234 567"
+        assert photo_overlay.snippet == snippet
+        assert photo_overlay.times == time_stamp
+        assert photo_overlay.style_url == style_url
+        assert photo_overlay.styles == [style]
+        assert photo_overlay.region == region
+        assert photo_overlay.extended_data == extended_data
+        assert photo_overlay.color == "ff0000ff"
+        assert photo_overlay.draw_order == 3
+
+    def test_photo_overlay_repr_round_trip(self) -> None:
+        """
+        A user can evaluate a copied PhotoOverlay repr to rebuild the overlay.
+
+        A malformed repr breaks any containing document's. Source: tests/repr_eq_test.py
+        """
+        overlay = overlays.PhotoOverlay(name="Panorama", rotation=17.5)
+
+        new_overlay = eval(repr(overlay), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert new_overlay == overlay
+
+    def test_view_volume_keeps_base_object_arguments(self) -> None:
+        """
+        Namespace, ids and extra content of a ViewVolume survive rewriting.
+
+        Otherwise they are lost or misaddressed. Source: fastkml/kml_base.py
+        """
+        view_volume = overlays.ViewVolume(
+            ns="{urn:custom}",
+            name_spaces={"custom": "{urn:custom}"},
+            id="volume_1",
+            target_id="target_1",
+            custom_attribute="custom",
+        )
+
+        assert view_volume.ns == "{urn:custom}"
+        assert view_volume.name_spaces["custom"] == "{urn:custom}"
+        assert view_volume.id == "volume_1"
+        assert view_volume.target_id == "target_1"
+        assert view_volume.custom_attribute == "custom"
+
+    def test_view_volume_repr_round_trip(self) -> None:
+        """
+        A user can evaluate a copied ViewVolume repr to rebuild the camera view.
+
+        A malformed repr also breaks the repr of any PhotoOverlay containing it.
+        """
+        view_volume = overlays.ViewVolume(
+            left_fov=-60.0,
+            right_fov=60.0,
+            bottom_fov=-45.0,
+            top_fov=45.0,
+            near=10.0,
+        )
+
+        restored = eval(repr(view_volume), {}, {"fastkml": fastkml})  # noqa: S307
+
+        assert restored == view_volume
 
 
 class TestScreenOverlayLxml(Lxml, TestScreenOverlay):

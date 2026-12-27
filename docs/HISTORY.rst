@@ -1,6 +1,13 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+- Fix ``GroundOverlay``, ``PhotoOverlay`` and ``ScreenOverlay`` raising ``TypeError`` for
+  additional keyword arguments, such as custom elements added through the registry.
+- Test against surviving mutants with ``mutmut``.
+
 1.5.0 (2026/12/26)
 ------------------
 

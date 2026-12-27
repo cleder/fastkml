@@ -84,6 +84,18 @@ class TestStdLibrary(StdLibrary):
 
         assert icon2.to_string() == icon.to_string()
 
+    def test_link_keeps_custom_name_spaces(self) -> None:
+        """A user's custom XML prefixes on a Link must not be replaced by defaults."""
+        link = links.Link(name_spaces={"custom": "http://example.com/custom"})
+
+        assert link.name_spaces["custom"] == "http://example.com/custom"
+
+    def test_link_keeps_extra_kwargs(self) -> None:
+        """A caller's extra data on a Link must not be silently discarded."""
+        link = links.Link(custom_attribute="value")
+
+        assert link.custom_attribute == "value"
+
 
 class TestLxml(Lxml, TestStdLibrary):
     """Test with lxml."""

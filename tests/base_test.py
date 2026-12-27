@@ -17,6 +17,7 @@
 """Test the base classes."""
 
 from fastkml import base
+from fastkml import features
 from fastkml import kml_base
 from tests.base import Lxml
 from tests.base import Pyuppsala
@@ -130,6 +131,8 @@ class TestStdLibrary(StdLibrary):
         assert obj == obj2
         assert str(obj) == obj2.to_string()
         assert repr(obj) == repr(obj2)
+        assert repr(obj).endswith(")")
+        assert "XX" not in repr(obj)
 
     def test_base_object_roundtrip(self) -> None:
         obj = kml_base._BaseObject(id="id-0", target_id="target-id-0")
@@ -139,6 +142,45 @@ class TestStdLibrary(StdLibrary):
         assert obj == obj2
         assert str(obj) == obj2.to_string()
         assert repr(obj) == repr(obj2)
+        assert repr(obj).endswith("target_id='target-id-0', **{},)")
+
+    def test_from_string_without_default_namespace(self) -> None:
+        """
+        A class without a default KML namespace is parsed with an empty one.
+
+        Otherwise parsed objects carry a bogus namespace, unlike constructed ones.
+        """
+        obj = base._XMLObject.from_string("<test/>")
+
+        assert obj.ns == ""
+
+    def test_from_string_keeps_custom_name_spaces(self) -> None:
+        """
+        Namespace prefixes supplied when parsing are kept on the parsed object.
+
+        Otherwise users with custom or extension namespaces silently lose them.
+        """
+        be = kml_base._BaseObject.from_string(
+            '<test id="id-0" />',
+            name_spaces={"x": "http://example.com/x"},
+        )
+
+        assert be.name_spaces["x"] == "http://example.com/x"
+
+    def test_from_string_custom_name_spaces(self) -> None:
+        """
+        Parsing with a supplied non-default namespace returns the content.
+
+        A user reading a KML 2.1 document must not get silently empty objects.
+        """
+        placemark = features.Placemark.from_string(
+            '<Placemark xmlns="http://earth.google.com/kml/2.1">'
+            "<name>Home</name></Placemark>",
+            name_spaces={"kml": "{http://earth.google.com/kml/2.1}"},
+        )
+
+        assert placemark.name == "Home"
+        assert placemark.name_spaces["kml"] == "{http://earth.google.com/kml/2.1}"
 
 
 class TestLxml(Lxml, TestStdLibrary):
