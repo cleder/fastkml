@@ -4,5 +4,6 @@ myst-parser
 pygeoif>=1.1
 Sphinx
 sphinx-autodoc-typehints
+sphinx-copybutton
 sphinx-rtd-theme>=3.1.0rc1
 typing-extensions>4

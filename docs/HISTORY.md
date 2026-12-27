@@ -3,6 +3,7 @@
 ## 1.5.2 (unreleased)
 
 - Convert the documentation to Markdown, rendered with MyST-Parser.
+- Add a copy button to the code blocks in the documentation.
 
 ## 1.5.1 (2026/12/27)
 

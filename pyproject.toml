@@ -61,6 +61,7 @@ docs = [
     "Sphinx",
     "pyshp",
     "sphinx-autodoc-typehints",
+    "sphinx-copybutton",
     "sphinx-rtd-theme",
 ]
 linting = [
