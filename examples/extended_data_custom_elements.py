@@ -5,7 +5,6 @@ from typing import Any
 from fastkml import KML
 from fastkml import Document
 from fastkml import ExtendedData
-from fastkml import Folder
 from fastkml import Placemark
 from fastkml import Schema
 from fastkml import SchemaData
@@ -24,7 +23,26 @@ from fastkml.utils import find
 from fastkml.utils import find_all
 
 config.NAME_SPACES["camp"] = "{http://campsites.com}"
+# Keep the camp: prefix when the document is written again.
 config.register_namespaces(camp="http://campsites.com")
+
+# https://developers.google.com/kml/documentation/extendeddata
+SAMPLE = """<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>ExtendedData Test</name>
+    <Placemark>
+      <name>CampsiteData</name>
+      <ExtendedData xmlns:camp="http://campsites.com">
+        <camp:number>14</camp:number>
+        <camp:parkingSpaces>2</camp:parkingSpaces>
+        <camp:tentSites>4</camp:tentSites>
+      </ExtendedData>
+      <Point>
+        <coordinates>-114.041,53.7199</coordinates>
+      </Point>
+    </Placemark>
+  </Document>
+</kml>"""
 
 
 class CampElement(_XMLObject):
@@ -46,7 +64,7 @@ class CampElement(_XMLObject):
         super().__init__(ns=ns, name_spaces=name_spaces, text=text, **kwargs)
 
     def __bool__(self) -> bool:
-        """Only write the element if it has a value."""
+        """Only keep the element if it has a value."""
         return bool(self.text)
 
 
@@ -63,10 +81,9 @@ class tentSites(CampElement):  # noqa: N801
     """``<camp:tentSites>``."""
 
 
-# The elements to register, with the values for the sample document.
-campsite = {number: "14", parkingSpaces: "2", tentSites: "4"}
+ELEMENTS = (number, parkingSpaces, tentSites)
 
-for cls in campsite:
+for cls in ELEMENTS:
     registry.register(
         cls,
         RegistryItem(
@@ -90,24 +107,22 @@ for cls in campsite:
         ),
     )
 
-placemark = Placemark(
-    name="CampsiteData",
-    extended_data=ExtendedData(
-        **{f"camp_{cls.__name__}": cls(text=value) for cls, value in campsite.items()},
-    ),
-)
-folder = Folder(features=[placemark])
-document = KML(features=[Document(features=[folder])]).to_string(prettyprint=True)
-print(document)
-
-# Convert the custom elements into a KML Schema and SchemaData.
-parsed = KML.from_string(document)
+# Parse the document, the registrations have to be in place before this.
+parsed = KML.from_string(SAMPLE)
 kml_document = find(parsed, of_type=Document)
 if kml_document is None:
     msg = "The KML has no Document to hold the Schema"
     raise ValueError(msg)
 
-field_names = [cls.__name__ for cls in campsite]
+# Read the values. find_all also finds the placemarks inside folders.
+for feature in find_all(kml_document, of_type=Placemark):
+    for cls in ELEMENTS:
+        element = getattr(feature.extended_data, f"camp_{cls.__name__}", None)
+        if element:
+            print(f"{feature.name}: {cls.__name__} = {element.text}")
+
+# Optionally, convert the custom elements into a KML Schema and SchemaData.
+field_names = [cls.__name__ for cls in ELEMENTS]
 kml_document.schemata.append(
     Schema(
         id="campsite",
@@ -116,7 +131,6 @@ kml_document.schemata.append(
     ),
 )
 
-# find_all also finds the placemarks inside folders.
 for feature in find_all(kml_document, of_type=Placemark):
     extended_data = feature.extended_data
     if extended_data is None:
