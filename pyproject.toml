@@ -201,6 +201,15 @@ ignore_directives = [
 ]
 report_level = "WARNING"
 
+[tool.rumdl]
+flavor = "myst"
+respect-gitignore = true
+
+[tool.rumdl.MD013]
+line-length = 0
+reflow = true
+reflow-mode = "sentence-per-line"
+
 [tool.ruff]
 fix = true
 
