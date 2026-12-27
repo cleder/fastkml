@@ -489,7 +489,7 @@ class TestStdLibrary(StdLibrary):
         """
         A SimpleData lacking a field name or a value carries no usable data.
 
-        It must be left out of a Feature's KML (docs/contributing.rst).
+        It must be left out of a Feature's KML (docs/contributing.md).
         """
         assert not data.SimpleData(name="Integer")
         assert not data.SimpleData(value="1")

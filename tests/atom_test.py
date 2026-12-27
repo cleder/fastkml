@@ -200,7 +200,7 @@ class TestStdLibrary(StdLibrary):
         A user's atom namespace mapping on a link must be honoured, else the link
         is written under the default Atom namespace instead of theirs.
 
-        Source: docs/architecture.rst.
+        Source: docs/architecture.md.
         """
         ns = "{http://example.com/atom}"
 
@@ -213,7 +213,7 @@ class TestStdLibrary(StdLibrary):
         """
         A user's atom namespace mapping on an author must not revert to the default.
 
-        Source: docs/architecture.rst.
+        Source: docs/architecture.md.
         """
         ns = "{http://example.com/atom}"
 
@@ -226,7 +226,7 @@ class TestStdLibrary(StdLibrary):
         """
         Extra author fields, e.g. from a registry extension, must not be lost.
 
-        Source: docs/registry_and_serialization.rst.
+        Source: docs/registry_and_serialization.md.
         """
         a = atom.Author(name="Nobody", nickname="Nemo")
 

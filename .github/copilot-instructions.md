@@ -26,11 +26,13 @@ It is based on observed patterns in the codebase.
   - **Property Testing**: `hypothesis` is heavily used for generating test data.
   - **Naming**: `*_test.py`.
 
-### Documentation (`docs/**/*.rst`)
+### Documentation (`docs/**/*.md`)
 
 - **Description**: Project documentation.
 - **Conventions**:
-  - **Format**: ReStructuredText (`.rst`).
+  - **Format**: MyST Markdown (`.md`).
+    The API reference `docs/fastkml.rst` stays in reStructuredText, as do the docstrings.
+  - **Doctests**: Leave a blank line before the closing fence of a `pycon` block, or `doctest` reads the fence as expected output.
   - **Tooling**: `sphinx` with `sphinx-autobuild` for live preview.
   - **Linking**: Use `sphinx.ext.autodoc` for auto-generated documentation.
 
@@ -156,4 +158,4 @@ Run these commands to check the codebase:
 - `sphinx-build -b html docs docs/_build/html`
 - `complexipy fastkml`
 - `lizard fastkml`
-- `python -m doctest docs/*.rst`
+- `python -m doctest docs/*.md`

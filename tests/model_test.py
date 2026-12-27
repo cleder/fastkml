@@ -200,7 +200,7 @@ class TestModel(StdLibrary):
         """
         A user can evaluate the repr of an Alias to rebuild an equal object.
 
-        A broken repr fails with a syntax error. Source: docs/HISTORY.rst.
+        A broken repr fails with a syntax error. Source: docs/HISTORY.md.
         """
         alias = fastkml.model.Alias(
             id="alias01",
@@ -462,7 +462,7 @@ class TestModel(StdLibrary):
         """
         A user can evaluate the repr of a Model's Scale to recreate an equal object.
 
-        It is used to debug or reproduce documents. Source: docs/HISTORY.rst.
+        It is used to debug or reproduce documents. Source: docs/HISTORY.md.
         """
         scale = fastkml.model.Scale(x=1.0, y=2.0, z=3.0)
 

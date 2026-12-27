@@ -884,7 +884,7 @@ class TestStdLibrary(StdLibrary):
         Label style extension data is not lost.
 
         Users who extend LabelStyle through the registry must not silently lose
-        extra constructor data (docs/registry_and_serialization.rst).
+        extra constructor data (docs/registry_and_serialization.md).
         """
         ls = styles.LabelStyle(custom_attribute="custom value")
 
@@ -1056,7 +1056,7 @@ class TestStdLibrary(StdLibrary):
         Style extension data is not lost.
 
         Users who extend Style through the registry must not lose the extra
-        attributes they pass (docs/registry_and_serialization.rst).
+        attributes they pass (docs/registry_and_serialization.md).
         """
         style = styles.Style(custom_attribute="value")
 

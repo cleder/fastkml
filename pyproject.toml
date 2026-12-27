@@ -105,7 +105,7 @@ keywords = [
 ]
 
 [project.urls]
-Changelog = "https://github.com/cleder/fastkml/blob/develop/docs/HISTORY.rst"
+Changelog = "https://github.com/cleder/fastkml/blob/develop/docs/HISTORY.md"
 Documentation = "https://fastkml.readthedocs.org/"
 Homepage = "https://github.com/cleder/fastkml"
 
@@ -213,6 +213,10 @@ reflow-mode = "sentence-per-line"
 
 [tool.ruff]
 fix = true
+
+[tool.ruff.format]
+# blacken-docs formats the Markdown examples; the two disagree about "..." lines.
+exclude = ["*.md"]
 
 [tool.ruff.lint]
 ignore = [

@@ -607,7 +607,7 @@ class TestStdLibrary(StdLibrary):
         """
         A logged TimeStamp repr can be evaluated back into an equal object.
 
-        Otherwise users cannot reconstruct a point in time (see docs/HISTORY.rst).
+        Otherwise users cannot reconstruct a point in time (see docs/HISTORY.md).
         """
         time_stamp = kml.TimeStamp(timestamp=KmlDateTime(dt.date(2012, 4, 5)))
 

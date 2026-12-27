@@ -341,7 +341,7 @@ class TestGeometry(StdLibrary):
         Extra keyword arguments are stored on the geometry.
 
         Otherwise users of registry extensions lose the values parsed for their
-        custom elements (docs/registry_and_serialization.rst).
+        custom elements (docs/registry_and_serialization.md).
         """
         g = _Geometry(custom="value")
 
