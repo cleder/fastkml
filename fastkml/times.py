@@ -48,8 +48,9 @@ __all__ = [
 # regular expression to parse a gYearMonth string
 # year and month may be separated by an optional dash
 # year is always 4 digits, month, day is always 2 digits
+# a day may only follow a month
 year_month_day = re.compile(
-    r"^(?P<year>\d{4})(?:-)?(?P<month>\d{2})?(?:-)?(?P<day>\d{2})?$",
+    r"^(?P<year>\d{4})(?:(?:-)?(?P<month>\d{2})(?:(?:-)?(?P<day>\d{2}))?)?$",
 )
 
 

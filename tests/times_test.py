@@ -170,6 +170,13 @@ class TestDateTime(StdLibrary):
         ):
             KmlDateTime.parse("2000-05-00")
 
+    def test_parse_day_without_month(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=r"^Could not match input '2020--31' to any of the following formats:",
+        ):
+            KmlDateTime.parse("2020--31")
+
     def test_parse_datetime_utc(self) -> None:
         moment = KmlDateTime.parse("1997-07-16T07:30:15Z")
 
