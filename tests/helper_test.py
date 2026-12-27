@@ -54,6 +54,7 @@ from fastkml.helpers import subelement_int_kwarg
 from fastkml.helpers import subelement_text_kwarg
 from fastkml.helpers import text_attribute
 from fastkml.helpers import text_subelement_kml
+from fastkml.helpers import text_subelement_list
 from fastkml.helpers import xml_subelement
 from fastkml.helpers import xml_subelement_kwarg
 from fastkml.helpers import xml_subelement_list
@@ -829,3 +830,20 @@ class TestStdLibrary(StdLibrary):
         )
 
         assert result == {}
+
+    def test_text_subelement_list_verbose_writes_default(self) -> None:
+        """A registered default must appear in verbose output when nothing is set."""
+        obj = Mock(ns="", values=None)
+        element = config.etree.Element("parent")
+
+        text_subelement_list(
+            obj,
+            element=element,
+            attr_name="values",
+            node_name="value",
+            precision=None,
+            verbosity=Verbosity.verbose,
+            default=["A"],  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+        )
+
+        assert [child.text for child in element] == ["A"]

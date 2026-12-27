@@ -130,12 +130,15 @@ function relativeTo(root, file) {
 // Is `file` under one of mutmut's test selection entries (a directory, a file, or a node id)?
 function inSelection(file, selection) {
   const f = file.replace(/^\.\//, '')
-  return selection.some((entry) => {
+  const under = (entry) => {
     const e = entry.split('::')[0].replace(/^\.\//, '')
     if (e.endsWith('.py')) return f === e
     const dir = e.replace(/\/+$/, '')
     return f === dir || f.startsWith(`${dir}/`)
-  })
+  }
+  // The selection may also hold pytest options; "--ignore=path" takes files out of it.
+  const ignored = selection.filter((e) => e.startsWith('--ignore=')).map((e) => e.slice('--ignore='.length))
+  return !ignored.some(under) && selection.filter((e) => !e.startsWith('-')).some(under)
 }
 
 // mutmut only reads stale results unless it is actually run, so an empty survivor list

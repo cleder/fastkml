@@ -17,8 +17,10 @@
 """Test the kml class."""
 
 import io
-import locale
+import os
 import pathlib
+import subprocess
+import sys
 import tempfile
 import zipfile
 from unittest import mock
@@ -39,6 +41,20 @@ from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 BASEDIR = pathlib.Path(__file__).parent
+
+# Run in its own interpreter: the warning for a default encoding is a startup option.
+WRITE_KML = """
+import importlib, pathlib, sys, warnings
+sys.path.insert(0, sys.argv[3])
+from fastkml import config, kml
+from fastkml.features import Placemark
+
+config.set_etree_implementation(importlib.import_module(sys.argv[1]))
+config.set_default_namespaces()
+doc = kml.KML(features=[Placemark(name="Z\\u00fcrich")])
+warnings.simplefilter("error", EncodingWarning)
+doc.write(file_path=pathlib.Path(sys.argv[2]))
+"""
 KMLFILEDIR = BASEDIR / "ogc_conformance" / "data" / "kml"
 
 
@@ -358,15 +374,26 @@ class TestWriteKML(StdLibrary):
 
         Otherwise non-ASCII names fail to write or corrupt the file.
         """
-        doc = kml.KML(features=[Placemark(name="Z\u00fcrich")])
-        previous = locale.setlocale(locale.LC_CTYPE)
         with tempfile.TemporaryDirectory() as tmpdir_name:
             file_path = pathlib.Path(tmpdir_name) / "output.kml"
-            try:
-                locale.setlocale(locale.LC_CTYPE, "C")
-                doc.write(file_path=file_path)
-            finally:
-                locale.setlocale(locale.LC_CTYPE, previous)
+            # mutmut maps tests to functions by the calls made in this process.
+            kml.KML().write(file_path=file_path)
+            source = pathlib.Path(kml.__file__).parents[1]
+
+            subprocess.run(  # noqa: S603
+                [
+                    sys.executable,
+                    "-X",
+                    "warn_default_encoding",
+                    "-c",
+                    WRITE_KML,
+                    config.etree.__name__,
+                    file_path,
+                    source,
+                ],
+                env=os.environ | {"PYTHONPATH": os.pathsep.join(sys.path)},
+                check=True,
+            )
 
             assert "Z\u00fcrich" in file_path.read_text(encoding="UTF-8")
 

@@ -289,12 +289,12 @@ class TestDateTime(StdLibrary):
 
         assert restored == kdt
 
-    def test_parse_year_ignores_day_without_month(self) -> None:
-        """No business rule could be found for this behaviour."""
-        moment = KmlDateTime.parse("2020--31")
+    def test_str_follows_a_changed_resolution(self) -> None:
+        """Narrowing the resolution of a date and time writes only the date."""
+        moment = KmlDateTime(dt.datetime(2020, 5, 17, 13, 45, tzinfo=dt.UTC))
+        moment.resolution = DateTimeResolution.date
 
-        assert moment.resolution == DateTimeResolution.year
-        assert moment.dt == dt.date(2020, 1, 1)
+        assert str(moment) == "2020-05-17"
 
 
 class TestStdLibrary(StdLibrary):

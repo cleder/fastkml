@@ -31,27 +31,6 @@
         "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
       },
       "evidence": [
-        "fastkml/times.py:88",
-        "fastkml/times.py:152",
-        "fastkml/times.py:153"
-      ],
-      "function_hash": "e86b26005467d4a3316629d48f13f54b1ebf8b90f5bf9c86c2dfc915d1cff0fb",
-      "history": [],
-      "last_reason": "The constructor guarantees that self.dt is never a datetime when resolution is date: adjust_date_to_resolution calls dt.date() on any datetime unless the resolution is datetime. So the .date().isoformat() arm is unreachable and both versions return the same string. No code in fastkml/, tests/, docs/",
-      "mutant": "fastkml.times.x\u01c1KmlDateTime\u01c1__str____mutmut_11",
-      "mutmut_version": "3.10.0",
-      "source": "",
-      "status": "equivalent",
-      "summary": "In the date-resolution branch of __str__, the isinstance(self.dt, datetime) condition is forced to False, so self.dt.isoformat() is always returned."
-    },
-    {
-      "attempts": 0,
-      "business_rule": "",
-      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
-      "dependencies": {
-        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
-      },
-      "evidence": [
         "fastkml/times.py:205",
         "fastkml/times.py:212",
         "fastkml/times.py:218"
@@ -85,6 +64,25 @@
       "source": "",
       "status": "equivalent",
       "summary": "Initial dt = None becomes \"\"."
+    },
+    {
+      "attempts": 0,
+      "business_rule": "",
+      "config_hash": "a326b1a92a30d37634724a94bf1e56fc86cecc5252c6d526663ea935ed4de487",
+      "dependencies": {
+        "fastkml/times.py": "8d92bc8ae6c07b382c935cb2500e0424137657ef"
+      },
+      "evidence": [
+        "fastkml/times.py:209"
+      ],
+      "function_hash": "dd57ad09ef27d9f5357654cf11cf4a90912d002bfcea78ae07a849d3620ec3cc",
+      "history": [],
+      "last_reason": "Only '2020--31', a day without a month, tells the two apart: the original silently reads it as 2020-01-01, the mutant rejects it. Do not require the lenient result in a test.",
+      "mutant": "fastkml.times.x\u01c1KmlDateTime\u01c1parse__mutmut_15",
+      "mutmut_version": "3.10.0",
+      "source": "",
+      "status": "suspected_bug",
+      "summary": "The month default changes from 1 to 2."
     },
     {
       "attempts": 0,

@@ -13,7 +13,9 @@ plain deterministic code with a small JSON-in/JSON-out command line::
 
 A project can have thousands of mutants, more than an agent can copy. So the
 helper reads mutmut's results itself and keeps the full lists in ``.mutmut-run/``;
-a response carries counts and only the names of this pass's batch.
+a response carries counts and only the names of this pass's batch. Mutants that
+had fewer turns in a batch go first, so those whose result is not stored cannot
+keep the others waiting; the turns are counted in ``.mutmut-analysis/.turns.json``.
 
 A request is a line ``#fnv1a32 <n>`` followed by one line of JSON. ``n`` is the
 checksum of that JSON text, so a request an agent retyped differently is refused
@@ -54,6 +56,8 @@ from typing import cast
 STATE_DIR = ".mutmut-analysis"
 V1_FILE = ".mutmut-equivalents.json"
 STATE_VERSION = 2
+# The dot keeps it apart from the per-module files: no module name starts with one.
+TURNS_FILE = ".turns.json"
 DEFAULT_MAX_ATTEMPTS = 2
 # Bounds the batch of names an agent has to copy.
 DEFAULT_MAX_MUTANTS = 50
@@ -335,6 +339,26 @@ def is_current(ctx: Context, record: Record, current_hash: str | None) -> bool:
     )
 
 
+def _load_turns(root: Path) -> dict[str, int]:
+    """Return how many batches each unkilled mutant has been in."""
+    path = root / STATE_DIR / TURNS_FILE
+    if not path.is_file():
+        return {}
+    return cast("dict[str, int]", json.loads(path.read_text(encoding="utf-8")))
+
+
+def _count_turns(ctx: Context, run: "Run", batch: list[str]) -> None:
+    """Count the batch's turn, forgetting the mutants that are no longer unkilled."""
+    turns = Counter(_load_turns(ctx.root))
+    turns.update(batch)
+    unkilled = set(run.gaps) - set(_killed(run, run.gaps))
+    kept = {name: count for name, count in turns.items() if name in unkilled}
+    path = ctx.root / STATE_DIR / TURNS_FILE
+    path.parent.mkdir(exist_ok=True)
+    text = json.dumps(kept, indent=2, sort_keys=True) + "\n"
+    path.write_text(text, encoding="utf-8")
+
+
 class Store:
     """The records of the modules a run touches, loaded once and written once."""
 
@@ -409,6 +433,9 @@ def _triage(store: Store, gaps: Iterable[str]) -> Triage:
             candidates.append(name)
         else:
             getattr(result, record.status).append(name)
+    # A stable sort: mutants with equal turns keep their order.
+    turns = _load_turns(store.ctx.root)
+    candidates.sort(key=lambda name: turns.get(name, 0))
     cut = store.ctx.settings.max_mutants_per_pass
     result.to_analyze = candidates[:cut]
     result.deferred = candidates[cut:]
@@ -646,6 +673,7 @@ def record(ctx: Context, run: Run) -> dict[str, Any]:
     findings = _Pass(store, run).apply()
     summary = _summary(store, run, split, findings)
     store.flush()
+    _count_turns(ctx, run, split.to_analyze)
     return summary
 
 
