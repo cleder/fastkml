@@ -339,3 +339,55 @@ True
 Only elements you have registered are read, any other XML in `ExtendedData` is ignored.
 For an element that may occur more than once, use `xml_subelement_list` and `xml_subelement_list_kwarg`.
 ````
+
+### Converting custom elements to SchemaData
+
+Google Earth does not display custom elements.
+To make the values visible, declare a `Schema` in the document and move them into `SchemaData`.
+
+```pycon
+>>> from fastkml import Document, Schema, SchemaData, SimpleData, SimpleField
+>>> from fastkml.enums import DataType
+>>> placemark = Placemark(
+...     name="CampsiteData",
+...     extended_data=ExtendedData(camp_number=number(text="14")),
+... )
+>>> source = KML(features=[Document(features=[placemark])]).to_string()
+>>> parsed = KML.from_string(source)
+>>> kml_document = find(parsed, of_type=Document)
+>>> kml_document.schemata.append(
+...     Schema(
+...         id="campsite",
+...         name="Campsite",
+...         fields=[SimpleField(name="number", type_=DataType.int_)],
+...     )
+... )
+>>> for feature in kml_document.features:
+...     extended_data = feature.extended_data
+...     extended_data.elements.append(
+...         SchemaData(
+...             schema_url="#campsite",
+...             data=[SimpleData(name="number", value=extended_data.camp_number.text)],
+...         )
+...     )
+...     extended_data.camp_number = None
+...
+>>> print(parsed.to_string())
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <Schema id="campsite" name="Campsite">
+      <SimpleField name="number" type="int"/>
+    </Schema>
+    <Placemark>
+      <name>CampsiteData</name>
+      <ExtendedData>
+        <SchemaData schemaUrl="#campsite">
+          <SimpleData name="number">14</SimpleData>
+        </SchemaData>
+      </ExtendedData>
+    </Placemark>
+  </Document>
+</kml>
+<BLANKLINE>
+
+```

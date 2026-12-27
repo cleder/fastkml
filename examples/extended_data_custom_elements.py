@@ -1,12 +1,18 @@
-"""Write and read custom XML elements in ``ExtendedData``."""
+"""Read custom XML elements in ``ExtendedData`` and convert them to ``SchemaData``."""
 
 from typing import Any
 
 from fastkml import KML
+from fastkml import Document
 from fastkml import ExtendedData
 from fastkml import Placemark
+from fastkml import Schema
+from fastkml import SchemaData
+from fastkml import SimpleData
+from fastkml import SimpleField
 from fastkml import config
 from fastkml.base import _XMLObject
+from fastkml.enums import DataType
 from fastkml.helpers import node_text
 from fastkml.helpers import node_text_kwarg
 from fastkml.helpers import xml_subelement
@@ -81,11 +87,35 @@ placemark = Placemark(
         camp_parkingSpaces=parkingSpaces(text="2"),
     ),
 )
-document = KML(features=[placemark]).to_string(prettyprint=True)
+document = KML(features=[Document(features=[placemark])]).to_string(prettyprint=True)
 print(document)
 
+# Convert the custom elements into a KML Schema and SchemaData.
 parsed = KML.from_string(document)
-found = find(parsed, of_type=Placemark)
-assert found is not None  # noqa: S101
-# camp_number is added to ExtendedData by the registry.register() call above.
-print(found.extended_data.camp_number.text)  # type: ignore[union-attr]
+kml_document = find(parsed, of_type=Document)
+assert kml_document is not None  # noqa: S101
+
+field_names = ("number", "parkingSpaces")
+kml_document.schemata.append(
+    Schema(
+        id="campsite",
+        name="Campsite",
+        fields=[SimpleField(name=name, type_=DataType.int_) for name in field_names],
+    ),
+)
+
+for feature in kml_document.features:
+    extended_data = getattr(feature, "extended_data", None)
+    if extended_data is None:
+        continue
+    data = []
+    for name in field_names:
+        # camp_* are added to ExtendedData by the registry.register() calls above.
+        element = getattr(extended_data, f"camp_{name}", None)
+        if element:
+            data.append(SimpleData(name=name, value=element.text))
+            setattr(extended_data, f"camp_{name}", None)
+    if data:
+        extended_data.elements.append(SchemaData(schema_url="#campsite", data=data))
+
+print(parsed.to_string(prettyprint=True))
