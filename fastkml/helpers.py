@@ -1038,7 +1038,7 @@ def subelement_bool_kwarg(
 
     Raises:
     ------
-        ValueError: If the value of the subelement is not a valid boolean.
+        KMLParseError: If the value is not a valid Boolean and ``strict``.
 
     """
     assert len(classes) == 1  # noqa: S101
@@ -1083,7 +1083,7 @@ def subelement_int_kwarg(
 
     Raises:
     ------
-        ValueError: If the value of the subelement is not a valid integer and strict.
+        KMLParseError: If the value is not a valid integer and ``strict``.
 
     """
     return _subelement_kwarg(
@@ -1123,6 +1123,10 @@ def attribute_int_kwarg(
     Returns:
     -------
         Dict[str, int]: A dictionary containing the extracted attribute value.
+
+    Raises:
+    ------
+        KMLParseError: If the value is not a valid integer and ``strict``.
 
     """
     return _attribute_kwarg(
@@ -1165,7 +1169,7 @@ def subelement_float_kwarg(
 
     Raises:
     ------
-        ValueError: If the value of the subelement cannot be converted and strict.
+        KMLParseError: If the value is not a valid float and ``strict``.
 
     """
     return _subelement_kwarg(
@@ -1208,7 +1212,7 @@ def attribute_float_kwarg(
 
     Raises:
     ------
-        ValueError: If the attribute value cannot be converted to a float.
+        KMLParseError: If the value is not a valid float and ``strict``.
 
     """
     return _attribute_kwarg(
@@ -1234,6 +1238,22 @@ def _get_enum_value(*, enum_class: type[Enum], text: str, strict: bool) -> Enum:
         msg = f"Value {text} is not a valid value for Enum {enum_class.__name__}"
         raise ValueError(msg)
     return value
+
+
+def _enum_converter(
+    *,
+    classes: tuple[type[object], ...],
+    strict: bool,
+) -> Callable[[str], Enum]:
+    """Create the converter for the only enum class in ``classes``."""
+    assert len(classes) == 1  # noqa: S101
+    assert issubclass(classes[0], Enum)  # noqa: S101
+    enum_class: type[Enum] = classes[0]
+    return lambda text: _get_enum_value(
+        enum_class=enum_class,
+        text=text,
+        strict=strict,
+    )
 
 
 def subelement_enum_kwarg(
@@ -1265,23 +1285,16 @@ def subelement_enum_kwarg(
 
     Raises:
     ------
-        ValueError: If the extracted value is not a valid enumerated value and strict.
+        KMLParseError: If the value is not a valid enum value and ``strict``.
 
     """
-    assert len(classes) == 1  # noqa: S101
-    assert issubclass(classes[0], Enum)  # noqa: S101
-    enum_class: type[Enum] = classes[0]
     return _subelement_kwarg(
         element=element,
         ns=ns,
         node_name=node_name,
         kwarg=kwarg,
         strict=strict,
-        convert=lambda text: _get_enum_value(
-            enum_class=enum_class,
-            text=text,
-            strict=strict,
-        ),
+        convert=_enum_converter(classes=classes, strict=strict),
         expected="Enum",
     )
 
@@ -1313,21 +1326,18 @@ def attribute_enum_kwarg(
     -------
         Dict[str, Enum]: A dictionary with the specified keyword argument and its value.
 
+    Raises:
+    ------
+        KMLParseError: If the value is not a valid enum value and ``strict``.
+
     """
-    assert len(classes) == 1  # noqa: S101
-    assert issubclass(classes[0], Enum)  # noqa: S101
-    enum_class: type[Enum] = classes[0]
     return _attribute_kwarg(
         element=element,
         ns=ns,
         node_name=node_name,
         kwarg=kwarg,
         strict=strict,
-        convert=lambda text: _get_enum_value(
-            enum_class=enum_class,
-            text=text,
-            strict=strict,
-        ),
+        convert=_enum_converter(classes=classes, strict=strict),
         expected="Enum",
     )
 
