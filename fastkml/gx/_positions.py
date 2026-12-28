@@ -42,6 +42,7 @@ from fastkml.enums import Verbosity
 from fastkml.helpers import coords_subelement_list
 from fastkml.helpers import datetime_subelement_list
 from fastkml.helpers import handle_error
+from fastkml.helpers import xml_subelement
 from fastkml.times import KmlDateTime
 from fastkml.types import Element
 
@@ -358,6 +359,13 @@ def _pad_positions(
     return whens, coords, (kept, sizes)
 
 
+def _is_missing(coord: Any) -> bool:
+    """Tell whether an aligned value is no coordinate, such as None or NaN."""
+    if coord is None or coord is _Unusable.INVALID:
+        return True
+    return bool(geo.Point(*coord).is_empty)
+
+
 def _align(
     whens: list[Any],
     coords: list[Any],
@@ -394,17 +402,17 @@ def _align(
     """
     filters: list[ArrayFilter] = []
     if len(whens) != len(coords):
-        found = sum(when is not None for when in whens)
-        positions = sum(coord is not None for coord in coords)
-        if found in (positions, len(coords)):
+        when_count = sum(when is not None for when in whens)
+        coord_count = sum(coord is not None for coord in coords)
+        if when_count in (coord_count, len(coords)):
             whens, coords, angles, filters = _skip_surplus_empty(whens, coords, angles)
         else:
-            report(found, positions)
+            report(when_count, coord_count)
             whens, coords, array_filter = _pad_positions(whens, coords)
             filters.append(array_filter)
     whens = [None if when is _Unusable.INVALID else when for when in whens]
     coords = [
-        None if when is None or coord is _Unusable.INVALID else coord
+        None if when is None or _is_missing(coord) else coord
         for when, coord in zip(whens, coords, strict=True)
     ]
     if None in coords:
@@ -430,9 +438,9 @@ def _track_items(
     ]
 
 
-def _reject(found: int, positions: int) -> None:
+def _reject(when_count: int, coord_count: int) -> None:
     """Raise for timestamps and coordinates which cannot be matched."""
-    msg = f"Cannot match {found} whens to {positions} coords"
+    msg = f"Cannot match {when_count} whens to {coord_count} coords"
     raise ValueError(msg)
 
 
@@ -473,10 +481,15 @@ def build_positions(
         kept = [has_coord(item) for item in items]
         filters = [] if all(kept) else [(kept, {len(kept)})]
         return [item for item in items if has_coord(item)], filters
+    coords = list(coords or ())
+    angles = list(angles or ())
+    if angles:
+        # angles may be shorter, padding keeps them indexed like the coordinates
+        angles += [(0.0, 0.0, 0.0)] * (len(coords) - len(angles))
     aligned_whens, aligned_coords, aligned_angles, filters = _align(
         list(whens or ()),
-        list(coords or ()),
-        list(angles or ()),
+        coords,
+        angles,
         _reject,
     )
     return _track_items(aligned_whens, aligned_coords, aligned_angles), filters
@@ -535,9 +548,9 @@ def read_positions(
     if not (whens or coords):
         return {}
 
-    def report(found: int, positions: int) -> None:
+    def report(when_count: int, coord_count: int) -> None:
         handle_error(
-            error=ValueError(f"{found} when, {positions} coord"),
+            error=ValueError(f"{when_count} when, {coord_count} coord"),
             strict=strict,
             element=element,
             node=element,
@@ -564,6 +577,24 @@ def write_positions(
     Track items without a coordinate are not written. If any item has an angle,
     every item gets a gx:angles element, empty if it has none, so the angles keep
     their position.
+
+    Parameters
+    ----------
+    obj : _XMLObject
+        The track.
+    element : Element
+        The gx:Track element to add the subelements to.
+    attr_name : str
+        Unused, part of the registry interface.
+    node_name : str
+        Unused, part of the registry interface.
+    precision : int, optional
+        The number of decimals of the coordinates and angles.
+    verbosity : Verbosity
+        The verbosity level.
+    default : str, optional
+        Unused, part of the registry interface.
+
     """
     for writer, name in (
         (datetime_subelement_list, "when"),
@@ -590,3 +621,53 @@ def write_positions(
             subelement.text = " ".join(str(value) for value in values)
         else:
             subelement.text = " ".join(f"{value:.{precision}f}" for value in values)
+
+
+def write_position_extended_data(
+    obj: "_XMLObject",
+    *,
+    element: Element,
+    attr_name: str,
+    node_name: str,
+    precision: int | None,
+    verbosity: Verbosity,
+    default: "_XMLObject | None",
+) -> None:
+    """
+    Write the extended data of a track, without values of unwritten positions.
+
+    Parameters
+    ----------
+    obj : _XMLObject
+        The track, which is not modified.
+    element : Element
+        The gx:Track element to add the subelement to.
+    attr_name : str
+        The name of the extended data attribute.
+    node_name : str
+        The name of the subelement.
+    precision : int, optional
+        The number of decimals of numerical values.
+    verbosity : Verbosity
+        The verbosity level.
+    default : _XMLObject, optional
+        The default value of the attribute.
+
+    """
+    track = cast("Track", obj)
+    kept = [has_coord(item) for item in track.track_items]
+    if not all(kept):
+        track = copy(track)
+        track.extended_data = select_array_values(
+            track.extended_data,
+            [(kept, {len(kept)})],
+        )
+    xml_subelement(
+        track,
+        element=element,
+        attr_name=attr_name,
+        node_name=node_name,
+        precision=precision,
+        verbosity=verbosity,
+        default=default,
+    )

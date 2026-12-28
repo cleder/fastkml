@@ -42,6 +42,14 @@ from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 
+def _heartrate(*values: str) -> ExtendedData:
+    """Create extended data with one array."""
+    array = SimpleArrayData(name="heartrate", data=list(values))
+    return ExtendedData(
+        elements=[SchemaData(schema_url="#schema", array_data=[array])],
+    )
+
+
 class TestGetGxGeometry(StdLibrary):
     def test_track(self) -> None:
         doc = """<gx:Track xmlns:kml="http://www.opengis.net/kml/2.2"
@@ -1129,6 +1137,49 @@ class TestTrack(StdLibrary):
 
         assert track.angles == ((1, 0, 0), (2, 0, 0))
         assert track.extended_data == extended_data("100", "102")
+
+    def test_track_init_nan_coord_filters_array_data(self) -> None:
+        """A NaN coordinate is no coordinate, its array value goes with it."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        track = Track(
+            whens=[when, when],
+            coords=[(float("nan"), 1), (2, 2)],
+            extended_data=_heartrate("100", "101"),
+        )
+
+        assert track.coords == ((2, 2),)
+        assert len(track.track_items) == 1
+        assert track.extended_data == _heartrate("101")
+
+    def test_track_write_filters_array_data_of_appended_item(self) -> None:
+        """Array values stay with their positions, the track is not modified."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        item = TrackItem(when=when, coord=geo.Point(1, 2))
+        track = Track(track_items=[item], extended_data=_heartrate("100", "101"))
+        track.track_items.insert(
+            0,
+            TrackItem(when=when, coord=cast("geo.Point", None)),
+        )
+
+        parsed = Track.from_string(track.to_string())
+
+        assert parsed.extended_data is not None
+        assert "101" in parsed.extended_data.to_string()
+        assert "100" not in parsed.extended_data.to_string()
+        assert track.extended_data == _heartrate("100", "101")
+
+    def test_track_init_surplus_none_coord_with_fewer_angles(self) -> None:
+        """The angle of a skipped coordinate does not move to the next one."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        track = Track(
+            whens=[when, when],
+            coords=[(1, 2), None, (3, 4)],
+            angles=[(1, 0, 0), (9, 0, 0)],
+        )
+
+        assert track.angles == ((1, 0, 0), (0, 0, 0))
 
     def test_track_from_whens_and_track_items(self) -> None:
         """

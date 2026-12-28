@@ -30,9 +30,9 @@ from fastkml.geometry import LineString
 from fastkml.geometry import MultiGeometry
 from fastkml.geometry import Point
 from fastkml.geometry import Polygon
+from fastkml.gx._positions import write_position_extended_data
 from fastkml.gx.track import MultiTrack
 from fastkml.gx.track import Track
-from fastkml.helpers import xml_subelement
 from fastkml.helpers import xml_subelement_kwarg
 from fastkml.helpers import xml_subelement_list
 from fastkml.helpers import xml_subelement_list_kwarg
@@ -83,7 +83,7 @@ registry.register(
         node_name="ExtendedData",
         classes=(ExtendedData,),
         get_kwarg=xml_subelement_kwarg,
-        set_element=xml_subelement,
+        set_element=write_position_extended_data,
     ),
 )
 
