@@ -473,6 +473,51 @@ def _drop_empty_values(kwargs: dict[str, Any], elements: list[Any]) -> None:
         )
 
 
+def _skip_spare_empty(
+    kwargs: dict[str, Any],
+    found: list[Any],
+    positions: list[Any],
+) -> None:
+    """
+    Skip the empty elements, which make the difference in the numbers.
+
+    The empty timestamps are skipped, and the empty coordinates too if the rest
+    match.
+    """
+    whens, coords = kwargs.get("whens", []), kwargs.get("coords", [])
+    skip_coords = len(found) == len(positions)
+    if found:
+        _drop_empty_values(kwargs, whens)
+        if skip_coords:
+            _drop_empty_values(kwargs, coords)
+    kwargs["whens"] = found
+    if skip_coords:
+        kwargs["coords"] = positions
+
+
+def _pad_positions(kwargs: dict[str, Any]) -> None:
+    """
+    Pad the shorter of timestamps and coordinates with None.
+
+    The array values of the positions without a partner or with an unusable
+    element are removed, also from arrays with one value per element of the
+    shorter list.
+    """
+    whens, coords = kwargs.get("whens", []), kwargs.get("coords", [])
+    length = max(len(whens), len(coords))
+    sizes = {len(whens), len(coords)}
+    whens = whens + [None] * (length - len(whens))
+    coords = coords + [None] * (length - len(coords))
+    kwargs["whens"], kwargs["coords"] = whens, coords
+    if extended_data := kwargs.get("extended_data"):
+        unusable = (None, _Unusable.INVALID)
+        kept = [
+            when not in unusable and coord not in unusable
+            for when, coord in zip(whens, coords, strict=True)
+        ]
+        kwargs["extended_data"] = _select_array_values(extended_data, kept, sizes)
+
+
 def _match_counts(
     kwargs: dict[str, Any],
     element: Element,
@@ -503,13 +548,7 @@ def _match_counts(
     found = [when for when in whens if when is not None]
     positions = [coord for coord in coords if coord is not None]
     if len(found) in (len(positions), len(coords)):
-        if found:
-            _drop_empty_values(kwargs, whens)
-        kwargs["whens"] = found
-        if len(found) == len(positions):
-            if found:
-                _drop_empty_values(kwargs, coords)
-            kwargs["coords"] = positions
+        _skip_spare_empty(kwargs, found, positions)
         return
     handle_error(
         error=ValueError(f"{len(found)} when, {len(positions)} coord"),
@@ -518,18 +557,7 @@ def _match_counts(
         node=element,
         expected="equal numbers of when and coord",
     )
-    length = max(len(whens), len(coords))
-    sizes = {len(whens), len(coords)}
-    whens = whens + [None] * (length - len(whens))
-    coords = coords + [None] * (length - len(coords))
-    kwargs["whens"], kwargs["coords"] = whens, coords
-    if extended_data := kwargs.get("extended_data"):
-        unusable = (None, _Unusable.INVALID)
-        kept = [
-            when not in unusable and coord not in unusable
-            for when, coord in zip(whens, coords, strict=True)
-        ]
-        kwargs["extended_data"] = _select_array_values(extended_data, kept, sizes)
+    _pad_positions(kwargs)
 
 
 class Track(_Geometry):
