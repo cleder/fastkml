@@ -914,6 +914,26 @@ class TestTrack(StdLibrary):
         assert isinstance(schema_data, SchemaData)
         assert [array.data for array in schema_data.array_data] == [["101"], ["201"]]
 
+    def test_track_init_surplus_none_coord(self) -> None:
+        when = KmlDateTime(dt=dt.datetime(2010, 2, 14, tzinfo=tzutc()))
+
+        track = Track(whens=[when], coords=[None, (1.0, 2.0)])
+
+        assert track.coords == ((1.0, 2.0),)
+
+    @pytest.mark.parametrize(
+        ("whens", "coords"),
+        [([], []), ([""], ["", ""])],
+    )
+    def test_track_from_str_without_positions(
+        self,
+        whens: list[str],
+        coords: list[str],
+    ) -> None:
+        track = Track.from_string(_track_doc(whens, coords))
+
+        assert track.track_items == []
+
     def test_track_from_str_extended_data(self) -> None:
         doc = (
             '<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2">'
