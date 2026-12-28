@@ -201,7 +201,16 @@ class KmlDateTime:
 
     @classmethod
     def parse(cls, datestr: str) -> "KmlDateTime":
-        """Parse a KML DateTime string into a KmlDateTime object."""
+        """
+        Parse a KML DateTime string into a KmlDateTime object.
+
+        Raises
+        ------
+        ValueError
+            If the string is not a valid KML DateTime or the resulting moment
+            lies outside the range of `datetime` (years 1 to 9999).
+
+        """
         resolution = None
         dt = None
         if year_month_day_match := year_month_day.match(datestr):
@@ -215,7 +224,12 @@ class KmlDateTime:
             if year_month_day_match.group("month") is None:
                 resolution = DateTimeResolution.year
             return cls(dt, resolution)
-        return cls(arrow.get(datestr).datetime, DateTimeResolution.datetime)
+        try:
+            dt = arrow.get(datestr).datetime
+        except OverflowError as exc:
+            msg = f"Date {datestr!r} is out of range"
+            raise ValueError(msg) from exc
+        return cls(dt, DateTimeResolution.datetime)
 
     @classmethod
     def get_ns_id(cls) -> str:
