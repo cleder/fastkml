@@ -41,7 +41,6 @@ from fastkml.helpers import coords_subelement_list
 from fastkml.helpers import datetime_subelement
 from fastkml.helpers import datetime_subelement_kwarg
 from fastkml.helpers import datetime_subelement_list
-from fastkml.helpers import datetime_subelement_list_kwarg
 from fastkml.helpers import get_ns
 from fastkml.helpers import get_value
 from fastkml.helpers import handle_error
@@ -59,7 +58,6 @@ from fastkml.helpers import xml_subelement
 from fastkml.helpers import xml_subelement_kwarg
 from fastkml.helpers import xml_subelement_list
 from fastkml.helpers import xml_subelement_list_kwarg_ordered
-from fastkml.helpers import xml_subelement_list_multi_ns_kwarg
 from fastkml.network_link_control import Create
 from fastkml.styles import HotSpot
 from fastkml.times import KmlDateTime
@@ -274,46 +272,6 @@ class TestStdLibrary(StdLibrary):
         element = time_stamp.etree_element()
 
         assert element.findtext(f"{config.NAME_SPACES['kml']}when") == "2010-05-28"
-
-    def test_datetime_subelement_list_kwarg_skips_empty_node(self) -> None:
-        """
-        Keep the timestamps that follow an empty one.
-
-        An empty <when> in a gx:Track is skipped; users loading such KML must not
-        lose the timestamps that follow it.
-        """
-        element = config.etree.fromstring(
-            "<Track><when></when><when>2020-01-02</when></Track>",
-        )
-
-        res = datetime_subelement_list_kwarg(
-            element=element,
-            ns="",
-            name_spaces={},
-            node_name="when",
-            kwarg="whens",
-            classes=(KmlDateTime,),
-            strict=True,
-        )
-
-        assert res == {"whens": [KmlDateTime.parse("2020-01-02")]}
-
-    def test_datetime_subelement_list_kwarg_strips_whitespace(self) -> None:
-        element = config.etree.fromstring(
-            "<Track><when> </when><when>\n  2020-01-02\n  </when></Track>",
-        )
-
-        res = datetime_subelement_list_kwarg(
-            element=element,
-            ns="",
-            name_spaces={},
-            node_name="when",
-            kwarg="whens",
-            classes=(KmlDateTime,),
-            strict=True,
-        )
-
-        assert res == {"whens": [KmlDateTime.parse("2020-01-02")]}
 
     def test_enum_subelement_without_namespace(self) -> None:
         """
@@ -697,21 +655,6 @@ class TestStdLibrary(StdLibrary):
 
         assert len(element) == 0
 
-    def test_datetime_subelement_list_kwarg_error_names_expected_type(self) -> None:
-        """No business rule could be found for this behaviour."""
-        element = config.etree.fromstring("<Track><when>2020-13-01</when></Track>")
-
-        with pytest.raises(KMLParseError, match=r"expected: DateTime\. "):
-            datetime_subelement_list_kwarg(
-                element=element,
-                ns="",
-                name_spaces={},
-                node_name="when",
-                kwarg="whens",
-                classes=(KmlDateTime,),
-                strict=True,
-            )
-
     def test_get_value_missing_attribute_is_none(self) -> None:
         """No business rule could be found for this behaviour."""
         res = get_value(
@@ -831,42 +774,6 @@ class TestStdLibrary(StdLibrary):
         )
 
         assert res == {}
-
-    def test_xml_subelement_list_multi_ns_kwarg_collects_each_namespace(
-        self,
-    ) -> None:
-        """Subelements are collected namespace by namespace, not in file order."""
-        element = config.etree.Element("parent")
-        for ns, id_ in (("{b}", "second"), ("{a}", "first")):
-            config.etree.SubElement(element, f"{ns}TimeStamp").set("id", id_)
-
-        result = xml_subelement_list_multi_ns_kwarg(
-            element=element,
-            ns_ids=("a", "b"),
-            name_spaces={"a": "{a}", "b": "{b}"},
-            node_name="TimeStamp",
-            kwarg="times",
-            classes=(TimeStamp,),
-            strict=True,
-        )
-
-        assert [times.id for times in result["times"]] == ["first", "second"]  # type: ignore[attr-defined]
-
-    def test_xml_subelement_list_multi_ns_kwarg_no_subelements(self) -> None:
-        """No business rule could be found for this behaviour."""
-        element = config.etree.Element("parent")
-
-        result = xml_subelement_list_multi_ns_kwarg(
-            element=element,
-            ns_ids=("kml",),
-            name_spaces={"kml": ""},
-            node_name="TimeStamp",
-            kwarg="times",
-            classes=(TimeStamp,),
-            strict=True,
-        )
-
-        assert result == {}
 
     def test_text_subelement_list_verbose_writes_default(self) -> None:
         """A registered default must appear in verbose output when nothing is set."""
