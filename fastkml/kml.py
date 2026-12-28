@@ -49,6 +49,7 @@ from fastkml.helpers import xml_subelement_list_kwarg
 from fastkml.network_link_control import NetworkLinkControl
 from fastkml.overlays import GroundOverlay
 from fastkml.overlays import PhotoOverlay
+from fastkml.overlays import ScreenOverlay
 from fastkml.registry import RegistryItem
 from fastkml.registry import registry
 from fastkml.types import Element
@@ -56,7 +57,14 @@ from fastkml.types import Element
 logger = logging.getLogger(__name__)
 
 kml_children = (
-    Folder | Document | Placemark | GroundOverlay | PhotoOverlay | NetworkLinkControl
+    Folder
+    | Document
+    | Placemark
+    | GroundOverlay
+    | PhotoOverlay
+    | ScreenOverlay
+    | NetworkLink
+    | NetworkLinkControl
 )
 
 
@@ -303,11 +311,12 @@ registry.register(
             Placemark,
             GroundOverlay,
             PhotoOverlay,
+            ScreenOverlay,
             NetworkLink,
         ),
         node_name=(
             "NetworkLinkControl,Document,Folder,Placemark,GroundOverlay,"
-            "PhotoOverlay,NetworkLink"
+            "PhotoOverlay,ScreenOverlay,NetworkLink"
         ),
         attr_name="features",
         get_kwarg=xml_subelement_list_kwarg,

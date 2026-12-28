@@ -31,10 +31,13 @@ They form the implementation layer for the declarative approach defined by the r
 """
 
 import logging
+from collections.abc import Callable
 from collections.abc import Iterable
 from enum import Enum
+from operator import attrgetter
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import TypeVar
 from typing import cast
 
 from pygeoif.types import PointType
@@ -89,6 +92,8 @@ if TYPE_CHECKING:
 
 
 logger = logging.getLogger(__name__)
+
+_T = TypeVar("_T")
 
 
 def clean_string(value: str | None) -> str | None:
@@ -422,13 +427,41 @@ def bool_subelement(
         None
 
     """
-    value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
+    _set_subelement(
+        obj,
+        element=element,
+        node_name=node_name,
+        value=get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default),
+        convert=lambda flag: str(int(flag)),
+    )
+
+
+def _set_subelement(
+    obj: "_XMLObject",
+    *,
+    element: Element,
+    node_name: str,
+    value: Any,
+    convert: Callable[[Any], str],
+) -> None:
+    """Add a subelement holding the value, unless the value is None."""
+    if value is None:
+        return
+    ns = get_ns(obj, value)
+    subelement = config.etree.SubElement(element, f"{ns or ''}{node_name}")
+    subelement.text = convert(value)
+
+
+def _set_attribute(
+    *,
+    element: Element,
+    node_name: str,
+    value: Any,
+    convert: Callable[[Any], str],
+) -> None:
+    """Set the attribute to the value, unless the value is None."""
     if value is not None:
-        subelement = config.etree.SubElement(
-            element,
-            f"{obj.ns}{node_name}",
-        )
-        subelement.text = str(int(value))
+        element.set(node_name, convert(value))
 
 
 def int_subelement(
@@ -459,13 +492,13 @@ def int_subelement(
         None: This function does not return anything.
 
     """
-    value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
-    if value is not None:
-        subelement = config.etree.SubElement(
-            element,
-            f"{obj.ns}{node_name}",
-        )
-        subelement.text = str(value)
+    _set_subelement(
+        obj,
+        element=element,
+        node_name=node_name,
+        value=get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default),
+        convert=str,
+    )
 
 
 def int_attribute(
@@ -496,9 +529,12 @@ def int_attribute(
         None: This function does not return anything.
 
     """
-    value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
-    if value is not None:
-        element.set(node_name, str(value))
+    _set_attribute(
+        element=element,
+        node_name=node_name,
+        value=get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default),
+        convert=str,
+    )
 
 
 def float_subelement(
@@ -512,13 +548,13 @@ def float_subelement(
     default: float | None,
 ) -> None:
     """Set the value of an attribute from a subelement with a text node."""
-    value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
-    if value is not None:
-        subelement = config.etree.SubElement(
-            element,
-            f"{obj.ns}{node_name}",
-        )
-        subelement.text = str(value)
+    _set_subelement(
+        obj,
+        element=element,
+        node_name=node_name,
+        value=get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default),
+        convert=str,
+    )
 
 
 def float_attribute(
@@ -532,9 +568,12 @@ def float_attribute(
     default: float | None,
 ) -> None:
     """Set the value of an attribute."""
-    value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
-    if value is not None:
-        element.set(node_name, str(value))
+    _set_attribute(
+        element=element,
+        node_name=node_name,
+        value=get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default),
+        convert=str,
+    )
 
 
 def enum_subelement(
@@ -548,14 +587,13 @@ def enum_subelement(
     default: Enum | None,
 ) -> None:
     """Set the value of an attribute from a subelement with a text node."""
-    value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
-    if value is not None:
-        ns = get_ns(obj, value)
-        subelement = config.etree.SubElement(
-            element,
-            f"{ns or ''}{node_name}",
-        )
-        subelement.text = value.value
+    _set_subelement(
+        obj,
+        element=element,
+        node_name=node_name,
+        value=get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default),
+        convert=attrgetter("value"),
+    )
 
 
 def enum_attribute(
@@ -569,9 +607,12 @@ def enum_attribute(
     default: Enum | None,
 ) -> None:
     """Set the value of an attribute."""
-    value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
-    if value is not None:
-        element.set(node_name, value.value)
+    _set_attribute(
+        element=element,
+        node_name=node_name,
+        value=get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default),
+        convert=attrgetter("value"),
+    )
 
 
 def datetime_subelement(
@@ -585,18 +626,15 @@ def datetime_subelement(
     default: str | None,
 ) -> None:
     """Create the subelement for a KML datetime values."""
-    if value := get_value(
+    value = get_value(obj, attr_name=attr_name, verbosity=verbosity, default=default)
+    _set_subelement(
         obj,
-        attr_name=attr_name,
-        verbosity=verbosity,
-        default=default,
-    ):
-        ns = get_ns(obj, value)
-        subelement = config.etree.SubElement(
-            element,
-            f"{ns}{node_name}",
-        )
-        subelement.text = str(value)
+        element=element,
+        node_name=node_name,
+        # An invalid KmlDateTime is falsy and is not written.
+        value=value or None,
+        convert=str,
+    )
 
 
 def datetime_subelement_list(
@@ -894,6 +932,84 @@ def _get_boolean_value(*, text: str, strict: bool) -> bool:
     raise ValueError(msg)
 
 
+def _convert_kwarg(
+    *,
+    raw: str | None,
+    element: Element,
+    node: Element,
+    kwarg: str,
+    strict: bool,
+    convert: Callable[[str], _T],
+    expected: str,
+) -> dict[str, _T]:
+    """
+    Convert the raw text of a typed value into a keyword argument.
+
+    Surrounding whitespace is ignored and a blank value counts as absent.
+    An invalid value is a parse error if ``strict``, otherwise it is left out.
+    """
+    if not raw or not (text := raw.strip()):
+        return {}
+    try:
+        return {kwarg: convert(text)}
+    except ValueError as exc:
+        handle_error(
+            error=exc,
+            strict=strict,
+            element=element,
+            node=node,
+            expected=expected,
+        )
+    return {}
+
+
+def _attribute_kwarg(
+    *,
+    element: Element,
+    ns: str,
+    node_name: str,
+    kwarg: str,
+    strict: bool,
+    convert: Callable[[str], _T],
+    expected: str,
+) -> dict[str, _T]:
+    """Read a typed value from an attribute of the element."""
+    return _convert_kwarg(
+        raw=element.get(f"{ns}{node_name}"),
+        element=element,
+        node=element,
+        kwarg=kwarg,
+        strict=strict,
+        convert=convert,
+        expected=expected,
+    )
+
+
+def _subelement_kwarg(
+    *,
+    element: Element,
+    ns: str,
+    node_name: str,
+    kwarg: str,
+    strict: bool,
+    convert: Callable[[str], _T],
+    expected: str,
+) -> dict[str, _T]:
+    """Read a typed value from the text of a subelement of the element."""
+    node = element.find(f"{ns}{node_name}")
+    if node is None:
+        return {}
+    return _convert_kwarg(
+        raw=node.text,
+        element=element,
+        node=node,
+        kwarg=kwarg,
+        strict=strict,
+        convert=convert,
+        expected=expected,
+    )
+
+
 def subelement_bool_kwarg(
     *,
     element: Element,
@@ -923,26 +1039,20 @@ def subelement_bool_kwarg(
 
     Raises:
     ------
-        ValueError: If the value of the subelement is not a valid boolean.
+        KMLParseError: If the value is not a valid Boolean and ``strict``.
 
     """
     assert len(classes) == 1  # noqa: S101
     assert issubclass(classes[0], bool)  # noqa: S101
-    node = element.find(f"{ns}{node_name}")
-    if node is None:
-        return {}
-    if node.text and node.text.strip():
-        try:
-            return {kwarg: _get_boolean_value(text=node.text.strip(), strict=strict)}
-        except ValueError as exc:
-            handle_error(
-                error=exc,
-                strict=strict,
-                element=element,
-                node=node,
-                expected="Boolean",
-            )
-    return {}
+    return _subelement_kwarg(
+        element=element,
+        ns=ns,
+        node_name=node_name,
+        kwarg=kwarg,
+        strict=strict,
+        convert=lambda text: _get_boolean_value(text=text, strict=strict),
+        expected="Boolean",
+    )
 
 
 def subelement_int_kwarg(
@@ -974,24 +1084,18 @@ def subelement_int_kwarg(
 
     Raises:
     ------
-        ValueError: If the value of the subelement is not a valid integer and strict.
+        KMLParseError: If the value is not a valid integer and ``strict``.
 
     """
-    node = element.find(f"{ns}{node_name}")
-    if node is None:
-        return {}
-    if node.text and node.text.strip():
-        try:
-            return {kwarg: int(node.text.strip())}
-        except ValueError as exc:
-            handle_error(
-                error=exc,
-                strict=strict,
-                element=element,
-                node=node,
-                expected="Integer",
-            )
-    return {}
+    return _subelement_kwarg(
+        element=element,
+        ns=ns,
+        node_name=node_name,
+        kwarg=kwarg,
+        strict=strict,
+        convert=int,
+        expected="Integer",
+    )
 
 
 def attribute_int_kwarg(
@@ -1015,15 +1119,26 @@ def attribute_int_kwarg(
         node_name (str): The name of the XML node containing the attribute.
         kwarg (str): The name of the keyword argument to store the extracted attribute.
         classes (Tuple[Type[object], ...]): A tuple of known types (unused).
-        strict (bool): A flag indicating whether to raise an exception (unused).
+        strict (bool): A flag indicating whether to raise an error for invalid values.
 
     Returns:
     -------
         Dict[str, int]: A dictionary containing the extracted attribute value.
 
+    Raises:
+    ------
+        KMLParseError: If the value is not a valid integer and ``strict``.
+
     """
-    attr = element.get(f"{ns}{node_name}")
-    return {kwarg: int(attr)} if attr else {}
+    return _attribute_kwarg(
+        element=element,
+        ns=ns,
+        node_name=node_name,
+        kwarg=kwarg,
+        strict=strict,
+        convert=int,
+        expected="Integer",
+    )
 
 
 def subelement_float_kwarg(
@@ -1055,24 +1170,18 @@ def subelement_float_kwarg(
 
     Raises:
     ------
-        ValueError: If the value of the subelement cannot be converted and strict.
+        KMLParseError: If the value is not a valid float and ``strict``.
 
     """
-    node = element.find(f"{ns}{node_name}")
-    if node is None:
-        return {}
-    if node.text and node.text.strip():
-        try:
-            return {kwarg: float(node.text.strip())}
-        except ValueError as exc:
-            handle_error(
-                error=exc,
-                strict=strict,
-                element=element,
-                node=node,
-                expected="Float",
-            )
-    return {}
+    return _subelement_kwarg(
+        element=element,
+        ns=ns,
+        node_name=node_name,
+        kwarg=kwarg,
+        strict=strict,
+        convert=float,
+        expected="Float",
+    )
 
 
 def attribute_float_kwarg(
@@ -1104,21 +1213,18 @@ def attribute_float_kwarg(
 
     Raises:
     ------
-        ValueError: If the attribute value cannot be converted to a float.
+        KMLParseError: If the value is not a valid float and ``strict``.
 
     """
-    attr = element.get(f"{ns}{node_name}")
-    try:
-        return {kwarg: float(attr)} if attr else {}
-    except ValueError as exc:
-        handle_error(
-            error=exc,
-            strict=strict,
-            element=element,
-            node=element,
-            expected="Float",
-        )
-    return {}
+    return _attribute_kwarg(
+        element=element,
+        ns=ns,
+        node_name=node_name,
+        kwarg=kwarg,
+        strict=strict,
+        convert=float,
+        expected="Float",
+    )
 
 
 def _get_enum_value(*, enum_class: type[Enum], text: str, strict: bool) -> Enum:
@@ -1133,6 +1239,22 @@ def _get_enum_value(*, enum_class: type[Enum], text: str, strict: bool) -> Enum:
         msg = f"Value {text} is not a valid value for Enum {enum_class.__name__}"
         raise ValueError(msg)
     return value
+
+
+def _enum_converter(
+    *,
+    classes: tuple[type[object], ...],
+    strict: bool,
+) -> Callable[[str], Enum]:
+    """Create the converter for the only enum class in ``classes``."""
+    assert len(classes) == 1  # noqa: S101
+    assert issubclass(classes[0], Enum)  # noqa: S101
+    enum_class: type[Enum] = classes[0]
+    return lambda text: _get_enum_value(
+        enum_class=enum_class,
+        text=text,
+        strict=strict,
+    )
 
 
 def subelement_enum_kwarg(
@@ -1164,33 +1286,18 @@ def subelement_enum_kwarg(
 
     Raises:
     ------
-        ValueError: If the extracted value is not a valid enumerated value and strict.
+        KMLParseError: If the value is not a valid enum value and ``strict``.
 
     """
-    assert len(classes) == 1  # noqa: S101
-    assert issubclass(classes[0], Enum)  # noqa: S101
-    node = element.find(f"{ns}{node_name}")
-    if node is None:
-        return {}
-    node_text = node.text.strip() if node.text else ""
-    if node_text:
-        try:
-            return {
-                kwarg: _get_enum_value(
-                    enum_class=classes[0],
-                    text=node_text,
-                    strict=strict,
-                ),
-            }
-        except ValueError as exc:
-            handle_error(
-                error=exc,
-                strict=strict,
-                element=element,
-                node=node,
-                expected="Enum",
-            )
-    return {}
+    return _subelement_kwarg(
+        element=element,
+        ns=ns,
+        node_name=node_name,
+        kwarg=kwarg,
+        strict=strict,
+        convert=_enum_converter(classes=classes, strict=strict),
+        expected="Enum",
+    )
 
 
 def attribute_enum_kwarg(
@@ -1220,27 +1327,20 @@ def attribute_enum_kwarg(
     -------
         Dict[str, Enum]: A dictionary with the specified keyword argument and its value.
 
+    Raises:
+    ------
+        KMLParseError: If the value is not a valid enum value and ``strict``.
+
     """
-    assert len(classes) == 1  # noqa: S101
-    assert issubclass(classes[0], Enum)  # noqa: S101
-    if raw := element.get(f"{ns}{node_name}"):
-        try:
-            return {
-                kwarg: _get_enum_value(
-                    enum_class=classes[0],
-                    text=raw,
-                    strict=strict,
-                ),
-            }
-        except ValueError as exc:
-            handle_error(
-                error=exc,
-                strict=strict,
-                element=element,
-                node=element,
-                expected="Enum",
-            )
-    return {}
+    return _attribute_kwarg(
+        element=element,
+        ns=ns,
+        node_name=node_name,
+        kwarg=kwarg,
+        strict=strict,
+        convert=_enum_converter(classes=classes, strict=strict),
+        expected="Enum",
+    )
 
 
 def datetime_subelement_kwarg(
@@ -1255,22 +1355,15 @@ def datetime_subelement_kwarg(
 ) -> dict[str, "KmlDateTime"]:
     """Extract a KML datetime from a subelement of an XML element."""
     cls = cast("type[KmlDateTime]", classes[0])
-    node = element.find(f"{ns}{node_name}")
-    if node is None:
-        return {}
-    node_text = node.text.strip() if node.text else ""
-    if node_text:
-        try:
-            return {kwarg: cls.parse(node_text)}
-        except ValueError as exc:
-            handle_error(
-                error=exc,
-                strict=strict,
-                element=element,
-                node=node,
-                expected="DateTime",
-            )
-    return {}
+    return _subelement_kwarg(
+        element=element,
+        ns=ns,
+        node_name=node_name,
+        kwarg=kwarg,
+        strict=strict,
+        convert=cls.parse,
+        expected="DateTime",
+    )
 
 
 def datetime_subelement_list_kwarg(
@@ -1288,10 +1381,10 @@ def datetime_subelement_list_kwarg(
     cls = cast("type[KmlDateTime]", classes[0])
     if subelements := element.findall(f"{ns}{node_name}"):
         for subelement in subelements:
-            if not subelement.text:
+            if not (text := (subelement.text or "").strip()):
                 continue
             try:
-                args_list.append(cls.parse(subelement.text))
+                args_list.append(cls.parse(text))
             except ValueError as exc:
                 handle_error(
                     error=exc,

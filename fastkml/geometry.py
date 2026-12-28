@@ -59,7 +59,7 @@ from fastkml.helpers import xml_subelement
 from fastkml.helpers import xml_subelement_kwarg
 from fastkml.helpers import xml_subelement_list
 from fastkml.helpers import xml_subelement_list_kwarg
-from fastkml.helpers import xml_subelement_list_multi_ns_kwarg
+from fastkml.helpers import xml_subelement_list_kwarg_ordered
 from fastkml.kml_base import _BaseObject
 from fastkml.registry import RegistryItem
 from fastkml.registry import registry
@@ -1354,7 +1354,7 @@ registry.register(
         node_name="Point,LineString,Polygon,LinearRing,MultiGeometry,Track,MultiTrack",
         get_kwarg=xml_subelement_list_kwarg,
         set_element=xml_subelement_list,
-        custom_get_kwarg=xml_subelement_list_multi_ns_kwarg,
+        custom_get_kwarg=xml_subelement_list_kwarg_ordered,
     ),
 )
 

@@ -26,6 +26,7 @@ from dateutil.tz import tzutc
 
 import fastkml as kml
 from fastkml.enums import DateTimeResolution
+from fastkml.exceptions import KMLParseError
 from fastkml.times import KmlDateTime
 from tests.base import Lxml
 from tests.base import Pyuppsala
@@ -221,6 +222,27 @@ class TestDateTime(StdLibrary):
         ):
             KmlDateTime.parse("")
 
+    @pytest.mark.parametrize(
+        "datestr",
+        [
+            "9999-12-31T24:00:00",
+            "9999-12-31T24:00:00Z",
+            "9999-12-31T24:00:00+01:00",
+        ],
+    )
+    def test_parse_datetime_midnight_at_end_of_max_day(self, datestr: str) -> None:
+        """Hour 24 on the last day must raise ValueError, not OverflowError."""
+        with pytest.raises(ValueError, match=r"out of range"):
+            KmlDateTime.parse(datestr)
+
+    def test_parse_datetime_midnight_rolls_over(self) -> None:
+        """Hour 24 on any earlier day still means midnight of the next day."""
+        moment = KmlDateTime.parse("2020-12-31T24:00:00")
+
+        assert moment
+        assert moment.resolution == DateTimeResolution.datetime
+        assert moment.dt == dt.datetime(2021, 1, 1, tzinfo=tzutc())
+
     @pytest.mark.parametrize("datestr", ["2020--31", "2020--12", "2020--99"])
     def test_parse_day_without_month(self, datestr: str) -> None:
         pattern = rf"^Could not match input '{datestr}' to any of the following"
@@ -316,6 +338,40 @@ class TestDateTime(StdLibrary):
         moment.resolution = DateTimeResolution.date
 
         assert str(moment) == "2020-05-17"
+
+
+class _NoOffset(dt.tzinfo):
+    def utcoffset(self, _: dt.datetime | None) -> None:
+        return None
+
+    tzname = dst = utcoffset
+
+
+class TestDateTimeEquality(StdLibrary):
+    """Test comparing KmlDateTime objects."""
+
+    @pytest.mark.parametrize(
+        "value",
+        ["0001-01-01T00:00:00+01:00", "9999-12-31T23:59:59-01:00"],
+    )
+    def test_equal_outside_utc_range(self, value: str) -> None:
+        assert KmlDateTime.parse(value) == KmlDateTime.parse(value)
+
+    def test_not_equal_outside_utc_range(self) -> None:
+        assert KmlDateTime.parse("9999-12-31T23:59:59-01:00") != KmlDateTime.parse(
+            "9999-12-31T23:59:59-02:00",
+        )
+
+    def test_equal_in_repeated_hour_across_timezones(self) -> None:
+        local = dt.datetime(2024, 10, 27, 2, 30, tzinfo=gettz("Europe/Berlin"))
+        utc = local.astimezone(dt.UTC)
+
+        assert KmlDateTime(local) == KmlDateTime(utc)
+
+    def test_equal_without_utc_offset(self) -> None:
+        value = dt.datetime(2024, 1, 1, 12, tzinfo=_NoOffset())
+
+        assert KmlDateTime(value) == KmlDateTime(value)
 
 
 class TestStdLibrary(StdLibrary):
@@ -458,6 +514,27 @@ class TestStdLibrary(StdLibrary):
         ts = kml.TimeStamp.from_string(doc, ns="", strict=False)
 
         assert ts.timestamp is None
+
+    def test_read_timestamp_out_of_range_is_lenient(self) -> None:
+        doc = """
+        <TimeStamp>
+          <when>9999-12-31T24:00:00</when>
+        </TimeStamp>
+        """
+
+        ts = kml.TimeStamp.from_string(doc, ns="", strict=False)
+
+        assert ts.timestamp is None
+
+    def test_read_timestamp_out_of_range_is_strict(self) -> None:
+        doc = """
+        <TimeStamp>
+          <when>9999-12-31T24:00:00</when>
+        </TimeStamp>
+        """
+
+        with pytest.raises(KMLParseError, match="expected: DateTime"):
+            kml.TimeStamp.from_string(doc, ns="")
 
     def test_read_timestamp_empty(self) -> None:
         doc = """

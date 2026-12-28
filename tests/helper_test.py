@@ -298,6 +298,23 @@ class TestStdLibrary(StdLibrary):
 
         assert res == {"whens": [KmlDateTime.parse("2020-01-02")]}
 
+    def test_datetime_subelement_list_kwarg_strips_whitespace(self) -> None:
+        element = config.etree.fromstring(
+            "<Track><when> </when><when>\n  2020-01-02\n  </when></Track>",
+        )
+
+        res = datetime_subelement_list_kwarg(
+            element=element,
+            ns="",
+            name_spaces={},
+            node_name="when",
+            kwarg="whens",
+            classes=(KmlDateTime,),
+            strict=True,
+        )
+
+        assert res == {"whens": [KmlDateTime.parse("2020-01-02")]}
+
     def test_enum_subelement_without_namespace(self) -> None:
         """
         Keep enum settings readable without a namespace.
@@ -814,6 +831,26 @@ class TestStdLibrary(StdLibrary):
         )
 
         assert res == {}
+
+    def test_xml_subelement_list_multi_ns_kwarg_collects_each_namespace(
+        self,
+    ) -> None:
+        """Subelements are collected namespace by namespace, not in file order."""
+        element = config.etree.Element("parent")
+        for ns, id_ in (("{b}", "second"), ("{a}", "first")):
+            config.etree.SubElement(element, f"{ns}TimeStamp").set("id", id_)
+
+        result = xml_subelement_list_multi_ns_kwarg(
+            element=element,
+            ns_ids=("a", "b"),
+            name_spaces={"a": "{a}", "b": "{b}"},
+            node_name="TimeStamp",
+            kwarg="times",
+            classes=(TimeStamp,),
+            strict=True,
+        )
+
+        assert [times.id for times in result["times"]] == ["first", "second"]  # type: ignore[attr-defined]
 
     def test_xml_subelement_list_multi_ns_kwarg_no_subelements(self) -> None:
         """No business rule could be found for this behaviour."""
