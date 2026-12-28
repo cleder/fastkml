@@ -340,6 +340,40 @@ class TestDateTime(StdLibrary):
         assert str(moment) == "2020-05-17"
 
 
+class _NoOffset(dt.tzinfo):
+    def utcoffset(self, _: dt.datetime | None) -> None:
+        return None
+
+    tzname = dst = utcoffset
+
+
+class TestDateTimeEquality(StdLibrary):
+    """Test comparing KmlDateTime objects."""
+
+    @pytest.mark.parametrize(
+        "value",
+        ["0001-01-01T00:00:00+01:00", "9999-12-31T23:59:59-01:00"],
+    )
+    def test_equal_outside_utc_range(self, value: str) -> None:
+        assert KmlDateTime.parse(value) == KmlDateTime.parse(value)
+
+    def test_not_equal_outside_utc_range(self) -> None:
+        assert KmlDateTime.parse("9999-12-31T23:59:59-01:00") != KmlDateTime.parse(
+            "9999-12-31T23:59:59-02:00",
+        )
+
+    def test_equal_in_repeated_hour_across_timezones(self) -> None:
+        local = dt.datetime(2024, 10, 27, 2, 30, tzinfo=gettz("Europe/Berlin"))
+        utc = local.astimezone(dt.UTC)
+
+        assert KmlDateTime(local) == KmlDateTime(utc)
+
+    def test_equal_without_utc_offset(self) -> None:
+        value = dt.datetime(2024, 1, 1, 12, tzinfo=_NoOffset())
+
+        assert KmlDateTime(value) == KmlDateTime(value)
+
+
 class TestStdLibrary(StdLibrary):
     """Test with the standard library."""
 

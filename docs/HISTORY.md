@@ -2,6 +2,7 @@
 
 ## 1.5.2 (unreleased)
 
+- Fix an `OverflowError` when comparing date-times whose UTC value is before year 1 or after year 9999.
 - Raise `ValueError` instead of `OverflowError` for `9999-12-31T24:00:00` in `KmlDateTime.parse`, so that it is handled like other invalid dates (#594).
 - Ignore whitespace around `when` values in a `gx:Track`.
   Indented values were a parse error, or were dropped with `strict=False`.
