@@ -34,6 +34,7 @@ from pygeoif.types import PointType
 from fastkml import config
 from fastkml.abstract_geometry import _Geometry
 from fastkml.enums import AltitudeMode
+from fastkml.enums import Verbosity
 from fastkml.helpers import bool_subelement
 from fastkml.helpers import coords_subelement_list
 from fastkml.helpers import datetime_subelement_list
@@ -49,6 +50,7 @@ from fastkml.times import KmlDateTime
 from fastkml.types import Element
 
 if TYPE_CHECKING:
+    from fastkml.base import _XMLObject
     from fastkml.data import ExtendedData
     from fastkml.data import SchemaData
 
@@ -351,6 +353,36 @@ def angles_subelement_list_kwarg(
         for subelement in element.findall(f"{ns}{node_name}")
     ]
     return {kwarg: args_list} if args_list else {}
+
+
+def track_angles_subelement_list(
+    obj: "_XMLObject",
+    *,
+    element: Element,
+    attr_name: str,  # noqa: ARG001
+    node_name: str,
+    precision: int | None,
+    verbosity: Verbosity,  # noqa: ARG001
+    default: str | None,  # noqa: ARG001
+) -> None:
+    """
+    Create one gx:angles element per track item, if any of them has an angle.
+
+    A track item without an angle gets an empty element, so the following angles
+    keep their position.
+    """
+    track_items = cast("Track", obj).track_items
+    if not any(item.angle for item in track_items):
+        return
+    for item in track_items:
+        subelement = config.etree.SubElement(element, f"{obj.ns}{node_name}")
+        if item.angle is None:
+            continue
+        values = item.angle.coords
+        if precision is None:
+            subelement.text = " ".join(str(value) for value in values)
+        else:
+            subelement.text = " ".join(f"{value:.{precision}f}" for value in values)
 
 
 def _select_schema_values(
@@ -881,7 +913,7 @@ registry.register(
         attr_name="angles",
         node_name="angles",
         get_kwarg=angles_subelement_list_kwarg,
-        set_element=coords_subelement_list,
+        set_element=track_angles_subelement_list,
         default=(0.0, 0.0, 0.0),
     ),
 )

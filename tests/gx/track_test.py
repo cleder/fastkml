@@ -1043,6 +1043,29 @@ class TestTrack(StdLibrary):
         track = Track.from_string(doc)
         assert track.extended_data == expected_data
 
+    def test_track_missing_angle_keeps_position(self) -> None:
+        """An angle stays with its position when the position before has none."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        track = Track(
+            track_items=[
+                TrackItem(when=when, coord=geo.Point(1, 2), angle=None),
+                TrackItem(when=when, coord=geo.Point(3, 4), angle=Angle(5, 5, 5)),
+            ],
+        )
+
+        parsed = Track.from_string(track.to_string())
+
+        assert [item.angle for item in parsed.track_items] == [
+            Angle(),
+            Angle(5, 5, 5),
+        ]
+
+    def test_track_without_angles_writes_no_angles(self) -> None:
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        track = Track(track_items=[TrackItem(when=when, coord=geo.Point(1, 2))])
+
+        assert "angles" not in track.to_string()
+
     def test_track_from_whens_and_track_items(self) -> None:
         """
         A caller passing only timestamps along with track_items gets an error.
