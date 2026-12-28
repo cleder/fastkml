@@ -41,8 +41,6 @@ TYPED_READERS: tuple[tuple[GetKWArgs, type[object]], ...] = (
     (attribute_int_kwarg, int),
     (attribute_float_kwarg, float),
     (attribute_enum_kwarg, AltitudeMode),
-)
-TYPED_SUBELEMENT_READERS: tuple[tuple[GetKWArgs, type[object]], ...] = (
     (subelement_int_kwarg, int),
     (subelement_float_kwarg, float),
     (subelement_enum_kwarg, AltitudeMode),
@@ -56,25 +54,9 @@ def read(
     *,
     strict: bool,
 ) -> dict[str, int | float | Enum]:
+    """Read ``raw``, held by both an attribute and a subelement named ``b``."""
     element = config.etree.Element("a")
     element.set("b", raw)
-    return reader(
-        element=element,
-        ns="",
-        name_spaces={},
-        node_name="b",
-        kwarg="c",
-        classes=(cls,),
-        strict=strict,
-    )
-
-
-def read_subelement(
-    reader: GetKWArgs,
-    cls: type[object],
-    raw: str,
-) -> dict[str, int | float | Enum]:
-    element = config.etree.Element("a")
     config.etree.SubElement(element, "b").text = raw
     return reader(
         element=element,
@@ -83,7 +65,7 @@ def read_subelement(
         node_name="b",
         kwarg="c",
         classes=(cls,),
-        strict=True,
+        strict=strict,
     )
 
 
@@ -108,7 +90,7 @@ class TestAttributeKinds(StdLibrary):
 
     @pytest.mark.parametrize(("reader", "cls"), TYPED_READERS)
     @pytest.mark.parametrize("strict", [True, False])
-    def test_blank_typed_attribute_is_absent(
+    def test_blank_typed_value_is_absent(
         self,
         reader: GetKWArgs,
         cls: type[object],
@@ -119,12 +101,21 @@ class TestAttributeKinds(StdLibrary):
     @pytest.mark.parametrize(
         ("reader", "cls", "raw", "expected"),
         [
-            (attribute_int_kwarg, int, " 3\n", 3),
-            (attribute_float_kwarg, float, " 1.5\n", 1.5),
-            (attribute_enum_kwarg, AltitudeMode, " absolute\n", AltitudeMode.absolute),
+            (reader, cls, raw, expected)
+            for readers, cls, raw, expected in (
+                ((attribute_int_kwarg, subelement_int_kwarg), int, " 3\n", 3),
+                ((attribute_float_kwarg, subelement_float_kwarg), float, " 1.5\n", 1.5),
+                (
+                    (attribute_enum_kwarg, subelement_enum_kwarg),
+                    AltitudeMode,
+                    " absolute\n",
+                    AltitudeMode.absolute,
+                ),
+            )
+            for reader in readers
         ],
     )
-    def test_padding_around_typed_attribute_is_ignored(
+    def test_padding_around_typed_value_is_ignored(
         self,
         reader: GetKWArgs,
         cls: type[object],
@@ -132,31 +123,6 @@ class TestAttributeKinds(StdLibrary):
         expected: float | Enum,
     ) -> None:
         assert read(reader, cls, raw, strict=True) == {"c": expected}
-
-    @pytest.mark.parametrize(("reader", "cls"), TYPED_SUBELEMENT_READERS)
-    def test_blank_typed_subelement_is_absent(
-        self,
-        reader: GetKWArgs,
-        cls: type[object],
-    ) -> None:
-        assert read_subelement(reader, cls, "  ") == {}
-
-    @pytest.mark.parametrize(
-        ("reader", "cls", "raw", "expected"),
-        [
-            (subelement_int_kwarg, int, " 3\n", 3),
-            (subelement_float_kwarg, float, " 1.5\n", 1.5),
-            (subelement_enum_kwarg, AltitudeMode, " absolute\n", AltitudeMode.absolute),
-        ],
-    )
-    def test_padding_around_typed_subelement_is_ignored(
-        self,
-        reader: GetKWArgs,
-        cls: type[object],
-        raw: str,
-        expected: float | Enum,
-    ) -> None:
-        assert read_subelement(reader, cls, raw) == {"c": expected}
 
 
 class TestLxml(Lxml, TestAttributeKinds):
