@@ -17,7 +17,6 @@
   Items appended to `track_items` later are not written and are left out of `Track.whens`, `Track.coords` and `Track.angles`.
 - `Track` raises a `ValueError` for `whens` and `coords` which cannot be matched, including when only one of them is given, instead of returning an empty track.
 - Fix `Track` moving angles and array values to other positions when it skips a surplus `None` coordinate passed to the constructor.
-  The `angles` are indexed like the `coords`.
 
 ## 1.5.1 (2026/12/27)
 

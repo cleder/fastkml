@@ -481,15 +481,10 @@ def build_positions(
         kept = [has_coord(item) for item in items]
         filters = [] if all(kept) else [(kept, {len(kept)})]
         return [item for item in items if has_coord(item)], filters
-    coords = list(coords or ())
-    angles = list(angles or ())
-    if angles:
-        # angles may be shorter, padding keeps them indexed like the coordinates
-        angles += [(0.0, 0.0, 0.0)] * (len(coords) - len(angles))
     aligned_whens, aligned_coords, aligned_angles, filters = _align(
         list(whens or ()),
-        coords,
-        angles,
+        list(coords or ()),
+        list(angles or ()),
         _reject,
     )
     return _track_items(aligned_whens, aligned_coords, aligned_angles), filters

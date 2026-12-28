@@ -1169,17 +1169,17 @@ class TestTrack(StdLibrary):
         assert "100" not in parsed.extended_data.to_string()
         assert track.extended_data == _heartrate("100", "101")
 
-    def test_track_init_surplus_none_coord_with_fewer_angles(self) -> None:
-        """The angle of a skipped coordinate does not move to the next one."""
+    def test_track_init_surplus_none_coord_with_angle_per_when(self) -> None:
+        """KML wants as many angles as timestamps, a surplus None has none."""
         when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
 
         track = Track(
             whens=[when, when],
             coords=[(1, 2), None, (3, 4)],
-            angles=[(1, 0, 0), (9, 0, 0)],
+            angles=[(1, 0, 0), (2, 0, 0)],
         )
 
-        assert track.angles == ((1, 0, 0), (0, 0, 0))
+        assert track.angles == ((1, 0, 0), (2, 0, 0))
 
     def test_track_from_whens_and_track_items(self) -> None:
         """
