@@ -522,6 +522,29 @@ class TestTrack(StdLibrary):
         assert [when.dt.year for when in track.whens] == [2021]
         assert track.track_items[0].coord == geo.Point(4, 5, 6)
 
+    @pytest.mark.parametrize("strict", [True, False])
+    def test_track_from_str_ignores_foreign_namespace_elements(
+        self,
+        strict: bool,
+    ) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2"
+              xmlns:x="urn:example">
+            <kml:when>2020</kml:when>
+            <kml:when>2021</kml:when>
+            <gx:coord>1 2 3</gx:coord>
+            <gx:coord>4 5 6</gx:coord>
+            <x:when>1999</x:when>
+            <x:coord>9 9 9</x:coord>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=strict)
+
+        assert [when.dt.year for when in track.whens] == [2020, 2021]
+        assert track.geometry == geo.LineString([(1, 2, 3), (4, 5, 6)])
+
     def test_track_from_str_strict_rejects_day_without_month(self) -> None:
         doc = """
             <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"

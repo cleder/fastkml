@@ -117,12 +117,16 @@ def track_items_to_geometry(track_items: Iterable[TrackItem]) -> geo.LineString:
     )
 
 
-def _children(element: Element, name: str) -> list[Element]:
-    return [
-        child
-        for child in element
-        if isinstance(child.tag, str) and child.tag.rsplit("}", 1)[-1] == name
-    ]
+def _children(
+    element: Element,
+    name: str,
+    ns_ids: tuple[str, ...],
+    name_spaces: dict[str, str],
+) -> list[Element]:
+    for ns_id in ns_ids:
+        if found := element.findall(f"{name_spaces.get(ns_id, '')}{name}"):
+            return found
+    return []
 
 
 def _parse_when(element: Element) -> KmlDateTime | None:
@@ -305,11 +309,13 @@ class Track(_Geometry):
         )
         if strict:
             return kwargs
-        whens = _children(element, "when")
-        coords = _children(element, "coord")
+        ns_ids = {item.node_name: item.ns_ids for item in registry.get(cls)}
+        spaces = kwargs["name_spaces"]
+        whens = _children(element, "when", ns_ids["when"], spaces)
+        coords = _children(element, "coord", ns_ids["coord"], spaces)
         if len(whens) != len(coords):
             return kwargs
-        angles = _children(element, "angles")
+        angles = _children(element, "angles", ns_ids["angles"], spaces)
         keep_angles = len(angles) == len(whens)
         paired = _pair_track_items(whens, coords, angles if keep_angles else [])
         kept = [item[0] for item in paired]
