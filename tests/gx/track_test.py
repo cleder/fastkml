@@ -161,6 +161,20 @@ class TestGetGxGeometry(StdLibrary):
         )
 
 
+def _track_doc(whens: list[str], coords: list[str], extra: str = "") -> str:
+    elements = "".join(f"<kml:when>{when}</kml:when>" for when in whens)
+    elements += "".join(f"<gx:coord>{coord}</gx:coord>" for coord in coords)
+    return f"""
+        <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+          xmlns:kml="http://www.opengis.net/kml/2.2">{elements}{extra}</gx:Track>
+    """
+
+
+def _years_and_coords(track: Track) -> list[tuple[int, tuple[float, ...]]]:
+    years = [when.dt.year for when in track.whens]
+    return list(zip(years, track.coords, strict=True))
+
+
 class TestTrack(StdLibrary):
     """Test gx.Track."""
 
@@ -802,17 +816,150 @@ class TestTrack(StdLibrary):
         coords: list[str],
         expected: list[tuple[int, tuple[float, float]]],
     ) -> None:
-        elements = "".join(f"<kml:when>{when}</kml:when>" for when in whens)
-        elements += "".join(f"<gx:coord>{coord}</gx:coord>" for coord in coords)
-        doc = f"""
-            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
-              xmlns:kml="http://www.opengis.net/kml/2.2">{elements}</gx:Track>
-        """
+        doc = _track_doc(whens, coords)
 
         track = Track.from_string(doc, strict=False)
 
-        years = [when.dt.year for when in track.whens]
-        assert list(zip(years, track.coords, strict=True)) == expected
+        assert _years_and_coords(track) == expected
+
+    @pytest.mark.parametrize(
+        ("whens", "coords"),
+        [
+            (["2020", "2021"], ["1 1"]),
+            (["2020"], ["1 1", "2 2"]),
+            (["2020", "2021"], []),
+        ],
+    )
+    def test_track_from_str_unequal_counts_strict(
+        self,
+        whens: list[str],
+        coords: list[str],
+    ) -> None:
+        doc = _track_doc(whens, coords)
+
+        with pytest.raises(KMLParseError, match="equal numbers"):
+            Track.from_string(doc)
+
+    @pytest.mark.parametrize(
+        ("whens", "coords", "expected"),
+        [
+            (["bad", "2021", "2022"], ["1 1", "2 2"], [(2021, (2, 2))]),
+            (["2020", "2021"], ["1 1"], [(2020, (1, 1))]),
+            (["2020"], ["1 1", "2 2"], [(2020, (1, 1))]),
+            (["bad", "2021", ""], ["1 1", "2 2"], [(2021, (2, 2))]),
+            (["2020", "2021"], [], []),
+        ],
+    )
+    def test_track_from_str_unequal_counts(
+        self,
+        whens: list[str],
+        coords: list[str],
+        expected: list[tuple[int, tuple[float, float]]],
+    ) -> None:
+        doc = _track_doc(whens, coords)
+
+        track = Track.from_string(doc, strict=False)
+
+        assert _years_and_coords(track) == expected
+
+    @pytest.mark.parametrize(
+        ("whens", "coords", "expected"),
+        [
+            (["2001", "", "2003"], ["", "2 2"], [(2003, (2, 2))]),
+            (["", "2002", "2003"], ["1 1", ""], [(2002, (1, 1))]),
+        ],
+    )
+    def test_track_from_str_spare_empty_when(
+        self,
+        whens: list[str],
+        coords: list[str],
+        expected: list[tuple[int, tuple[float, float]]],
+    ) -> None:
+        doc = _track_doc(whens, coords)
+
+        track = Track.from_string(doc)
+
+        assert _years_and_coords(track) == expected
+
+    @pytest.mark.parametrize(
+        "whens",
+        [
+            ["bad", "2021", ""],
+            ["bad", "2021", "2022"],
+        ],
+    )
+    def test_track_from_str_array_data_of_left_out_positions(
+        self,
+        whens: list[str],
+    ) -> None:
+        arrays = """
+            <kml:ExtendedData><kml:SchemaData schemaUrl="#schema">
+              <gx:SimpleArrayData name="per_when">
+                <gx:value>100</gx:value>
+                <gx:value>101</gx:value>
+                <gx:value>102</gx:value>
+              </gx:SimpleArrayData>
+              <gx:SimpleArrayData name="per_coord">
+                <gx:value>200</gx:value>
+                <gx:value>201</gx:value>
+              </gx:SimpleArrayData>
+            </kml:SchemaData></kml:ExtendedData>
+        """
+        doc = _track_doc(whens, ["1 1", "2 2"], arrays)
+
+        track = Track.from_string(doc, strict=False)
+
+        assert track.extended_data
+        schema_data = track.extended_data.elements[0]
+        assert isinstance(schema_data, SchemaData)
+        assert [array.data for array in schema_data.array_data] == [["101"], ["201"]]
+
+    def test_track_init_surplus_none_coord(self) -> None:
+        when = KmlDateTime(dt=dt.datetime(2010, 2, 14, tzinfo=tzutc()))
+
+        track = Track(whens=[when], coords=[None, (1.0, 2.0)])
+
+        assert track.coords == ((1.0, 2.0),)
+
+    @pytest.mark.parametrize(
+        ("whens", "coords"),
+        [([], []), ([""], ["", ""])],
+    )
+    def test_track_from_str_without_positions(
+        self,
+        whens: list[str],
+        coords: list[str],
+    ) -> None:
+        track = Track.from_string(_track_doc(whens, coords))
+
+        assert track.track_items == []
+
+    @pytest.mark.parametrize("strict", [True, False])
+    def test_track_from_str_blank_when_is_empty(self, strict: bool) -> None:
+        doc = _track_doc(["  ", "2021"], ["1 1"])
+
+        track = Track.from_string(doc, strict=strict)
+
+        assert _years_and_coords(track) == [(2021, (1, 1))]
+
+    @pytest.mark.parametrize(
+        ("whens", "coords"),
+        [
+            (["2020", "", "2022"], ["1 1", "2 2"]),
+            (["2020", "2022"], ["1 1", "", "2 2"]),
+        ],
+    )
+    def test_track_from_str_angles_of_skipped_empty_element(
+        self,
+        whens: list[str],
+        coords: list[str],
+    ) -> None:
+        angles = "".join(f"<gx:angles>{value} 0 0</gx:angles>" for value in (1, 2, 3))
+        doc = _track_doc(whens, coords, angles)
+
+        track = Track.from_string(doc)
+
+        assert track.angles == ((1, 0, 0), (3, 0, 0))
 
     def test_track_from_str_extended_data(self) -> None:
         doc = (
