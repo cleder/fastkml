@@ -340,6 +340,17 @@ class TestDateTime(StdLibrary):
         assert str(moment) == "2020-05-17"
 
 
+class _NoOffset(dt.tzinfo):
+    def utcoffset(self, _: dt.datetime | None) -> None:
+        return None
+
+    def tzname(self, _: dt.datetime | None) -> None:
+        return None
+
+    def dst(self, _: dt.datetime | None) -> None:
+        return None
+
+
 class TestDateTimeEquality(StdLibrary):
     """Test comparing KmlDateTime objects."""
 
@@ -360,6 +371,11 @@ class TestDateTimeEquality(StdLibrary):
         utc = local.astimezone(dt.UTC)
 
         assert KmlDateTime(local) == KmlDateTime(utc)
+
+    def test_equal_without_utc_offset(self) -> None:
+        value = dt.datetime(2024, 1, 1, 12, tzinfo=_NoOffset())
+
+        assert KmlDateTime(value) == KmlDateTime(value)
 
 
 class TestStdLibrary(StdLibrary):

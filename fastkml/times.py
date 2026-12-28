@@ -26,9 +26,7 @@ https://developers.google.com/kml/documentation/time
 import re
 from datetime import date
 from datetime import datetime
-from datetime import timedelta
 from typing import Any
-from typing import cast
 
 import arrow
 
@@ -175,21 +173,15 @@ class KmlDateTime:
         """Return True if the two objects are equal."""
         if not isinstance(other, KmlDateTime) or self.resolution != other.resolution:
             return False
-        if (
-            isinstance(self.dt, datetime)
-            and isinstance(other.dt, datetime)
-            and (self.dt.tzinfo is not None)
-            and (other.dt.tzinfo is not None)
-        ):
-            # Converting to UTC overflows at the ends of the datetime range.
-            local_difference = self.dt.replace(tzinfo=None) - other.dt.replace(
-                tzinfo=None,
-            )
-            offset_difference = cast("timedelta", self.dt.utcoffset()) - cast(
-                "timedelta",
-                other.dt.utcoffset(),
-            )
-            return local_difference == offset_difference
+        if isinstance(self.dt, datetime) and isinstance(other.dt, datetime):
+            offset = self.dt.utcoffset()
+            other_offset = other.dt.utcoffset()
+            if offset is not None and other_offset is not None:
+                # Converting to UTC overflows at the ends of the datetime range.
+                local_difference = self.dt.replace(tzinfo=None) - other.dt.replace(
+                    tzinfo=None,
+                )
+                return local_difference == offset - other_offset
         return self.dt == other.dt
 
     __hash__ = None  # type: ignore[assignment]
