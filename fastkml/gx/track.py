@@ -143,6 +143,17 @@ def _parse_point(element: Element) -> PointType | None:
         return None
 
 
+def _filter_array_data(
+    extended_data: "ExtendedData | None",
+    total: int,
+    kept: list[int],
+) -> None:
+    for element in getattr(extended_data, "elements", []):
+        for array in getattr(element, "array_data", []):
+            if len(array.data) == total:
+                array.data = [array.data[i] for i in kept]
+
+
 class Track(_Geometry):
     """
     A track describes how an object moves through the world over a given time period.
@@ -262,23 +273,36 @@ class Track(_Geometry):
             return kwargs
         angles = _children(element, "angles")
         keep_angles = len(angles) == len(whens)
-        paired: list[tuple[KmlDateTime, PointType, PointType | None]] = []
+        paired: list[tuple[int, KmlDateTime, PointType, PointType | None]] = []
         for index, (when, coord) in enumerate(zip(whens, coords, strict=True)):
             parsed_when = _parse_when(when)
             parsed_coord = _parse_point(coord)
-            if parsed_when is None or parsed_coord is None:
+            if (
+                parsed_when is None
+                or parsed_coord is None
+                or len(parsed_coord) not in (2, 3)
+            ):
                 continue
             angle = _parse_point(angles[index]) if keep_angles else None
-            paired.append((parsed_when, parsed_coord, angle))
+            paired.append((index, parsed_when, parsed_coord, angle))
+        kept = [item[0] for item in paired]
+        original_angles = list(kwargs.pop("angles", None) or [])
         kwargs.pop("whens", None)
         kwargs.pop("coords", None)
-        if keep_angles:
-            kwargs.pop("angles", None)
+        if len(kept) < len(whens):
+            _filter_array_data(kwargs.get("extended_data"), len(whens), kept)
         if paired:
-            kwargs["whens"] = [item[0] for item in paired]
-            kwargs["coords"] = [item[1] for item in paired]
+            kwargs["whens"] = [item[1] for item in paired]
+            kwargs["coords"] = [item[2] for item in paired]
             if keep_angles:
-                kwargs["angles"] = [item[2] or (0.0, 0.0, 0.0) for item in paired]
+                kwargs["angles"] = [item[3] or (0.0, 0.0, 0.0) for item in paired]
+            elif len(kept) == len(whens):
+                kwargs["angles"] = original_angles
+            else:
+                kwargs["angles"] = [
+                    original_angles[i] if i < len(original_angles) else (0.0, 0.0, 0.0)
+                    for i in kept
+                ]
         return kwargs
 
     def __repr__(self) -> str:

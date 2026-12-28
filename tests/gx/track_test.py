@@ -418,6 +418,91 @@ class TestTrack(StdLibrary):
         assert [when.dt.year for when in track.whens] == [2021, 2022]
         assert track.geometry == geo.LineString([(4, 5, 6), (7, 8, 9)])
 
+    @pytest.mark.parametrize("bad_coord", ["", "   ", "1", "1 2 3 4"])
+    def test_track_from_str_non_strict_skips_wrong_length_coord(
+        self,
+        bad_coord: str,
+    ) -> None:
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2020</kml:when>
+            <kml:when>2021</kml:when>
+            <kml:when>2022</kml:when>
+            <gx:coord>{bad_coord}</gx:coord>
+            <gx:coord>4 5 6</gx:coord>
+            <gx:coord>7 8</gx:coord>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        assert [when.dt.year for when in track.whens] == [2021, 2022]
+        assert track.coords == ((4, 5, 6), (7, 8))
+
+    def test_track_from_str_non_strict_filters_array_data(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2020</kml:when>
+            <kml:when>2021</kml:when>
+            <kml:when>2022</kml:when>
+            <gx:coord>XYZ 2 3</gx:coord>
+            <gx:coord>4 5 6</gx:coord>
+            <gx:coord>7 8 9</gx:coord>
+            <kml:ExtendedData><kml:SchemaData schemaUrl="#s">
+            <gx:SimpleArrayData name="a">
+            <gx:value>10</gx:value><gx:value>20</gx:value><gx:value>30</gx:value>
+            </gx:SimpleArrayData>
+            <gx:SimpleArrayData name="b">
+            <gx:value>1</gx:value><gx:value>2</gx:value>
+            </gx:SimpleArrayData>
+            </kml:SchemaData></kml:ExtendedData>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        arrays = track.extended_data.elements[0].array_data
+        assert [when.dt.year for when in track.whens] == [2021, 2022]
+        assert arrays[0].data == ["20", "30"]
+        assert arrays[1].data == ["1", "2"]
+
+    def test_track_from_str_non_strict_filters_short_angles(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2020</kml:when>
+            <kml:when>2021</kml:when>
+            <kml:when>2022</kml:when>
+            <gx:coord>XYZ 2 3</gx:coord>
+            <gx:coord>4 5 6</gx:coord>
+            <gx:coord>7 8 9</gx:coord>
+            <gx:angles>10 0 0</gx:angles>
+            <gx:angles>20 0 0</gx:angles>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        assert track.angles == ((20, 0, 0), (0, 0, 0))
+
+    def test_track_from_str_non_strict_keeps_short_angles(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2020</kml:when>
+            <kml:when>2021</kml:when>
+            <gx:coord>1 2 3</gx:coord>
+            <gx:coord>4 5 6</gx:coord>
+            <gx:angles>10 0 0</gx:angles>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        assert track.angles == ((10, 0, 0), (0, 0, 0))
+
     def test_track_from_str_non_strict_in_kml(self) -> None:
         doc = """
             <kml:kml xmlns:kml="http://www.opengis.net/kml/2.2"
