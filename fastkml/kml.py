@@ -63,6 +63,7 @@ kml_children = (
     | GroundOverlay
     | PhotoOverlay
     | ScreenOverlay
+    | NetworkLink
     | NetworkLinkControl
 )
 
