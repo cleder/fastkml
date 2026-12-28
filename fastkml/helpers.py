@@ -60,7 +60,6 @@ __all__ = [
     "datetime_subelement",
     "datetime_subelement_kwarg",
     "datetime_subelement_list",
-    "datetime_subelement_list_kwarg",
     "enum_attribute",
     "enum_subelement",
     "float_attribute",
@@ -1366,36 +1365,6 @@ def datetime_subelement_kwarg(
     )
 
 
-def datetime_subelement_list_kwarg(
-    *,
-    element: Element,
-    ns: str,
-    name_spaces: dict[str, str],
-    node_name: str,
-    kwarg: str,
-    classes: tuple[type[object], ...],
-    strict: bool,
-) -> dict[str, list["KmlDateTime"]]:
-    """Extract a list of KML datetime values from subelements of an XML element."""
-    args_list: list[KmlDateTime] = []
-    cls = cast("type[KmlDateTime]", classes[0])
-    if subelements := element.findall(f"{ns}{node_name}"):
-        for subelement in subelements:
-            if not (text := (subelement.text or "").strip()):
-                continue
-            try:
-                args_list.append(cls.parse(text))
-            except ValueError as exc:
-                handle_error(
-                    error=exc,
-                    strict=strict,
-                    element=element,
-                    node=subelement,
-                    expected="DateTime",
-                )
-    return {kwarg: args_list} if args_list else {}
-
-
 def get_coord_args(
     element: Element,
     subelements: Iterable[Element],
@@ -1531,58 +1500,6 @@ def xml_subelement_list_kwarg(
     return {kwarg: args_list} if args_list else {}
 
 
-def xml_subelement_list_multi_ns_kwarg(
-    *,
-    element: Element,
-    ns_ids: tuple[str, ...],
-    name_spaces: dict[str, str],
-    node_name: str,
-    kwarg: str,
-    classes: tuple[type[object], ...],
-    strict: bool,
-) -> dict[str, list["_XMLObject"]]:
-    """
-    Return a dictionary with the specified keyword argument and its list of subelements.
-
-    Args:
-    ----
-        element (Element): The XML element to search within.
-        ns_ids (Tuple[str, ...]): The namespace IDs of the XML element.
-        name_spaces (Dict[str, str]): A dictionary mapping namespace prefixes to URIs.
-        node_name (str): The name of the XML node to search for.
-        kwarg (str): The name of the keyword argument to store the found subelements.
-        classes (Tuple[Type[object], ...]): A tuple of classes that represent the types.
-        strict (bool): A flag indicating whether to enforce strict parsing rules.
-
-    Returns:
-    -------
-        Dict[str, List["_XMLObject"]]: A dictionary containing the specified keyword
-            argument and its list of subelements.
-
-    """
-    args_list = []
-    assert node_name is not None  # noqa: S101
-    assert name_spaces is not None  # noqa: S101
-    for name_space in ns_ids:
-        ns = name_spaces.get(name_space, "")
-        for obj_class in cast("tuple[type[_XMLObject], ...]", classes):
-            if subelements := element.findall(
-                f"{ns}{obj_class.get_tag_name()}",
-            ):
-                args_list.extend(
-                    [
-                        obj_class.class_from_element(
-                            ns=ns,
-                            name_spaces=name_spaces,
-                            element=subelement,
-                            strict=strict,
-                        )
-                        for subelement in subelements
-                    ],
-                )
-    return {kwarg: args_list} if args_list else {}
-
-
 def xml_subelement_list_kwarg_ordered(
     *,
     element: Element,
@@ -1596,8 +1513,8 @@ def xml_subelement_list_kwarg_ordered(
     """
     Return subelements in document order, matched across namespaces.
 
-    Unlike ``xml_subelement_list_kwarg``/``xml_subelement_list_multi_ns_kwarg``,
-    which group results by class (i.e. by ``classes`` registration order), this
+    Unlike ``xml_subelement_list_kwarg``,
+    which groups results by class (i.e. by ``classes`` registration order), this
     walks the element's direct children once and matches each against every
     registered class/namespace combination -- preserving the original document
     order and correctly finding classes registered outside the primary
