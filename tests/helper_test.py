@@ -298,6 +298,23 @@ class TestStdLibrary(StdLibrary):
 
         assert res == {"whens": [KmlDateTime.parse("2020-01-02")]}
 
+    def test_datetime_subelement_list_kwarg_strips_whitespace(self) -> None:
+        element = config.etree.fromstring(
+            "<Track><when> </when><when>\n  2020-01-02\n  </when></Track>",
+        )
+
+        res = datetime_subelement_list_kwarg(
+            element=element,
+            ns="",
+            name_spaces={},
+            node_name="when",
+            kwarg="whens",
+            classes=(KmlDateTime,),
+            strict=True,
+        )
+
+        assert res == {"whens": [KmlDateTime.parse("2020-01-02")]}
+
     def test_enum_subelement_without_namespace(self) -> None:
         """
         Keep enum settings readable without a namespace.

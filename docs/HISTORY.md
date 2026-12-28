@@ -2,6 +2,9 @@
 
 ## 1.5.2 (unreleased)
 
+- Raise `ValueError` instead of `OverflowError` for `9999-12-31T24:00:00` in `KmlDateTime.parse`, so that it is handled like other invalid dates (#594).
+- Ignore whitespace around `when` values in a `gx:Track`.
+  Indented values were a parse error, or were dropped with `strict=False`.
 - An invalid integer attribute, such as `length="abc"` in an `atom:link` or `maxLines` in a `Snippet`, is a parse error (`KMLParseError`) instead of a `ValueError`, or is left out with `strict=False`.
 - Ignore whitespace around numeric and enum attributes, and treat blank ones as absent.
 - A `gx:Track` with different numbers of `when` and `gx:coord` elements is a parse error, or with `strict=False` is matched by position, instead of raising a `ValueError` or mispairing them (#593).
