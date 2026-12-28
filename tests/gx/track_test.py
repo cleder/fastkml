@@ -399,6 +399,25 @@ class TestTrack(StdLibrary):
 
         assert track.track_items == []
 
+    def test_track_from_str_too_many_angles(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            <gx:angles>10 20 30 40</gx:angles>
+            <gx:angles>1 2 3</gx:angles>
+            <gx:coord>-122.207881 37.371915 156.000000</gx:coord>
+            <gx:coord>-122.205712 37.373288 152.000000</gx:coord>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        assert track.angles == ((0.0, 0.0, 0.0), (1.0, 2.0, 3.0))
+        with pytest.raises(KMLParseError, match="expected: Angles"):
+            Track.from_string(doc)
+
     def test_track_from_str_extended_data(self) -> None:
         doc = (
             '<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2">'

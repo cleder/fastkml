@@ -34,6 +34,8 @@ from fastkml.helpers import coords_subelement_list_kwarg
 from fastkml.helpers import datetime_subelement_list
 from fastkml.helpers import datetime_subelement_list_kwarg
 from fastkml.helpers import enum_subelement
+from fastkml.helpers import get_coord_args
+from fastkml.helpers import handle_error
 from fastkml.helpers import subelement_bool_kwarg
 from fastkml.helpers import subelement_enum_kwarg
 from fastkml.helpers import xml_subelement_list
@@ -41,6 +43,7 @@ from fastkml.helpers import xml_subelement_list_kwarg
 from fastkml.registry import RegistryItem
 from fastkml.registry import registry
 from fastkml.times import KmlDateTime
+from fastkml.types import Element
 
 if TYPE_CHECKING:
     from fastkml.data import ExtendedData
@@ -113,6 +116,39 @@ def track_items_to_geometry(track_items: Iterable[TrackItem]) -> geo.LineString:
     return geo.LineString.from_points(
         *[item.coord for item in track_items if item.coord is not None],
     )
+
+
+def angles_subelement_list_kwarg(
+    *,
+    element: Element,
+    ns: str,
+    name_spaces: dict[str, str],  # noqa: ARG001
+    node_name: str,
+    kwarg: str,
+    classes: tuple[type[object], ...],  # noqa: ARG001
+    strict: bool,
+) -> dict[str, list[PointType]]:
+    """
+    Extract the heading, tilt and roll values of the gx:angles subelements.
+
+    An element with more than three values is an error. When not strict it is
+    replaced by zero angles, so the following angles keep their position.
+    """
+    args_list: list[PointType] = []
+    for subelement in element.findall(f"{ns}{node_name}"):
+        for angles in get_coord_args(element, [subelement], strict):
+            if len(angles) > 3:  # noqa: PLR2004
+                handle_error(
+                    error=ValueError(f"Too many values: {len(angles)}"),
+                    strict=strict,
+                    element=element,
+                    node=subelement,
+                    expected="Angles",
+                )
+                args_list.append((0.0, 0.0, 0.0))
+            else:
+                args_list.append(angles)
+    return {kwarg: args_list} if args_list else {}
 
 
 class Track(_Geometry):
@@ -344,7 +380,7 @@ registry.register(
         classes=(tuple,),
         attr_name="angles",
         node_name="angles",
-        get_kwarg=coords_subelement_list_kwarg,
+        get_kwarg=angles_subelement_list_kwarg,
         set_element=coords_subelement_list,
         default=(0.0, 0.0, 0.0),
     ),
