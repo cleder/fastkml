@@ -221,6 +221,27 @@ class TestDateTime(StdLibrary):
         ):
             KmlDateTime.parse("")
 
+    @pytest.mark.parametrize("datestr", ["2020--31", "2020--12", "2020--99"])
+    def test_parse_day_without_month(self, datestr: str) -> None:
+        pattern = rf"^Could not match input '{datestr}' to any of the following"
+        with pytest.raises(ValueError, match=pattern):
+            KmlDateTime.parse(datestr)
+
+    @pytest.mark.parametrize(
+        ("datestr", "expected"),
+        [
+            ("2020-", dt.date(2020, 1, 1)),
+            ("2020-05-", dt.date(2020, 5, 1)),
+            ("202005-", dt.date(2020, 5, 1)),
+        ],
+    )
+    def test_parse_trailing_dash_is_lenient(
+        self,
+        datestr: str,
+        expected: dt.date,
+    ) -> None:
+        assert KmlDateTime.parse(datestr).dt == expected
+
     def test_parse_year_month_5(self) -> None:
         """Test that a single digit month is invalid."""
         with pytest.raises(

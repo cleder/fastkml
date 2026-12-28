@@ -209,15 +209,16 @@ def track_whens_subelement_list_kwarg(
     Returns
     -------
     dict[str, list[KmlDateTime or None]]
-        The entries under `kwarg`, None for an empty element. When not strict,
-        invalid elements are skipped.
+        The entries under `kwarg`, None for an empty element and, when not
+        strict, for an invalid one.
 
     """
     cls = cast("type[KmlDateTime]", classes[0])
     args_list: list[KmlDateTime | None] = []
     for subelement in element.findall(f"{ns}{node_name}"):
+        when = None
         try:
-            args_list.append(cls.parse(subelement.text) if subelement.text else None)
+            when = cls.parse(subelement.text) if subelement.text else None
         except ValueError as exc:
             handle_error(
                 error=exc,
@@ -226,6 +227,7 @@ def track_whens_subelement_list_kwarg(
                 node=subelement,
                 expected="DateTime",
             )
+        args_list.append(when)
     return {kwarg: args_list} if args_list else {}
 
 
@@ -375,6 +377,17 @@ def _select_array_values(
     return result
 
 
+def _drop_untimed(
+    whens: list[KmlDateTime | None],
+    coords: list[PointType | None],
+) -> list[PointType | None]:
+    """Leave out the coordinates of the positions which have no timestamp."""
+    return [
+        None if when is None else coord
+        for when, coord in zip(whens, coords, strict=True)
+    ]
+
+
 def _align_positions(
     whens: list[KmlDateTime | None],
     coords: list[PointType | None],
@@ -385,7 +398,11 @@ def _align_positions(
     "ExtendedData | None",
 ]:
     """
-    Match the timestamps to the coordinates, where None is an empty element.
+    Match the timestamps to the coordinates, where None is an unusable element.
+
+    With equal numbers of both they are matched by position, and a position
+    lacking either is left out. With different numbers the unusable elements are
+    surplus, if the others match.
 
     Parameters
     ----------
@@ -400,19 +417,21 @@ def _align_positions(
     -------
     tuple[list, list, ExtendedData or None]
         The timestamps and coordinates to pair up, and the extended data without
-        the array values of the positions which have no coordinate.
+        the array values of the positions which are left out.
 
     """
-    paired = len(whens) == len(coords) and all(
-        when is not None or coord is None
-        for when, coord in zip(whens, coords, strict=True)
-    )
-    if not paired:
-        whens = [when for when in whens if when is not None]
-        positions = [coord for coord in coords if coord is not None]
-        if len(coords) > len(whens) == len(positions):
-            # surplus empty elements do not stand for a position
-            return whens, list(positions), extended_data
+    found: list[KmlDateTime | None] = [when for when in whens if when is not None]
+    positions: list[PointType | None] = [c for c in coords if c is not None]
+    if not found:
+        # without any timestamp no position is left
+        whens = [None] * len(coords)
+    if len(whens) == len(coords):
+        coords = _drop_untimed(whens, coords)
+    elif len(found) == len(positions):
+        # surplus empty elements do not stand for a position
+        return found, positions, extended_data
+    else:
+        whens = found
     if extended_data and None in coords:
         kept = [coord is not None for coord in coords]
         extended_data = _select_array_values(extended_data, kept)
@@ -472,7 +491,9 @@ class Track(_Geometry):
         track_items : Optional[Iterable[TrackItem]], optional
             The track items of the GX object, by default None
         whens : Optional[Iterable[Optional[KmlDateTime]]], optional
-            The timestamps of the track items, by default None
+            The timestamps of the track items, by default None. With as many
+            timestamps as coordinates, a timestamp that is None leaves out its
+            position, as a coordinate that is None does.
         coords : Optional[Iterable[Optional[PointType]]], optional
             The coordinates of the track items, by default None. A position
             that is None is left out, together with its timestamp, angles and
