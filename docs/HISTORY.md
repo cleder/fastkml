@@ -2,6 +2,7 @@
 
 ## 1.5.2 (unreleased)
 
+- Fix a `ScreenOverlay` directly under `<kml>` being dropped when parsed.
 - An invalid integer attribute, such as `length="abc"` in an `atom:link` or `maxLines` in a `Snippet`, is a parse error (`KMLParseError`) instead of a `ValueError`, or is left out with `strict=False`.
 - Ignore whitespace around numeric and enum attributes, and treat blank ones as absent.
 - A `gx:Track` with different numbers of `when` and `gx:coord` elements is a parse error, or with `strict=False` is matched by position, instead of raising a `ValueError` or mispairing them (#593).
