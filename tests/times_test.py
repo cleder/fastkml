@@ -344,11 +344,7 @@ class _NoOffset(dt.tzinfo):
     def utcoffset(self, _: dt.datetime | None) -> None:
         return None
 
-    def tzname(self, _: dt.datetime | None) -> None:
-        return None
-
-    def dst(self, _: dt.datetime | None) -> None:
-        return None
+    tzname = dst = utcoffset
 
 
 class TestDateTimeEquality(StdLibrary):
