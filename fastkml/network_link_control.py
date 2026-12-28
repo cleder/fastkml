@@ -60,6 +60,7 @@ if TYPE_CHECKING:
     from fastkml.geometry import MultiGeometry
     from fastkml.geometry import Point
     from fastkml.geometry import Polygon
+    from fastkml.gx.data import SimpleArrayData
     from fastkml.gx.track import MultiTrack
     from fastkml.gx.track import Track
     from fastkml.links import Icon
@@ -159,6 +160,8 @@ if TYPE_CHECKING:
         # Data
         | Data
         | SchemaData
+        # GX Data
+        | SimpleArrayData
     )
 else:
     _CreateObjects = _XMLObject
