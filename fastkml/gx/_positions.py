@@ -359,11 +359,11 @@ def _pad_positions(
     return whens, coords, (kept, sizes)
 
 
-def _is_missing(coord: Any) -> bool:
-    """Tell whether an aligned value is no coordinate, such as None or NaN."""
-    if coord is None or coord is _Unusable.INVALID:
-        return True
-    return bool(geo.Point(*coord).is_empty)
+def _none_if_empty(coord: PointType | None) -> PointType | None:
+    """Treat a coordinate without a point, such as one with NaN, as None."""
+    if coord is None or geo.Point(*coord).is_empty:
+        return None
+    return coord
 
 
 def _align(
@@ -412,7 +412,7 @@ def _align(
             filters.append(array_filter)
     whens = [None if when is _Unusable.INVALID else when for when in whens]
     coords = [
-        None if when is None or _is_missing(coord) else coord
+        None if when is None or coord is _Unusable.INVALID else coord
         for when, coord in zip(whens, coords, strict=True)
     ]
     if None in coords:
@@ -481,12 +481,18 @@ def build_positions(
         kept = [is_position(item) for item in items]
         filters = [] if all(kept) else [(kept, {len(kept)})]
         return [item for item in items if is_position(item)], filters
+    whens = list(whens or ())
+    coords = [_none_if_empty(coord) for coord in coords or ()]
     aligned_whens, aligned_coords, aligned_angles, filters = _align(
-        list(whens or ()),
-        list(coords or ()),
+        whens,
+        coords,
         list(angles or ()),
         _reject,
     )
+    if all(value is None for value in (*whens, *coords)):
+        # no position is left, so neither is any of its array values
+        sizes = {len(whens), len(coords)} - {0}
+        filters = [([False] * max(sizes), sizes)] if sizes else []
     return _track_items(aligned_whens, aligned_coords, aligned_angles), filters
 
 

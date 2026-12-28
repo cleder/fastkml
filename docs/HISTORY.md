@@ -14,7 +14,7 @@
 - Leave out the position of an empty `when` in a `gx:Track`, as for an empty `gx:coord`, instead of raising a `ValueError`.
 - Fix a `gx:Track` moving an angle to an earlier position when written, if a track item before it has no angle: it now gets an empty `gx:angles` element.
 - Leave out `TrackItem`s without a time or coordinate, or with a NaN coordinate, with their array values, instead of writing a `gx:Track` which cannot be read back.
-  Items appended to `track_items` later are not written and are left out of `Track.whens`, `Track.coords`, `Track.angles` and `Track.geometry`.
+  Such items appended to `track_items` later are not written and are left out of `Track.whens`, `Track.coords`, `Track.angles` and `Track.geometry`.
 - `Track` raises a `ValueError` for `whens` and `coords` which cannot be matched, including when only one of them is given, instead of returning an empty track.
 - Fix `Track` moving angles and array values to other positions when it skips a surplus `None` coordinate passed to the constructor.
 

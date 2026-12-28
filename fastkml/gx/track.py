@@ -157,7 +157,7 @@ class Track(_Geometry):
 
         """
         if (whens or coords) and track_items:
-            msg = "Cannot specify both geometry and track_items"
+            msg = "Cannot specify both track_items and whens or coords"
             raise ValueError(msg)
         self.track_items, filters = build_positions(
             track_items=track_items,
@@ -313,7 +313,7 @@ class Track(_Geometry):
             True if the track has track items, False otherwise.
 
         """
-        return bool(self.track_items)
+        return any(is_position(item) for item in self.track_items)
 
 
 registry.register(

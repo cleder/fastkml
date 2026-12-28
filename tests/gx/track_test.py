@@ -241,7 +241,7 @@ class TestTrack(StdLibrary):
 
         with pytest.raises(
             ValueError,
-            match=r"^Cannot specify both geometry and track_items$",
+            match=r"^Cannot specify both track_items and whens or coords$",
         ):
             Track(
                 whens=whens,
@@ -1210,6 +1210,45 @@ class TestTrack(StdLibrary):
         assert parsed.extended_data is not None
         assert "100" not in parsed.extended_data.to_string()
 
+    @pytest.mark.parametrize(("when_count", "coord_count"), [(1, 2), (2, 1), (0, 2)])
+    def test_track_init_without_positions_drops_array_data(
+        self,
+        when_count: int,
+        coord_count: int,
+    ) -> None:
+        values = [str(number) for number in range(coord_count)]
+
+        track = Track(
+            whens=[None] * when_count,
+            coords=[None] * coord_count,
+            extended_data=_heartrate(*values),
+        )
+
+        assert not track.track_items
+        assert track.extended_data == _heartrate()
+
+    @pytest.mark.parametrize(
+        "coords",
+        [[(float("nan"), 1), (2, 2)], [(2, 2), (float("nan"), 1)]],
+    )
+    def test_track_init_surplus_nan_coord(
+        self,
+        coords: list[tuple[float, int]],
+    ) -> None:
+        """A surplus NaN coordinate is skipped, as a surplus None is."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        track = Track(whens=[when], coords=coords)
+
+        assert track.coords == ((2, 2),)
+
+    def test_track_with_only_unusable_items_is_false(self) -> None:
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        track = Track()
+        track.track_items.append(TrackItem(when=when, coord=cast("geo.Point", None)))
+
+        assert not track
+
     def test_track_from_whens_and_track_items(self) -> None:
         """
         A caller passing only timestamps along with track_items gets an error.
@@ -1221,7 +1260,7 @@ class TestTrack(StdLibrary):
 
         with pytest.raises(
             ValueError,
-            match=r"^Cannot specify both geometry and track_items$",
+            match=r"^Cannot specify both track_items and whens or coords$",
         ):
             Track(whens=[when], track_items=track_items)
 
