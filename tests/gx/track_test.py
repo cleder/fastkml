@@ -458,6 +458,60 @@ class TestTrack(StdLibrary):
         with pytest.raises(KMLParseError, match="expected: Angles"):
             Track.from_string(doc)
 
+    @pytest.mark.parametrize(
+        ("coord", "strict"),
+        [
+            ("<gx:coord/>", True),
+            ("<gx:coord/>", False),
+            ("<gx:coord>1</gx:coord>", False),
+            ("<gx:coord>1 2 3 4</gx:coord>", False),
+            ("<gx:coord>a b c</gx:coord>", False),
+        ],
+    )
+    def test_track_from_str_unusable_coord(self, coord: str, strict: bool) -> None:
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            <gx:angles>4 5 6</gx:angles>
+            <gx:angles>1 2 3</gx:angles>
+            {coord}
+            <gx:coord>-122.205712 37.373288 152.000000</gx:coord>
+            <kml:ExtendedData>
+              <kml:SchemaData schemaUrl="#schema">
+                <gx:SimpleArrayData name="heartrate">
+                  <gx:value>100</gx:value>
+                  <gx:value>101</gx:value>
+                </gx:SimpleArrayData>
+              </kml:SchemaData>
+            </kml:ExtendedData>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=strict)
+
+        assert track.coords == ((-122.205712, 37.373288, 152.0),)
+        assert track.angles == ((1.0, 2.0, 3.0),)
+        assert track.track_items[0].when == KmlDateTime(
+            dt=dt.datetime(2010, 2, 14, 2, 2, 10, tzinfo=tzutc()),
+        )
+        assert track.extended_data
+        schema_data = track.extended_data.elements[0]
+        assert isinstance(schema_data, SchemaData)
+        assert schema_data.array_data[0].data == ["101"]
+
+    @pytest.mark.parametrize("value", ["1", "1 2 3 4"])
+    def test_track_from_str_wrong_size_coord_strict(self, value: str) -> None:
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2">
+            <gx:coord>{value}</gx:coord>
+            </gx:Track>
+        """
+
+        with pytest.raises(KMLParseError, match="expected: Coordinates"):
+            Track.from_string(doc)
+
     def test_track_from_str_extended_data(self) -> None:
         doc = (
             '<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2">'
