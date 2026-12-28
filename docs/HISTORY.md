@@ -2,6 +2,8 @@
 
 ## 1.5.2 (unreleased)
 
+- A `gx:Track` with different numbers of `when` and `gx:coord` elements is a parse error, or with `strict=False` is matched by position, instead of raising a `ValueError` or mispairing them (#593).
+  Spare empty elements are still ignored.
 - Fix a `TypeError` when a `gx:angles` element holds more than three values: it is now reported as a parse error, or replaced by zero angles with `strict=False`.
 - Fix empty or invalid `gx:angles` elements being skipped, which moved later angles to earlier track points.
 - Fix `TypeError` and `ValueError` for empty or invalid `gx:coord` elements in a `gx:Track`: the position is left out, and invalid values are a parse error unless `strict=False`.
