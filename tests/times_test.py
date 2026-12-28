@@ -377,6 +377,14 @@ class TestDateTimeEquality(StdLibrary):
 class TestStdLibrary(StdLibrary):
     """Test with the standard library."""
 
+    @pytest.mark.parametrize("value", ["0001", "0999-03"])
+    def test_timestamp_keeps_four_digit_year(self, value: str) -> None:
+        moment = KmlDateTime.parse(value)
+        stamp = kml.TimeStamp(timestamp=moment)
+
+        assert str(moment) == value
+        assert kml.TimeStamp.from_string(stamp.to_string()).timestamp == moment
+
     def test_timestamp(self) -> None:
         now = dt.datetime.now()  # noqa: DTZ005
         moment = KmlDateTime(now)
