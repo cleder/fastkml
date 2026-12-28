@@ -154,6 +154,44 @@ def _filter_array_data(
                 array.data = [array.data[i] for i in kept]
 
 
+_TrackItem = tuple[int, KmlDateTime, PointType, "PointType | None"]
+
+
+def _pair_track_items(
+    whens: list[Element],
+    coords: list[Element],
+    angles: list[Element],
+) -> list[_TrackItem]:
+    paired: list[_TrackItem] = []
+    for index, (when, coord) in enumerate(zip(whens, coords, strict=True)):
+        parsed_when = _parse_when(when)
+        parsed_coord = _parse_point(coord)
+        if parsed_when is None or parsed_coord is None:
+            continue
+        if len(parsed_coord) not in (2, 3):
+            continue
+        angle = _parse_point(angles[index]) if angles else None
+        paired.append((index, parsed_when, parsed_coord, angle))
+    return paired
+
+
+def _resolve_angles(
+    paired: list[_TrackItem],
+    *,
+    keep_angles: bool,
+    original_angles: list[PointType],
+    total: int,
+) -> list[PointType]:
+    if keep_angles:
+        return [item[3] or (0.0, 0.0, 0.0) for item in paired]
+    if len(paired) == total:
+        return original_angles
+    return [
+        original_angles[item[0]] if item[0] < len(original_angles) else (0.0, 0.0, 0.0)
+        for item in paired
+    ]
+
+
 class Track(_Geometry):
     """
     A track describes how an object moves through the world over a given time period.
@@ -273,18 +311,7 @@ class Track(_Geometry):
             return kwargs
         angles = _children(element, "angles")
         keep_angles = len(angles) == len(whens)
-        paired: list[tuple[int, KmlDateTime, PointType, PointType | None]] = []
-        for index, (when, coord) in enumerate(zip(whens, coords, strict=True)):
-            parsed_when = _parse_when(when)
-            parsed_coord = _parse_point(coord)
-            if (
-                parsed_when is None
-                or parsed_coord is None
-                or len(parsed_coord) not in (2, 3)
-            ):
-                continue
-            angle = _parse_point(angles[index]) if keep_angles else None
-            paired.append((index, parsed_when, parsed_coord, angle))
+        paired = _pair_track_items(whens, coords, angles if keep_angles else [])
         kept = [item[0] for item in paired]
         original_angles = list(kwargs.pop("angles", None) or [])
         kwargs.pop("whens", None)
@@ -294,15 +321,12 @@ class Track(_Geometry):
         if paired:
             kwargs["whens"] = [item[1] for item in paired]
             kwargs["coords"] = [item[2] for item in paired]
-            if keep_angles:
-                kwargs["angles"] = [item[3] or (0.0, 0.0, 0.0) for item in paired]
-            elif len(kept) == len(whens):
-                kwargs["angles"] = original_angles
-            else:
-                kwargs["angles"] = [
-                    original_angles[i] if i < len(original_angles) else (0.0, 0.0, 0.0)
-                    for i in kept
-                ]
+            kwargs["angles"] = _resolve_angles(
+                paired,
+                keep_angles=keep_angles,
+                original_angles=original_angles,
+                total=len(whens),
+            )
         return kwargs
 
     def __repr__(self) -> str:
