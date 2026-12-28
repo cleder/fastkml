@@ -307,7 +307,7 @@ class TestTrack(StdLibrary):
                         dt=dt.datetime(2010, 5, 28, 2, 2, 35, tzinfo=tzutc()),
                     ),
                     coord=geo.Point(-122.205712, 37.373288, 152.0),
-                    angle=Angle(heading=1.0, tilt=2.0, roll=3.0),
+                    angle=Angle(heading=0.0, tilt=0.0, roll=0.0),
                 ),
                 TrackItem(
                     when=KmlDateTime(
@@ -349,7 +349,7 @@ class TestTrack(StdLibrary):
                         dt=dt.datetime(2010, 5, 28, 2, 2, 57, tzinfo=tzutc()),
                     ),
                     coord=geo.Point(-122.203207, 37.374857, 140.199997),
-                    angle=Angle(heading=0.0, tilt=0.0, roll=0.0),
+                    angle=Angle(heading=1.0, tilt=2.0, roll=3.0),
                 ),
             ],
         )
@@ -415,6 +415,46 @@ class TestTrack(StdLibrary):
         track = Track.from_string(doc, strict=False)
 
         assert track.angles == ((0.0, 0.0, 0.0), (1.0, 2.0, 3.0))
+        with pytest.raises(KMLParseError, match="expected: Angles"):
+            Track.from_string(doc)
+
+    @pytest.mark.parametrize(
+        ("angles", "strict"),
+        [
+            ("<gx:angles/>", True),
+            ("<gx:angles/>", False),
+            ("<gx:angles>a b c</gx:angles>", False),
+            ("<gx:angles>1,2,3</gx:angles>", False),
+        ],
+    )
+    def test_track_from_str_angles_keep_position(
+        self,
+        angles: str,
+        strict: bool,
+    ) -> None:
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            {angles}
+            <gx:angles>1 2 3</gx:angles>
+            <gx:coord>-122.207881 37.371915 156.000000</gx:coord>
+            <gx:coord>-122.205712 37.373288 152.000000</gx:coord>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=strict)
+
+        assert track.angles == ((0.0, 0.0, 0.0), (1.0, 2.0, 3.0))
+
+    def test_track_from_str_non_numeric_angles_strict(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2">
+            <gx:angles>a b c</gx:angles>
+            </gx:Track>
+        """
+
         with pytest.raises(KMLParseError, match="expected: Angles"):
             Track.from_string(doc)
 

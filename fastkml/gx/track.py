@@ -21,6 +21,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import cast
 
 import pygeoif.geometry as geo
 from pygeoif.types import PointType
@@ -34,7 +35,6 @@ from fastkml.helpers import coords_subelement_list_kwarg
 from fastkml.helpers import datetime_subelement_list
 from fastkml.helpers import datetime_subelement_list_kwarg
 from fastkml.helpers import enum_subelement
-from fastkml.helpers import get_coord_args
 from fastkml.helpers import handle_error
 from fastkml.helpers import subelement_bool_kwarg
 from fastkml.helpers import subelement_enum_kwarg
@@ -131,23 +131,29 @@ def angles_subelement_list_kwarg(
     """
     Extract the heading, tilt and roll values of the gx:angles subelements.
 
-    An element with more than three values is an error. When not strict it is
-    replaced by zero angles, so the following angles keep their position.
+    Every subelement yields one entry, so the angles keep their position. An
+    empty element is zero angles. A non-numeric value or more than three values
+    is an error, replaced by zero angles when not strict.
     """
     args_list: list[PointType] = []
     for subelement in element.findall(f"{ns}{node_name}"):
-        for angles in get_coord_args(element, [subelement], strict):
-            if len(angles) > 3:  # noqa: PLR2004
-                handle_error(
-                    error=ValueError(f"Too many values: {len(angles)}"),
-                    strict=strict,
-                    element=element,
-                    node=subelement,
-                    expected="Angles",
-                )
-                args_list.append((0.0, 0.0, 0.0))
-            else:
-                args_list.append(angles)
+        angles: PointType = (0.0, 0.0, 0.0)
+        try:
+            values = tuple(float(value) for value in (subelement.text or "").split())
+            if len(values) > 3:  # noqa: PLR2004
+                msg = f"Too many values: {len(values)}"
+                raise ValueError(msg)  # noqa: TRY301
+            if values:
+                angles = cast("PointType", values)
+        except ValueError as exc:
+            handle_error(
+                error=exc,
+                strict=strict,
+                element=element,
+                node=subelement,
+                expected="Angles",
+            )
+        args_list.append(angles)
     return {kwarg: args_list} if args_list else {}
 
 
