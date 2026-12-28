@@ -25,6 +25,7 @@ from fastkml.geometry import Coordinates
 from fastkml.geometry import InnerBoundaryIs
 from fastkml.geometry import LinearRing
 from fastkml.geometry import OuterBoundaryIs
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -185,3 +186,7 @@ class TestBoundariesLxml(Lxml, TestBoundaries):
 
 class TestBoundariesPyuppsala(Pyuppsala, TestBoundaries):
     pass
+
+
+class TestBoundariesLeptris(Leptris, TestBoundaries):
+    """Test with leptris."""

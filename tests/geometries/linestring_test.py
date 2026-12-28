@@ -25,6 +25,7 @@ from fastkml.exceptions import GeometryError
 from fastkml.exceptions import KMLParseError
 from fastkml.geometry import Coordinates
 from fastkml.geometry import LineString
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -263,3 +264,7 @@ class TestLineStringLxml(Lxml, TestLineString):
 
 class TestLineStringPyuppsala(Pyuppsala, TestLineString):
     """Test with pyuppsala."""
+
+
+class TestLineStringLeptris(Leptris, TestLineString):
+    """Test with leptris."""

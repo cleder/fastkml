@@ -20,6 +20,7 @@ from fastkml import SchemaData
 from fastkml import kml
 from fastkml.utils import find
 from fastkml.utils import find_all
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -251,3 +252,7 @@ class TestFindAllLxml(Lxml, TestFindAll):
 
 class TestFindAllPyuppsala(Pyuppsala, TestFindAll):
     """Run the tests using pyuppsala."""
+
+
+class TestFindAllLeptris(Leptris, TestFindAll):
+    """Test with leptris."""

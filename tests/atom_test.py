@@ -17,6 +17,7 @@
 """Test the Atom classes."""
 
 from fastkml import atom
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -239,3 +240,7 @@ class TestLxml(Lxml, TestStdLibrary):
 
 class TestPyuppsala(Pyuppsala, TestStdLibrary):
     """Test with pyuppsala."""
+
+
+class TestLeptris(Leptris, TestStdLibrary):
+    """Test with leptris."""

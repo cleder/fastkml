@@ -34,6 +34,7 @@ from fastkml import times
 from fastkml import views
 from fastkml.enums import AltitudeMode
 from fastkml.enums import Units
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -819,3 +820,15 @@ class TestPhotoOverlayLxml(Lxml, TestPhotoOverlay):
 
 class TestPhotoOverlayPyuppsala(Pyuppsala, TestPhotoOverlay):
     """Test with pyuppsala."""
+
+
+class TestScreenOverlayLeptris(Leptris, TestScreenOverlay):
+    """Test with leptris."""
+
+
+class TestGroundOverlayLeptris(Leptris, TestGroundOverlay):
+    """Test with leptris."""
+
+
+class TestPhotoOverlayLeptris(Leptris, TestPhotoOverlay):
+    """Test with leptris."""

@@ -34,6 +34,13 @@ try:  # pragma: no cover
 except ImportError:  # pragma: no cover
     PYUPPSALA = False
 
+try:  # pragma: no cover
+    import leptris.etree  # ty: ignore[import-not-found]
+
+    LEPTRIS = True
+except ImportError:  # pragma: no cover
+    LEPTRIS = False
+
 from fastkml import config
 from fastkml.validator import get_schema_parser
 
@@ -75,5 +82,20 @@ class Pyuppsala:
     def setup_method(self) -> None:
         """Ensure to always test with pyuppsala's lxml-compatible etree."""
         config.set_etree_implementation(pyuppsala.etree)
+        config.set_default_namespaces()
+        get_schema_parser()
+
+
+@pytest.mark.skipif(not LEPTRIS, reason="leptris.etree not installed")
+class Leptris:
+    """
+    Configure test to run with leptris.
+
+    Use this mixin as the first base class in the test classes.
+    """
+
+    def setup_method(self) -> None:
+        """Ensure to always test with leptris' lxml-compatible etree."""
+        config.set_etree_implementation(leptris.etree)
         config.set_default_namespaces()
         get_schema_parser()

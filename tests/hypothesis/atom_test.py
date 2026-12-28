@@ -29,6 +29,7 @@ from hypothesis.provisional import urls
 
 import fastkml.atom
 import fastkml.enums
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
@@ -103,3 +104,7 @@ class TestPyuppsala(Pyuppsala, TestLxml):
     test_fuzz_author = settings(
         suppress_health_check=[HealthCheck.differing_executors],
     )(TestLxml.test_fuzz_author)
+
+
+class TestLeptris(Leptris, TestLxml):
+    """Test with leptris."""

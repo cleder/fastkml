@@ -34,6 +34,7 @@ import fastkml.links
 import fastkml.model
 import fastkml.styles
 import fastkml.views
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
@@ -522,3 +523,7 @@ class TestPyuppsala(Pyuppsala, TestLxml):
     test_network_link = settings(
         suppress_health_check=[HealthCheck.differing_executors],
     )(TestLxml.test_network_link)
+
+
+class TestLeptris(Leptris, TestLxml):
+    """Test with leptris."""

@@ -23,6 +23,7 @@ from hypothesis import strategies as st
 import fastkml
 import fastkml.enums
 import fastkml.views
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
@@ -294,3 +295,7 @@ class TestPyuppsala(Pyuppsala, TestLxml):
     test_fuzz_look_at = settings(
         suppress_health_check=[HealthCheck.differing_executors],
     )(TestLxml.test_fuzz_look_at)
+
+
+class TestLeptris(Leptris, TestLxml):
+    """Test with leptris."""

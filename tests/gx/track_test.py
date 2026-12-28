@@ -37,6 +37,7 @@ from fastkml.gx import Track
 from fastkml.gx import TrackItem
 from fastkml.gx.data import SimpleArrayData
 from fastkml.times import KmlDateTime
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -1644,3 +1645,15 @@ class TestLxmlMultiTrack(Lxml, TestMultiTrack):
 
 class TestPyuppsalaMultiTrack(Pyuppsala, TestMultiTrack):
     """Test with pyuppsala."""
+
+
+class TestLeptrisGetGxGeometry(Leptris, TestGetGxGeometry):
+    """Test with leptris."""
+
+
+class TestLeptrisTrack(Leptris, TestTrack):
+    """Test with leptris."""
+
+
+class TestLeptrisMultiTrack(Leptris, TestMultiTrack):
+    """Test with leptris."""

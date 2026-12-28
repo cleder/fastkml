@@ -25,6 +25,7 @@ from fastkml.helpers import int_subelement
 from fastkml.helpers import subelement_int_kwarg
 from fastkml.registry import RegistryItem
 from fastkml.registry import registry
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -658,3 +659,11 @@ class TestCustomExtendedDataLxml(Lxml, TestCustomExtendedData):
 
 class TestCustomExtendedDataPyuppsala(Pyuppsala, TestCustomExtendedData):
     """Test with pyuppsala."""
+
+
+class TestLeptris(Leptris, TestStdLibrary):
+    """Test with leptris."""
+
+
+class TestCustomExtendedDataLeptris(Leptris, TestCustomExtendedData):
+    """Test with leptris."""

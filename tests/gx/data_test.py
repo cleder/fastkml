@@ -23,6 +23,7 @@ from fastkml.data import SchemaData
 from fastkml.enums import DataType
 from fastkml.gx.data import SimpleArrayData
 from fastkml.gx.data import SimpleArrayField
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -330,3 +331,7 @@ class TestLxml(Lxml, TestStdLibrary):
 
 class TestPyuppsala(Pyuppsala, TestStdLibrary):
     """Test with pyuppsala."""
+
+
+class TestLeptris(Leptris, TestStdLibrary):
+    """Test with leptris."""
