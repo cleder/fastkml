@@ -31,6 +31,7 @@ from fastkml.geometry import MultiGeometry
 from fastkml.geometry import Point
 from fastkml.geometry import Polygon
 from fastkml.gx._positions import write_position_extended_data
+from fastkml.gx.data import SimpleArrayData
 from fastkml.gx.track import MultiTrack
 from fastkml.gx.track import Track
 from fastkml.helpers import xml_subelement_kwarg
@@ -192,6 +193,8 @@ _change_classes = (
     # Data
     Data,
     SchemaData,
+    # GX Data
+    SimpleArrayData,
 )
 _change_node_name = ",".join(cls.get_tag_name() for cls in _change_classes)
 registry.register(
