@@ -466,22 +466,30 @@ def _align_positions(
 
 def _drop_empty_values(kwargs: dict[str, Any], elements: list[Any]) -> None:
     """
-    Remove the array values of the empty elements which are skipped.
+    Remove the angles and array values of the empty elements which are skipped.
 
     Parameters
     ----------
     kwargs : dict[str, Any]
-        The keyword arguments of the track, whose extended data is replaced.
+        The keyword arguments of the track, whose angles and extended data are
+        replaced.
     elements : list[Any]
         The timestamps or coordinates, None where an element is empty.
 
     """
-    if (extended_data := kwargs.get("extended_data")) and None in elements:
-        kept = [element is not None for element in elements]
+    if None not in elements:
+        return
+    kept = [element is not None for element in elements]
+    angles = kwargs.get("angles", [])
+    if len(angles) == len(kept):
+        kwargs["angles"] = [
+            angle for angle, keep in zip(angles, kept, strict=True) if keep
+        ]
+    if extended_data := kwargs.get("extended_data"):
         kwargs["extended_data"] = _select_array_values(
             extended_data,
             kept,
-            {len(elements)},
+            {len(kept)},
         )
 
 

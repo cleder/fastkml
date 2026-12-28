@@ -942,6 +942,25 @@ class TestTrack(StdLibrary):
 
         assert _years_and_coords(track) == [(2021, (1, 1))]
 
+    @pytest.mark.parametrize(
+        ("whens", "coords"),
+        [
+            (["2020", "", "2022"], ["1 1", "2 2"]),
+            (["2020", "2022"], ["1 1", "", "2 2"]),
+        ],
+    )
+    def test_track_from_str_angles_of_skipped_empty_element(
+        self,
+        whens: list[str],
+        coords: list[str],
+    ) -> None:
+        angles = "".join(f"<gx:angles>{value} 0 0</gx:angles>" for value in (1, 2, 3))
+        doc = _track_doc(whens, coords, angles)
+
+        track = Track.from_string(doc)
+
+        assert track.angles == ((1, 0, 0), (3, 0, 0))
+
     def test_track_from_str_extended_data(self) -> None:
         doc = (
             '<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2">'
