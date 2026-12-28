@@ -24,10 +24,11 @@ https://developers.google.com/kml/documentation/time
 """
 
 import re
-from datetime import UTC
 from datetime import date
 from datetime import datetime
+from datetime import timedelta
 from typing import Any
+from typing import cast
 
 import arrow
 
@@ -180,7 +181,15 @@ class KmlDateTime:
             and (self.dt.tzinfo is not None)
             and (other.dt.tzinfo is not None)
         ):
-            return self.dt.astimezone(UTC) == other.dt.astimezone(UTC)
+            # Converting to UTC overflows at the ends of the datetime range.
+            local_difference = self.dt.replace(tzinfo=None) - other.dt.replace(
+                tzinfo=None,
+            )
+            offset_difference = cast("timedelta", self.dt.utcoffset()) - cast(
+                "timedelta",
+                other.dt.utcoffset(),
+            )
+            return local_difference == offset_difference
         return self.dt == other.dt
 
     __hash__ = None  # type: ignore[assignment]
