@@ -24,8 +24,10 @@ https://developers.google.com/kml/documentation/time
 """
 
 import re
+from datetime import UTC
 from datetime import date
 from datetime import datetime
+from datetime import timedelta
 from typing import Any
 
 import arrow
@@ -89,6 +91,25 @@ def adjust_date_to_resolution(
         if isinstance(dt, datetime) and resolution != DateTimeResolution.datetime
         else dt
     )
+
+
+def _with_schema_offset(value: datetime) -> datetime:
+    """
+    Convert to UTC if KML cannot express the UTC offset.
+
+    The offset of an XML Schema dateTime has no seconds and is at most 14 hours,
+    unlike local mean time. A time too close to either end of the `datetime` range
+    to be converted is returned unchanged.
+    """
+    offset = value.utcoffset()
+    if offset is None or (
+        not offset % timedelta(minutes=1) and abs(offset) <= timedelta(hours=14)
+    ):
+        return value
+    try:
+        return value.astimezone(UTC)
+    except OverflowError:
+        return value
 
 
 class KmlDateTime:
@@ -198,6 +219,8 @@ class KmlDateTime:
                 if isinstance(self.dt, datetime)
                 else self.dt.isoformat()
             )
+        if isinstance(self.dt, datetime):
+            return _with_schema_offset(self.dt).isoformat()
         return self.dt.isoformat()
 
     @classmethod

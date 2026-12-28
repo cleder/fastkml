@@ -374,6 +374,38 @@ class TestDateTimeEquality(StdLibrary):
         assert KmlDateTime(value) == KmlDateTime(value)
 
 
+class TestDateTimeSchemaOffset(StdLibrary):
+    """An XML Schema offset has no seconds and is at most 14 hours."""
+
+    @pytest.mark.parametrize(
+        ("offset", "expected"),
+        [
+            (dt.timedelta(minutes=53, seconds=28), "1849-12-31T23:06:32+00:00"),
+            (dt.timedelta(hours=14, minutes=1), "1849-12-31T09:59:00+00:00"),
+            (-dt.timedelta(hours=15, minutes=56), "1850-01-01T15:56:00+00:00"),
+            (dt.timedelta(hours=14), "1850-01-01T00:00:00+14:00"),
+            (-dt.timedelta(hours=14), "1850-01-01T00:00:00-14:00"),
+        ],
+    )
+    def test_written_with_schema_offset(
+        self,
+        offset: dt.timedelta,
+        expected: str,
+    ) -> None:
+        value = dt.datetime(1850, 1, 1, tzinfo=dt.timezone(offset))
+
+        moment = KmlDateTime(value)
+
+        assert str(moment) == expected
+        assert KmlDateTime.parse(str(moment)) == moment
+
+    def test_unchanged_if_utc_is_out_of_range(self) -> None:
+        offset = dt.timezone(dt.timedelta(minutes=53, seconds=28))
+        moment = KmlDateTime(dt.datetime.min.replace(tzinfo=offset))
+
+        assert str(moment) == "0001-01-01T00:00:00+00:53:28"
+
+
 class TestStdLibrary(StdLibrary):
     """Test with the standard library."""
 
