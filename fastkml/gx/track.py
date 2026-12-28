@@ -230,7 +230,8 @@ def track_whens_subelement_list_kwarg(
     for subelement in element.findall(f"{ns}{node_name}"):
         when: KmlDateTime | _Unusable | None = None
         try:
-            when = cls.parse(subelement.text) if subelement.text else None
+            if (subelement.text or "").strip():
+                when = cls.parse(subelement.text)
         except ValueError as exc:
             handle_error(
                 error=exc,
@@ -463,7 +464,17 @@ def _align_positions(
 
 
 def _drop_empty_values(kwargs: dict[str, Any], elements: list[Any]) -> None:
-    """Remove the array values of the empty elements, None, which are skipped."""
+    """
+    Remove the array values of the empty elements which are skipped.
+
+    Parameters
+    ----------
+    kwargs : dict[str, Any]
+        The keyword arguments of the track, whose extended data is replaced.
+    elements : list[Any]
+        The timestamps or coordinates, None where an element is empty.
+
+    """
     if (extended_data := kwargs.get("extended_data")) and None in elements:
         kept = [element is not None for element in elements]
         kwargs["extended_data"] = _select_array_values(
@@ -483,6 +494,16 @@ def _skip_spare_empty(
 
     The empty timestamps are skipped, and the empty coordinates too if the rest
     match.
+
+    Parameters
+    ----------
+    kwargs : dict[str, Any]
+        The keyword arguments of the track, which are modified.
+    found : list[Any]
+        The timestamps without the empty elements.
+    positions : list[Any]
+        The coordinates without the empty elements.
+
     """
     whens, coords = kwargs.get("whens", []), kwargs.get("coords", [])
     skip_coords = len(found) == len(positions)
@@ -502,6 +523,12 @@ def _pad_positions(kwargs: dict[str, Any]) -> None:
     The array values of the positions without a partner or with an unusable
     element are removed, also from arrays with one value per element of the
     shorter list.
+
+    Parameters
+    ----------
+    kwargs : dict[str, Any]
+        The keyword arguments of the track, which are modified.
+
     """
     whens, coords = kwargs.get("whens", []), kwargs.get("coords", [])
     length = max(len(whens), len(coords))

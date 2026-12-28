@@ -934,6 +934,14 @@ class TestTrack(StdLibrary):
 
         assert track.track_items == []
 
+    @pytest.mark.parametrize("strict", [True, False])
+    def test_track_from_str_blank_when_is_empty(self, strict: bool) -> None:
+        doc = _track_doc(["  ", "2021"], ["1 1"])
+
+        track = Track.from_string(doc, strict=strict)
+
+        assert _years_and_coords(track) == [(2021, (1, 1))]
+
     def test_track_from_str_extended_data(self) -> None:
         doc = (
             '<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2">'
