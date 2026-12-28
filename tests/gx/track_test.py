@@ -560,6 +560,47 @@ class TestTrack(StdLibrary):
         assert filtered.array_data[0].data == ["101"]
         assert array.data == ["100", "101"]
 
+    def test_track_from_str_empty_when_and_coord(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when/>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            <gx:coord/>
+            <gx:coord>1 2</gx:coord>
+            <kml:ExtendedData>
+              <kml:SchemaData schemaUrl="#schema">
+                <gx:SimpleArrayData name="heartrate">
+                  <gx:value>100</gx:value>
+                  <gx:value>101</gx:value>
+                </gx:SimpleArrayData>
+              </kml:SchemaData>
+            </kml:ExtendedData>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc)
+
+        assert track.coords == ((1.0, 2.0),)
+        assert track.extended_data
+        schema_data = track.extended_data.elements[0]
+        assert isinstance(schema_data, SchemaData)
+        assert schema_data.array_data[0].data == ["101"]
+
+    def test_track_from_str_surplus_empty_when(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when/>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            <gx:coord>1 2</gx:coord>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc)
+
+        assert track.coords == ((1.0, 2.0),)
+
     def test_track_from_str_extended_data(self) -> None:
         doc = (
             '<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2">'
