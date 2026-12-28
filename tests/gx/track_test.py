@@ -17,6 +17,7 @@
 """Test the gx classes."""
 
 import datetime as dt
+from typing import cast
 
 import pygeoif.geometry as geo
 import pytest
@@ -39,6 +40,14 @@ from fastkml.times import KmlDateTime
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
+
+
+def _heartrate(*values: str) -> ExtendedData:
+    """Create extended data with one array."""
+    array = SimpleArrayData(name="heartrate", data=list(values))
+    return ExtendedData(
+        elements=[SchemaData(schema_url="#schema", array_data=[array])],
+    )
 
 
 class TestGetGxGeometry(StdLibrary):
@@ -232,7 +241,7 @@ class TestTrack(StdLibrary):
 
         with pytest.raises(
             ValueError,
-            match=r"^Cannot specify both geometry and track_items$",
+            match=r"^Cannot specify both track_items and whens or coords$",
         ):
             Track(
                 whens=whens,
@@ -1043,6 +1052,203 @@ class TestTrack(StdLibrary):
         track = Track.from_string(doc)
         assert track.extended_data == expected_data
 
+    def test_track_missing_angle_keeps_position(self) -> None:
+        """An angle stays with its position when the position before has none."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        track = Track(
+            track_items=[
+                TrackItem(when=when, coord=geo.Point(1, 2), angle=None),
+                TrackItem(when=when, coord=geo.Point(3, 4), angle=Angle(5, 5, 5)),
+            ],
+        )
+
+        parsed = Track.from_string(track.to_string())
+
+        assert [item.angle for item in parsed.track_items] == [
+            Angle(),
+            Angle(5, 5, 5),
+        ]
+
+    def test_track_without_angles_writes_no_angles(self) -> None:
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        track = Track(track_items=[TrackItem(when=when, coord=geo.Point(1, 2))])
+
+        assert "angles" not in track.to_string()
+
+    def test_track_item_without_coord_is_left_out(self) -> None:
+        """A position without a coordinate takes its array values with it."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        schema_data = SchemaData(
+            schema_url="#schema",
+            array_data=[SimpleArrayData(name="heartrate", data=["100", "101"])],
+        )
+        extended_data = ExtendedData(elements=[schema_data])
+        item = TrackItem(when=when, coord=geo.Point(3, 4))
+        no_coord = TrackItem(when=when, coord=cast("geo.Point", None))
+
+        track = Track(
+            track_items=[no_coord, item],
+            extended_data=extended_data,
+        )
+
+        assert track.track_items == [item]
+        assert track.extended_data == ExtendedData(
+            elements=[
+                SchemaData(
+                    schema_url="#schema",
+                    array_data=[SimpleArrayData(name="heartrate", data=["101"])],
+                ),
+            ],
+        )
+        assert schema_data.array_data[0].data == ["100", "101"]
+        assert Track.from_string(track.to_string()).coords == ((3.0, 4.0),)
+
+    def test_track_item_without_coord_appended_later_is_not_written(self) -> None:
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        track = Track(
+            track_items=[
+                TrackItem(when=when, coord=geo.Point(1, 2), angle=Angle(5, 5, 5)),
+            ],
+        )
+        no_coord = cast("geo.Point", None)
+        track.track_items.append(TrackItem(when=when, coord=no_coord, angle=Angle()))
+
+        parsed = Track.from_string(track.to_string())
+
+        assert parsed.whens == (when,)
+        assert parsed.angles == ((5.0, 5.0, 5.0),)
+
+    def test_track_init_surplus_none_coord_keeps_angles_and_array_data(self) -> None:
+        """A skipped empty coordinate takes its angles and array values with it."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        def extended_data(*values: str) -> ExtendedData:
+            array = SimpleArrayData(name="heartrate", data=list(values))
+            return ExtendedData(
+                elements=[SchemaData(schema_url="#schema", array_data=[array])],
+            )
+
+        track = Track(
+            whens=[when, when],
+            coords=[(1, 2), None, (3, 4)],
+            angles=[(1, 0, 0), (9, 0, 0), (2, 0, 0)],
+            extended_data=extended_data("100", "101", "102"),
+        )
+
+        assert track.angles == ((1, 0, 0), (2, 0, 0))
+        assert track.extended_data == extended_data("100", "102")
+
+    def test_track_init_nan_coord_filters_array_data(self) -> None:
+        """A NaN coordinate is no coordinate, its array value goes with it."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        track = Track(
+            whens=[when, when],
+            coords=[(float("nan"), 1), (2, 2)],
+            extended_data=_heartrate("100", "101"),
+        )
+
+        assert track.coords == ((2, 2),)
+        assert len(track.track_items) == 1
+        assert track.extended_data == _heartrate("101")
+
+    def test_track_write_filters_array_data_of_appended_item(self) -> None:
+        """Array values stay with their positions, the track is not modified."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        item = TrackItem(when=when, coord=geo.Point(1, 2))
+        track = Track(track_items=[item], extended_data=_heartrate("100", "101"))
+        track.track_items.insert(
+            0,
+            TrackItem(when=when, coord=cast("geo.Point", None)),
+        )
+
+        parsed = Track.from_string(track.to_string())
+
+        assert parsed.extended_data is not None
+        assert "101" in parsed.extended_data.to_string()
+        assert "100" not in parsed.extended_data.to_string()
+        assert track.extended_data == _heartrate("100", "101")
+
+    def test_track_init_surplus_none_coord_with_angle_per_when(self) -> None:
+        """KML wants as many angles as timestamps, a surplus None has none."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        track = Track(
+            whens=[when, when],
+            coords=[(1, 2), None, (3, 4)],
+            angles=[(1, 0, 0), (2, 0, 0)],
+        )
+
+        assert track.angles == ((1, 0, 0), (2, 0, 0))
+
+    def test_track_item_without_when_is_left_out(self) -> None:
+        """A position without a time would be written as the text None."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        item = TrackItem(when=when, coord=geo.Point(3, 4))
+        no_when = TrackItem(when=cast("KmlDateTime", None), coord=geo.Point(1, 2))
+
+        track = Track(
+            track_items=[no_when, item],
+            extended_data=_heartrate("100", "101"),
+        )
+
+        assert track.track_items == [item]
+        assert track.extended_data == _heartrate("101")
+
+    def test_track_item_without_when_appended_later_is_not_written(self) -> None:
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        item = TrackItem(when=when, coord=geo.Point(3, 4))
+        track = Track(track_items=[item], extended_data=_heartrate("100", "101"))
+        no_when = TrackItem(when=cast("KmlDateTime", None), coord=geo.Point(1, 2))
+        track.track_items.insert(0, no_when)
+
+        parsed = Track.from_string(track.to_string())
+
+        assert parsed.whens == track.whens == (when,)
+        assert parsed.coords == track.coords == ((3.0, 4.0),)
+        assert track.geometry == geo.LineString([(3, 4)])
+        assert parsed.extended_data is not None
+        assert "100" not in parsed.extended_data.to_string()
+
+    @pytest.mark.parametrize(("when_count", "coord_count"), [(1, 2), (2, 1), (0, 2)])
+    def test_track_init_without_positions_drops_array_data(
+        self,
+        when_count: int,
+        coord_count: int,
+    ) -> None:
+        values = [str(number) for number in range(coord_count)]
+
+        track = Track(
+            whens=[None] * when_count,
+            coords=[None] * coord_count,
+            extended_data=_heartrate(*values),
+        )
+
+        assert not track.track_items
+        assert track.extended_data == _heartrate()
+
+    @pytest.mark.parametrize(
+        "coords",
+        [[(float("nan"), 1), (2, 2)], [(2, 2), (float("nan"), 1)]],
+    )
+    def test_track_init_surplus_nan_coord(
+        self,
+        coords: list[tuple[float, int]],
+    ) -> None:
+        """A surplus NaN coordinate is skipped, as a surplus None is."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        track = Track(whens=[when], coords=coords)
+
+        assert track.coords == ((2, 2),)
+
+    def test_track_with_only_unusable_items_is_false(self) -> None:
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        track = Track()
+        track.track_items.append(TrackItem(when=when, coord=cast("geo.Point", None)))
+
+        assert not track
+
     def test_track_from_whens_and_track_items(self) -> None:
         """
         A caller passing only timestamps along with track_items gets an error.
@@ -1054,7 +1260,7 @@ class TestTrack(StdLibrary):
 
         with pytest.raises(
             ValueError,
-            match=r"^Cannot specify both geometry and track_items$",
+            match=r"^Cannot specify both track_items and whens or coords$",
         ):
             Track(whens=[when], track_items=track_items)
 
@@ -1066,8 +1272,29 @@ class TestTrack(StdLibrary):
         """
         when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
 
-        with pytest.raises(ValueError, match=r"zip\(\)"):
+        with pytest.raises(ValueError, match=r"^Cannot match 1 whens to 2 coords$"):
             Track(whens=[when], coords=[(1, 2), (3, 4)])
+
+    @pytest.mark.parametrize(
+        ("when_count", "coord_count"),
+        [(1, 0), (0, 1), (2, 1)],
+    )
+    def test_track_from_unmatched_whens_and_coords(
+        self,
+        when_count: int,
+        coord_count: int,
+    ) -> None:
+        """A missing or short list is an error, or the data is silently dropped."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        with pytest.raises(
+            ValueError,
+            match=rf"^Cannot match {when_count} whens to {coord_count} coords$",
+        ):
+            Track(
+                whens=[when] * when_count or None,
+                coords=[(1, 2)] * coord_count or None,
+            )
 
     def test_track_keeps_namespace(self) -> None:
         """
