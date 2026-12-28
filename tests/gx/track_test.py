@@ -865,6 +865,63 @@ class TestTrack(StdLibrary):
         years = [when.dt.year for when in track.whens]
         assert list(zip(years, track.coords, strict=True)) == expected
 
+    @pytest.mark.parametrize(
+        ("whens", "coords", "expected"),
+        [
+            (["2001", "", "2003"], ["", "2 2"], [(2003, (2, 2))]),
+            (["", "2002", "2003"], ["1 1", ""], [(2002, (1, 1))]),
+        ],
+    )
+    def test_track_from_str_spare_empty_when(
+        self,
+        whens: list[str],
+        coords: list[str],
+        expected: list[tuple[int, tuple[float, float]]],
+    ) -> None:
+        elements = "".join(f"<kml:when>{when}</kml:when>" for when in whens)
+        elements += "".join(f"<gx:coord>{coord}</gx:coord>" for coord in coords)
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">{elements}</gx:Track>
+        """
+
+        track = Track.from_string(doc)
+
+        years = [when.dt.year for when in track.whens]
+        assert list(zip(years, track.coords, strict=True)) == expected
+
+    def test_track_from_str_spare_empty_array_data(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>bad</kml:when>
+            <kml:when>2021</kml:when>
+            <kml:when/>
+            <gx:coord>1 1</gx:coord>
+            <gx:coord>2 2</gx:coord>
+            <kml:ExtendedData>
+              <kml:SchemaData schemaUrl="#schema">
+                <gx:SimpleArrayData name="per_when">
+                  <gx:value>100</gx:value>
+                  <gx:value>101</gx:value>
+                  <gx:value>102</gx:value>
+                </gx:SimpleArrayData>
+                <gx:SimpleArrayData name="per_coord">
+                  <gx:value>200</gx:value>
+                  <gx:value>201</gx:value>
+                </gx:SimpleArrayData>
+              </kml:SchemaData>
+            </kml:ExtendedData>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        assert track.extended_data
+        schema_data = track.extended_data.elements[0]
+        assert isinstance(schema_data, SchemaData)
+        assert [array.data for array in schema_data.array_data] == [["101"], ["201"]]
+
     def test_track_from_str_unequal_counts_array_data(self) -> None:
         doc = """
             <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"

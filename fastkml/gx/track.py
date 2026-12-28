@@ -462,6 +462,17 @@ def _align_positions(
     return whens, coords, extended_data
 
 
+def _drop_empty_values(kwargs: dict[str, Any], elements: list[Any]) -> None:
+    """Remove the array values of the empty elements, None, which are skipped."""
+    if (extended_data := kwargs.get("extended_data")) and None in elements:
+        kept = [element is not None for element in elements]
+        kwargs["extended_data"] = _select_array_values(
+            extended_data,
+            kept,
+            {len(elements)},
+        )
+
+
 def _match_counts(
     kwargs: dict[str, Any],
     element: Element,
@@ -491,8 +502,14 @@ def _match_counts(
         return
     found = [when for when in whens if when is not None]
     positions = [coord for coord in coords if coord is not None]
-    if len(found) == len(positions):
-        kwargs["whens"], kwargs["coords"] = found, positions
+    if len(found) in (len(positions), len(coords)):
+        if found:
+            _drop_empty_values(kwargs, whens)
+        kwargs["whens"] = found
+        if len(found) == len(positions):
+            if found:
+                _drop_empty_values(kwargs, coords)
+            kwargs["coords"] = positions
         return
     handle_error(
         error=ValueError(f"{len(found)} when, {len(positions)} coord"),
@@ -631,7 +648,26 @@ class Track(_Geometry):
         element: Element,
         strict: bool,
     ) -> dict[str, Any]:
-        """Match the timestamps and coordinates of the parsed elements."""
+        """
+        Match the timestamps and coordinates of the parsed elements.
+
+        Parameters
+        ----------
+        ns : str
+            The namespace.
+        name_spaces : dict[str, str], optional
+            The dictionary of namespace prefixes and URIs.
+        element : Element
+            The gx:Track element.
+        strict : bool
+            Raise on an invalid track instead of logging it.
+
+        Returns
+        -------
+        dict[str, Any]
+            The keyword arguments for the class constructor.
+
+        """
         kwargs = super()._get_kwargs(
             ns=ns,
             name_spaces=name_spaces,
