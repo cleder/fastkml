@@ -1181,6 +1181,35 @@ class TestTrack(StdLibrary):
 
         assert track.angles == ((1, 0, 0), (2, 0, 0))
 
+    def test_track_item_without_when_is_left_out(self) -> None:
+        """A position without a time would be written as the text None."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        item = TrackItem(when=when, coord=geo.Point(3, 4))
+        no_when = TrackItem(when=cast("KmlDateTime", None), coord=geo.Point(1, 2))
+
+        track = Track(
+            track_items=[no_when, item],
+            extended_data=_heartrate("100", "101"),
+        )
+
+        assert track.track_items == [item]
+        assert track.extended_data == _heartrate("101")
+
+    def test_track_item_without_when_appended_later_is_not_written(self) -> None:
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        item = TrackItem(when=when, coord=geo.Point(3, 4))
+        track = Track(track_items=[item], extended_data=_heartrate("100", "101"))
+        no_when = TrackItem(when=cast("KmlDateTime", None), coord=geo.Point(1, 2))
+        track.track_items.insert(0, no_when)
+
+        parsed = Track.from_string(track.to_string())
+
+        assert parsed.whens == track.whens == (when,)
+        assert parsed.coords == track.coords == ((3.0, 4.0),)
+        assert track.geometry == geo.LineString([(3, 4)])
+        assert parsed.extended_data is not None
+        assert "100" not in parsed.extended_data.to_string()
+
     def test_track_from_whens_and_track_items(self) -> None:
         """
         A caller passing only timestamps along with track_items gets an error.

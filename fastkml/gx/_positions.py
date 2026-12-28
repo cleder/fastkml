@@ -93,9 +93,9 @@ class TrackItem:
     angle: Angle | None = None
 
 
-def has_coord(item: TrackItem) -> bool:
-    """Tell whether a track item has a coordinate, which a position needs."""
-    return item.coord is not None and not item.coord.is_empty
+def is_position(item: TrackItem) -> bool:
+    """Tell whether a track item has the time and coordinate a position needs."""
+    return item.when is not None and item.coord is not None and not item.coord.is_empty
 
 
 class _Unusable(Enum):
@@ -457,7 +457,7 @@ def build_positions(
     Parameters
     ----------
     track_items : Iterable[TrackItem], optional
-        Ready made positions, those without a coordinate are left out. If given,
+        Ready made positions, those without a time or coordinate are left out. If given,
         the other arguments are not used.
     whens : Iterable[KmlDateTime or None], optional
         The timestamps.
@@ -478,9 +478,9 @@ def build_positions(
 
     """
     if track_items and (items := list(track_items)):
-        kept = [has_coord(item) for item in items]
+        kept = [is_position(item) for item in items]
         filters = [] if all(kept) else [(kept, {len(kept)})]
-        return [item for item in items if has_coord(item)], filters
+        return [item for item in items if is_position(item)], filters
     aligned_whens, aligned_coords, aligned_angles, filters = _align(
         list(whens or ()),
         list(coords or ()),
@@ -569,7 +569,7 @@ def write_positions(
     """
     Write the positions of a track: all when, all gx:coord, then all gx:angles.
 
-    Track items without a coordinate are not written. If any item has an angle,
+    Track items without a time or coordinate are not written. If any item has an angle,
     every item gets a gx:angles element, empty if it has none, so the angles keep
     their position.
 
@@ -604,7 +604,7 @@ def write_positions(
             verbosity=verbosity,
             default=None,
         )
-    track_items = [item for item in cast("Track", obj).track_items if has_coord(item)]
+    track_items = [item for item in cast("Track", obj).track_items if is_position(item)]
     if not any(item.angle for item in track_items):
         return
     for item in track_items:
@@ -650,7 +650,7 @@ def write_position_extended_data(
 
     """
     track = cast("Track", obj)
-    kept = [has_coord(item) for item in track.track_items]
+    kept = [is_position(item) for item in track.track_items]
     if not all(kept):
         track = copy(track)
         track.extended_data = select_array_values(

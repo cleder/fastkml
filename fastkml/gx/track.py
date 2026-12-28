@@ -30,7 +30,7 @@ from fastkml.enums import AltitudeMode
 from fastkml.gx._positions import Angle
 from fastkml.gx._positions import TrackItem
 from fastkml.gx._positions import build_positions
-from fastkml.gx._positions import has_coord
+from fastkml.gx._positions import is_position
 from fastkml.gx._positions import read_positions
 from fastkml.gx._positions import select_array_values
 from fastkml.gx._positions import write_positions
@@ -252,7 +252,9 @@ class Track(_Geometry):
             The geometry of the track.
 
         """
-        return track_items_to_geometry(self.track_items)
+        return track_items_to_geometry(
+            item for item in self.track_items if is_position(item)
+        )
 
     @property
     def whens(self) -> tuple[KmlDateTime, ...]:
@@ -265,7 +267,7 @@ class Track(_Geometry):
             The timestamps of the track items.
 
         """
-        return tuple(item.when for item in self.track_items if has_coord(item))
+        return tuple(item.when for item in self.track_items if is_position(item))
 
     @property
     def coords(self) -> tuple[PointType, ...]:
@@ -281,7 +283,7 @@ class Track(_Geometry):
         return tuple(
             item.coord.coords[0]  # type: ignore[misc]
             for item in self.track_items
-            if item.coord and item.coord.coords
+            if is_position(item) and item.coord and item.coord.coords
         )
 
     @property
@@ -298,7 +300,7 @@ class Track(_Geometry):
         return tuple(
             item.angle.coords
             for item in self.track_items
-            if item.angle and has_coord(item)
+            if item.angle and is_position(item)
         )
 
     def __bool__(self) -> bool:
