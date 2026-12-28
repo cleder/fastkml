@@ -12,6 +12,10 @@
 - Fix `ExtendedData` being dropped when it holds only custom elements added through the registry, and document how to add them (#77).
 - Reject a day without a month, such as `2020--31`, in `KmlDateTime.parse`, and leave out the position of an invalid `when` when a `gx:Track` is parsed with `strict=False`.
 - Leave out the position of an empty `when` in a `gx:Track`, as for an empty `gx:coord`, instead of raising a `ValueError`.
+- Fix a `gx:Track` moving an angle to an earlier position when written, if a track item before it has no angle: it now gets an empty `gx:angles` element.
+- Leave out `TrackItem`s without a coordinate, with their array values, instead of writing a `gx:Track` which cannot be read back.
+- `Track` raises a `ValueError` for `whens` and `coords` which cannot be matched, including when only one of them is given, instead of returning an empty track.
+- Fix `Track` moving angles and array values to other positions when it skips a surplus `None` coordinate passed to the constructor.
 
 ## 1.5.1 (2026/12/27)
 
