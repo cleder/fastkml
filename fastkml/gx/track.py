@@ -230,8 +230,9 @@ def track_whens_subelement_list_kwarg(
     for subelement in element.findall(f"{ns}{node_name}"):
         when: KmlDateTime | _Unusable | None = None
         try:
-            if (subelement.text or "").strip():
-                when = cls.parse(subelement.text)
+            text = subelement.text or ""
+            if text.strip():
+                when = cls.parse(text)
         except ValueError as exc:
             handle_error(
                 error=exc,
