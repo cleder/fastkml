@@ -1,7 +1,9 @@
 # Changelog
 
-## 1.5.2 (unreleased)
+## 1.6.0 (unreleased)
 
+- Parsing keeps the order of the file for the features of a `Folder` or `Document`, the geometries of a `MultiGeometry` and the styles of a feature, instead of grouping them by type.
+  Code which relies on the grouped order of `features`, `geoms` or `styles` needs to be changed.
 - An invalid integer attribute, such as `length="abc"` in an `atom:link` or `maxLines` in a `Snippet`, is a parse error (`KMLParseError`) instead of a `ValueError`, or is left out with `strict=False`.
 - Ignore whitespace around numeric and enum attributes, and treat blank ones as absent.
 - A `gx:Track` with different numbers of `when` and `gx:coord` elements is a parse error, or with `strict=False` is matched by position, instead of raising a `ValueError` or mispairing them (#593).

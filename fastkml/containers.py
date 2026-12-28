@@ -30,6 +30,7 @@ from fastkml.features import Snippet
 from fastkml.features import _Feature
 from fastkml.helpers import xml_subelement_list
 from fastkml.helpers import xml_subelement_list_kwarg
+from fastkml.helpers import xml_subelement_list_kwarg_ordered
 from fastkml.overlays import GroundOverlay
 from fastkml.overlays import PhotoOverlay
 from fastkml.overlays import ScreenOverlay
@@ -366,6 +367,7 @@ registry.register(
         ),
         get_kwarg=xml_subelement_list_kwarg,
         set_element=xml_subelement_list,
+        custom_get_kwarg=xml_subelement_list_kwarg_ordered,
     ),
 )
 registry.register(
