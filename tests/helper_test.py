@@ -832,6 +832,26 @@ class TestStdLibrary(StdLibrary):
 
         assert res == {}
 
+    def test_xml_subelement_list_multi_ns_kwarg_collects_each_namespace(
+        self,
+    ) -> None:
+        """Subelements are collected namespace by namespace, not in file order."""
+        element = config.etree.Element("parent")
+        for ns, id_ in (("{b}", "second"), ("{a}", "first")):
+            config.etree.SubElement(element, f"{ns}TimeStamp").set("id", id_)
+
+        result = xml_subelement_list_multi_ns_kwarg(
+            element=element,
+            ns_ids=("a", "b"),
+            name_spaces={"a": "{a}", "b": "{b}"},
+            node_name="TimeStamp",
+            kwarg="times",
+            classes=(TimeStamp,),
+            strict=True,
+        )
+
+        assert [times.id for times in result["times"]] == ["first", "second"]  # type: ignore[attr-defined]
+
     def test_xml_subelement_list_multi_ns_kwarg_no_subelements(self) -> None:
         """No business rule could be found for this behaviour."""
         element = config.etree.Element("parent")

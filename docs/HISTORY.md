@@ -1,10 +1,12 @@
 # Changelog
 
-## 1.5.2 (unreleased)
+## 1.6.0 (unreleased)
 
-- Keep leading zeros in years before 1000 when writing year and year-month values, so that `0001` and `0999-03` can be read back.
+- Parsing keeps the order of the file for the features of a `Folder` or `Document`, the geometries of a `MultiGeometry` and the styles of a feature, instead of grouping them by type.
+  Code which relies on the grouped order of `features`, `geoms` or `styles` needs to be changed.
 - Fix an `OverflowError` when comparing date-times whose UTC value is before year 1 or after year 9999.
 - Raise `ValueError` instead of `OverflowError` for `9999-12-31T24:00:00` in `KmlDateTime.parse`, so that it is handled like other invalid dates (#594).
+- Keep leading zeros in years before 1000 when writing year and year-month values, so that `0001` and `0999-03` can be read back.
 - Ignore whitespace around `when` values in a `gx:Track`.
   Indented values were a parse error, or were dropped with `strict=False`.
 - Fix a `ScreenOverlay` directly under `<kml>` being dropped when parsed.
