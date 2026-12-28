@@ -785,6 +785,35 @@ class TestTrack(StdLibrary):
         with pytest.raises(KMLParseError, match="expected: DateTime"):
             Track.from_string(doc)
 
+    @pytest.mark.parametrize(
+        ("whens", "coords", "expected"),
+        [
+            (["bad"], ["1 1", "2 2"], []),
+            (["bad", "bad"], ["1 1", "2 2", "3 3"], []),
+            (["bad", "2021", "2022"], ["1 1", "2 2", "x"], [(2021, (2, 2))]),
+            (["bad", "2021", "2022"], ["1 1", "2 2", ""], [(2021, (2, 2))]),
+            (["2020", "bad", "2022"], ["", "2 2", "3 3"], [(2022, (3, 3))]),
+            (["", "2021"], ["1 1", "2 2"], [(2021, (2, 2))]),
+        ],
+    )
+    def test_track_from_str_unusable_positions(
+        self,
+        whens: list[str],
+        coords: list[str],
+        expected: list[tuple[int, tuple[float, float]]],
+    ) -> None:
+        elements = "".join(f"<kml:when>{when}</kml:when>" for when in whens)
+        elements += "".join(f"<gx:coord>{coord}</gx:coord>" for coord in coords)
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">{elements}</gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        years = [when.dt.year for when in track.whens]
+        assert list(zip(years, track.coords, strict=True)) == expected
+
     def test_track_from_str_extended_data(self) -> None:
         doc = (
             '<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2">'

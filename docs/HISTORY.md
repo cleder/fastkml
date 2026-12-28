@@ -8,7 +8,8 @@
 - Convert the documentation to Markdown, rendered with MyST-Parser.
 - Add a copy button to the code blocks in the documentation.
 - Fix `ExtendedData` being dropped when it holds only custom elements added through the registry, and document how to add them (#77).
-- Reject a day without a month, such as `2020--31`, in `KmlDateTime.parse`, and keep each `when` paired with its `gx:coord` when a `gx:Track` is parsed with `strict=False`.
+- Reject a day without a month, such as `2020--31`, in `KmlDateTime.parse`, and leave out the position of an invalid `when` when a `gx:Track` is parsed with `strict=False`.
+- Leave out the position of an empty `when` in a `gx:Track`, as for an empty `gx:coord`, instead of raising a `ValueError`.
 
 ## 1.5.1 (2026/12/27)
 
