@@ -485,16 +485,19 @@ def _align_positions(
     """
     found: list[KmlDateTime | None] = [when for when in whens if when is not None]
     positions: list[PointType | None] = [c for c in coords if c is not None]
-    if not found:
-        # without any timestamp no position is left
+    if not found and not positions:
+        # without any timestamp or coordinate no position is left
         whens = [None] * len(coords)
     if len(whens) == len(coords):
         coords = _drop_untimed(whens, coords)
     elif len(found) == len(positions):
         # surplus empty elements do not stand for a position
         return found, positions, extended_data
-    else:
+    elif len(found) == len(coords):
         whens = found
+    else:
+        msg = f"Cannot match {len(found)} whens to {len(positions)} coords"
+        raise ValueError(msg)
     if extended_data and None in coords:
         kept = [coord is not None for coord in coords]
         extended_data = _select_array_values(extended_data, kept, {len(kept)})
@@ -704,17 +707,18 @@ class Track(_Geometry):
         Raises
         ------
         ValueError
-            If both `geometry` and `track_items` are specified.
+            If both `track_items` and `whens` or `coords` are specified, or if the
+            numbers of `whens` and `coords` cannot be matched.
 
         """
         angles = list(angles) if angles else []
         if (whens or coords) and track_items:
             msg = "Cannot specify both geometry and track_items"
             raise ValueError(msg)
-        if not track_items and whens and coords:
+        if not track_items and (whens or coords):
             whens, coords, extended_data = _align_positions(
-                list(whens),
-                list(coords),
+                list(whens or ()),
+                list(coords or ()),
                 extended_data,
             )
             # `whens`/`coords` form mandatory pairs (a track item always

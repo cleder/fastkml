@@ -1133,8 +1133,29 @@ class TestTrack(StdLibrary):
         """
         when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
 
-        with pytest.raises(ValueError, match=r"zip\(\)"):
+        with pytest.raises(ValueError, match=r"^Cannot match 1 whens to 2 coords$"):
             Track(whens=[when], coords=[(1, 2), (3, 4)])
+
+    @pytest.mark.parametrize(
+        ("when_count", "coord_count"),
+        [(1, 0), (0, 1), (2, 1)],
+    )
+    def test_track_from_unmatched_whens_and_coords(
+        self,
+        when_count: int,
+        coord_count: int,
+    ) -> None:
+        """A missing or short list is an error, or the data is silently dropped."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        with pytest.raises(
+            ValueError,
+            match=rf"^Cannot match {when_count} whens to {coord_count} coords$",
+        ):
+            Track(
+                whens=[when] * when_count or None,
+                coords=[(1, 2)] * coord_count or None,
+            )
 
     def test_track_keeps_namespace(self) -> None:
         """
