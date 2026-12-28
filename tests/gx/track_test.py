@@ -24,6 +24,7 @@ from dateutil.tz import tzoffset
 from dateutil.tz import tzutc
 
 import fastkml
+from fastkml.data import Data
 from fastkml.data import ExtendedData
 from fastkml.data import SchemaData
 from fastkml.enums import AltitudeMode
@@ -307,7 +308,7 @@ class TestTrack(StdLibrary):
                         dt=dt.datetime(2010, 5, 28, 2, 2, 35, tzinfo=tzutc()),
                     ),
                     coord=geo.Point(-122.205712, 37.373288, 152.0),
-                    angle=Angle(heading=1.0, tilt=2.0, roll=3.0),
+                    angle=Angle(heading=0.0, tilt=0.0, roll=0.0),
                 ),
                 TrackItem(
                     when=KmlDateTime(
@@ -349,7 +350,7 @@ class TestTrack(StdLibrary):
                         dt=dt.datetime(2010, 5, 28, 2, 2, 57, tzinfo=tzutc()),
                     ),
                     coord=geo.Point(-122.203207, 37.374857, 140.199997),
-                    angle=Angle(heading=0.0, tilt=0.0, roll=0.0),
+                    angle=Angle(heading=1.0, tilt=2.0, roll=3.0),
                 ),
             ],
         )
@@ -398,6 +399,227 @@ class TestTrack(StdLibrary):
         track = Track.from_string(doc, strict=False)
 
         assert track.track_items == []
+
+    def test_track_from_str_too_many_angles(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            <gx:angles>10 20 30 40</gx:angles>
+            <gx:angles>1 2 3</gx:angles>
+            <gx:coord>-122.207881 37.371915 156.000000</gx:coord>
+            <gx:coord>-122.205712 37.373288 152.000000</gx:coord>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        assert track.angles == ((0.0, 0.0, 0.0), (1.0, 2.0, 3.0))
+        with pytest.raises(KMLParseError, match="expected: Angles"):
+            Track.from_string(doc)
+
+    @pytest.mark.parametrize(
+        ("angles", "strict"),
+        [
+            ("<gx:angles/>", True),
+            ("<gx:angles/>", False),
+            ("<gx:angles>a b c</gx:angles>", False),
+            ("<gx:angles>1,2,3</gx:angles>", False),
+        ],
+    )
+    def test_track_from_str_angles_keep_position(
+        self,
+        angles: str,
+        strict: bool,
+    ) -> None:
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            {angles}
+            <gx:angles>1 2 3</gx:angles>
+            <gx:coord>-122.207881 37.371915 156.000000</gx:coord>
+            <gx:coord>-122.205712 37.373288 152.000000</gx:coord>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=strict)
+
+        assert track.angles == ((0.0, 0.0, 0.0), (1.0, 2.0, 3.0))
+
+    def test_track_from_str_non_numeric_angles_strict(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2">
+            <gx:angles>a b c</gx:angles>
+            </gx:Track>
+        """
+
+        with pytest.raises(KMLParseError, match="expected: Angles"):
+            Track.from_string(doc)
+
+    @pytest.mark.parametrize(
+        ("coord", "strict"),
+        [
+            ("<gx:coord/>", True),
+            ("<gx:coord/>", False),
+            ("<gx:coord>1</gx:coord>", False),
+            ("<gx:coord>1 2 3 4</gx:coord>", False),
+            ("<gx:coord>a b c</gx:coord>", False),
+        ],
+    )
+    def test_track_from_str_unusable_coord(self, coord: str, strict: bool) -> None:
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            <gx:angles>4 5 6</gx:angles>
+            <gx:angles>1 2 3</gx:angles>
+            {coord}
+            <gx:coord>-122.205712 37.373288 152.000000</gx:coord>
+            <kml:ExtendedData>
+              <kml:SchemaData schemaUrl="#schema">
+                <gx:SimpleArrayData name="heartrate">
+                  <gx:value>100</gx:value>
+                  <gx:value>101</gx:value>
+                </gx:SimpleArrayData>
+              </kml:SchemaData>
+            </kml:ExtendedData>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=strict)
+
+        assert track.coords == ((-122.205712, 37.373288, 152.0),)
+        assert track.angles == ((1.0, 2.0, 3.0),)
+        assert track.track_items[0].when == KmlDateTime(
+            dt=dt.datetime(2010, 2, 14, 2, 2, 10, tzinfo=tzutc()),
+        )
+        assert track.extended_data
+        schema_data = track.extended_data.elements[0]
+        assert isinstance(schema_data, SchemaData)
+        assert schema_data.array_data[0].data == ["101"]
+
+    @pytest.mark.parametrize("value", ["1", "1 2 3 4"])
+    def test_track_from_str_wrong_size_coord_strict(self, value: str) -> None:
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2">
+            <gx:coord>{value}</gx:coord>
+            </gx:Track>
+        """
+
+        with pytest.raises(KMLParseError, match="expected: Coordinates"):
+            Track.from_string(doc)
+
+    @pytest.mark.parametrize("position", [0, 1, 2])
+    def test_track_from_str_surplus_empty_coord(self, position: int) -> None:
+        coords = ["<gx:coord>1 2</gx:coord>", "<gx:coord>3 4</gx:coord>"]
+        coords.insert(position, "<gx:coord/>")
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            {"".join(coords)}
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc)
+
+        assert track.coords == ((1.0, 2.0), (3.0, 4.0))
+
+    def test_track_from_str_nan_coord(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <gx:coord>nan nan nan</gx:coord>
+            </gx:Track>
+        """
+
+        assert Track.from_string(doc, strict=False).track_items == []
+        with pytest.raises(KMLParseError, match="expected: Coordinates"):
+            Track.from_string(doc)
+
+    def test_track_init_none_coord_filters_array_data(self) -> None:
+        array = SimpleArrayData(name="heartrate", data=["100", "101"])
+        schema_data = SchemaData(schema_url="#schema", array_data=[array])
+        extended_data = ExtendedData(elements=[schema_data])
+        when = KmlDateTime(dt=dt.datetime(2010, 2, 14, tzinfo=tzutc()))
+
+        track = Track(
+            whens=[when, when],
+            coords=[None, (1.0, 2.0)],
+            extended_data=extended_data,
+        )
+
+        assert track.extended_data
+        filtered = track.extended_data.elements[0]
+        assert isinstance(filtered, SchemaData)
+        assert filtered.array_data[0].data == ["101"]
+        assert array.data == ["100", "101"]
+
+    def test_track_from_str_empty_when_and_coord(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when/>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            <gx:coord/>
+            <gx:coord>1 2</gx:coord>
+            <kml:ExtendedData>
+              <kml:SchemaData schemaUrl="#schema">
+                <gx:SimpleArrayData name="heartrate">
+                  <gx:value>100</gx:value>
+                  <gx:value>101</gx:value>
+                </gx:SimpleArrayData>
+              </kml:SchemaData>
+            </kml:ExtendedData>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc)
+
+        assert track.coords == ((1.0, 2.0),)
+        assert track.extended_data
+        schema_data = track.extended_data.elements[0]
+        assert isinstance(schema_data, SchemaData)
+        assert schema_data.array_data[0].data == ["101"]
+
+    def test_track_from_str_surplus_empty_when(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when/>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            <gx:coord>1 2</gx:coord>
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc)
+
+        assert track.coords == ((1.0, 2.0),)
+
+    def test_track_init_none_coord_keeps_other_extended_data(self) -> None:
+        data = Data(name="holder", value="someone")
+        array = SimpleArrayData(name="heartrate", data=["100"])
+        schema_data = SchemaData(schema_url="#schema", array_data=[array])
+        extended_data = ExtendedData(elements=[data, schema_data])
+        when = KmlDateTime(dt=dt.datetime(2010, 2, 14, tzinfo=tzutc()))
+
+        track = Track(
+            whens=[when, when],
+            coords=[None, (1.0, 2.0)],
+            extended_data=extended_data,
+        )
+
+        assert track.extended_data
+        kept_data, kept_schema_data = track.extended_data.elements
+        assert kept_data is data
+        assert isinstance(kept_schema_data, SchemaData)
+        assert kept_schema_data.array_data[0].data == ["100"]
 
     def test_track_from_str_extended_data(self) -> None:
         doc = (

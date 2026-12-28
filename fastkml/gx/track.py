@@ -18,9 +18,13 @@
 
 import logging
 from collections.abc import Iterable
+from collections.abc import Sequence
+from copy import copy
 from dataclasses import dataclass
+from math import isnan
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import cast
 
 import pygeoif.geometry as geo
 from pygeoif.types import PointType
@@ -30,10 +34,9 @@ from fastkml.abstract_geometry import _Geometry
 from fastkml.enums import AltitudeMode
 from fastkml.helpers import bool_subelement
 from fastkml.helpers import coords_subelement_list
-from fastkml.helpers import coords_subelement_list_kwarg
 from fastkml.helpers import datetime_subelement_list
-from fastkml.helpers import datetime_subelement_list_kwarg
 from fastkml.helpers import enum_subelement
+from fastkml.helpers import handle_error
 from fastkml.helpers import subelement_bool_kwarg
 from fastkml.helpers import subelement_enum_kwarg
 from fastkml.helpers import xml_subelement_list
@@ -41,9 +44,11 @@ from fastkml.helpers import xml_subelement_list_kwarg
 from fastkml.registry import RegistryItem
 from fastkml.registry import registry
 from fastkml.times import KmlDateTime
+from fastkml.types import Element
 
 if TYPE_CHECKING:
     from fastkml.data import ExtendedData
+    from fastkml.data import SchemaData
 
 
 __all__ = [
@@ -115,6 +120,305 @@ def track_items_to_geometry(track_items: Iterable[TrackItem]) -> geo.LineString:
     )
 
 
+def _check_values(values: tuple[float, ...], sizes: tuple[int, ...]) -> None:
+    """Raise a ValueError for a wrong number of values or NaN."""
+    if values and len(values) not in sizes:
+        msg = f"Wrong number of values: {len(values)}"
+        raise ValueError(msg)
+    if any(isnan(value) for value in values):
+        msg = "Not a number"
+        raise ValueError(msg)
+
+
+def _parse_values(
+    *,
+    element: Element,
+    subelement: Element,
+    sizes: tuple[int, ...],
+    expected: str,
+    strict: bool,
+) -> PointType | None:
+    """
+    Parse the numbers of a gx:coord or gx:angles element.
+
+    Parameters
+    ----------
+    element : Element
+        The gx:Track element, used in the error message.
+    subelement : Element
+        The gx:coord or gx:angles element to parse.
+    sizes : tuple[int, ...]
+        The allowed numbers of values.
+    expected : str
+        The name of the expected content, used in the error message.
+    strict : bool
+        Raise on an error instead of logging it.
+
+    Returns
+    -------
+    PointType or None
+        The values, or None for an empty element and, when not strict, for a
+        non-numeric value, NaN or a number of values not in `sizes`.
+
+    """
+    try:
+        values = tuple(float(value) for value in (subelement.text or "").split())
+        _check_values(values, sizes)
+    except ValueError as exc:
+        handle_error(
+            error=exc,
+            strict=strict,
+            element=element,
+            node=subelement,
+            expected=expected,
+        )
+        return None
+    return cast("PointType", values) if values else None
+
+
+def track_whens_subelement_list_kwarg(
+    *,
+    element: Element,
+    ns: str,
+    name_spaces: dict[str, str],  # noqa: ARG001
+    node_name: str,
+    kwarg: str,
+    classes: tuple[type[object], ...],
+    strict: bool,
+) -> dict[str, list[KmlDateTime | None]]:
+    """
+    Extract the timestamps of the when subelements.
+
+    Parameters
+    ----------
+    element : Element
+        The gx:Track element.
+    ns : str
+        The namespace of the subelements.
+    name_spaces : dict[str, str]
+        Unused, part of the registry interface.
+    node_name : str
+        The name of the subelements.
+    kwarg : str
+        The name of the keyword argument.
+    classes : tuple[type[object], ...]
+        The class which parses the timestamps.
+    strict : bool
+        Raise on an invalid value instead of logging it.
+
+    Returns
+    -------
+    dict[str, list[KmlDateTime or None]]
+        The entries under `kwarg`, None for an empty element. When not strict,
+        invalid elements are skipped.
+
+    """
+    cls = cast("type[KmlDateTime]", classes[0])
+    args_list: list[KmlDateTime | None] = []
+    for subelement in element.findall(f"{ns}{node_name}"):
+        try:
+            args_list.append(cls.parse(subelement.text) if subelement.text else None)
+        except ValueError as exc:
+            handle_error(
+                error=exc,
+                strict=strict,
+                element=element,
+                node=subelement,
+                expected="DateTime",
+            )
+    return {kwarg: args_list} if args_list else {}
+
+
+def track_coords_subelement_list_kwarg(
+    *,
+    element: Element,
+    ns: str,
+    name_spaces: dict[str, str],  # noqa: ARG001
+    node_name: str,
+    kwarg: str,
+    classes: tuple[type[object], ...],  # noqa: ARG001
+    strict: bool,
+) -> dict[str, list[PointType | None]]:
+    """
+    Extract the positions of the gx:coord subelements.
+
+    Every subelement yields one entry, so the coordinates stay paired with
+    their timestamps.
+
+    Parameters
+    ----------
+    element : Element
+        The gx:Track element.
+    ns : str
+        The namespace of the subelements.
+    name_spaces : dict[str, str]
+        Unused, part of the registry interface.
+    node_name : str
+        The name of the subelements.
+    kwarg : str
+        The name of the keyword argument.
+    classes : tuple[type[object], ...]
+        Unused, part of the registry interface.
+    strict : bool
+        Raise on an invalid value instead of logging it.
+
+    Returns
+    -------
+    dict[str, list[PointType or None]]
+        The entries under `kwarg`, None where an element holds no position.
+
+    """
+    args_list = [
+        _parse_values(
+            element=element,
+            subelement=subelement,
+            sizes=(2, 3),
+            expected="Coordinates",
+            strict=strict,
+        )
+        for subelement in element.findall(f"{ns}{node_name}")
+    ]
+    return {kwarg: args_list} if args_list else {}
+
+
+def angles_subelement_list_kwarg(
+    *,
+    element: Element,
+    ns: str,
+    name_spaces: dict[str, str],  # noqa: ARG001
+    node_name: str,
+    kwarg: str,
+    classes: tuple[type[object], ...],  # noqa: ARG001
+    strict: bool,
+) -> dict[str, list[PointType]]:
+    """
+    Extract the heading, tilt and roll values of the gx:angles subelements.
+
+    Every subelement yields one entry, so the angles keep their position.
+
+    Parameters
+    ----------
+    element : Element
+        The gx:Track element.
+    ns : str
+        The namespace of the subelements.
+    name_spaces : dict[str, str]
+        Unused, part of the registry interface.
+    node_name : str
+        The name of the subelements.
+    kwarg : str
+        The name of the keyword argument.
+    classes : tuple[type[object], ...]
+        Unused, part of the registry interface.
+    strict : bool
+        Raise on an invalid value instead of logging it.
+
+    Returns
+    -------
+    dict[str, list[PointType]]
+        The entries under `kwarg`, zero angles for an empty element and, when
+        not strict, for an invalid one.
+
+    """
+    args_list = [
+        _parse_values(
+            element=element,
+            subelement=subelement,
+            sizes=(1, 2, 3),
+            expected="Angles",
+            strict=strict,
+        )
+        or (0.0, 0.0, 0.0)
+        for subelement in element.findall(f"{ns}{node_name}")
+    ]
+    return {kwarg: args_list} if args_list else {}
+
+
+def _select_schema_values(element: Any, kept: Sequence[bool]) -> Any:
+    """Copy a SchemaData with its arrays filtered, Data has no arrays."""
+    if not hasattr(element, "array_data"):
+        return element
+    schema_data = cast("SchemaData", copy(element))
+    schema_data.array_data = [copy(array) for array in schema_data.array_data]
+    for array in schema_data.array_data:
+        if len(array.data) == len(kept):
+            array.data = [
+                value for value, keep in zip(array.data, kept, strict=True) if keep
+            ]
+    return schema_data
+
+
+def _select_array_values(
+    extended_data: "ExtendedData",
+    kept: Sequence[bool],
+) -> "ExtendedData":
+    """
+    Remove the array values of the track positions which are left out.
+
+    Parameters
+    ----------
+    extended_data : ExtendedData
+        The extended data of the track, which is not modified.
+    kept : Sequence[bool]
+        For each position whether it is kept.
+
+    Returns
+    -------
+    ExtendedData
+        A copy in which the arrays with one value per position are filtered.
+
+    """
+    result = copy(extended_data)
+    result.elements = [
+        _select_schema_values(element, kept) for element in extended_data.elements
+    ]
+    return result
+
+
+def _align_positions(
+    whens: list[KmlDateTime | None],
+    coords: list[PointType | None],
+    extended_data: "ExtendedData | None",
+) -> tuple[
+    list[KmlDateTime | None],
+    list[PointType | None],
+    "ExtendedData | None",
+]:
+    """
+    Match the timestamps to the coordinates, where None is an empty element.
+
+    Parameters
+    ----------
+    whens : list[KmlDateTime or None]
+        The timestamps of the track.
+    coords : list[PointType or None]
+        The coordinates of the track.
+    extended_data : ExtendedData, optional
+        The extended data of the track.
+
+    Returns
+    -------
+    tuple[list, list, ExtendedData or None]
+        The timestamps and coordinates to pair up, and the extended data without
+        the array values of the positions which have no coordinate.
+
+    """
+    paired = len(whens) == len(coords) and all(
+        when is not None or coord is None
+        for when, coord in zip(whens, coords, strict=True)
+    )
+    if not paired:
+        whens = [when for when in whens if when is not None]
+        positions = [coord for coord in coords if coord is not None]
+        if len(coords) > len(whens) == len(positions):
+            # surplus empty elements do not stand for a position
+            return whens, list(positions), extended_data
+    if extended_data and None in coords:
+        kept = [coord is not None for coord in coords]
+        extended_data = _select_array_values(extended_data, kept)
+    return whens, coords, extended_data
+
+
 class Track(_Geometry):
     """
     A track describes how an object moves through the world over a given time period.
@@ -144,8 +448,8 @@ class Track(_Geometry):
         target_id: str | None = None,
         altitude_mode: AltitudeMode | None = None,
         track_items: Iterable[TrackItem] | None = None,
-        whens: Iterable[KmlDateTime] | None = None,
-        coords: Iterable[PointType] | None = None,
+        whens: Iterable[KmlDateTime | None] | None = None,
+        coords: Iterable[PointType | None] | None = None,
         angles: Iterable[PointType] | None = None,
         extended_data: "ExtendedData | None" = None,
         **kwargs: Any,
@@ -167,10 +471,13 @@ class Track(_Geometry):
             The altitude mode of the GX object, by default None
         track_items : Optional[Iterable[TrackItem]], optional
             The track items of the GX object, by default None
-        whens : Optional[Iterable[KmlDateTime]], optional
+        whens : Optional[Iterable[Optional[KmlDateTime]]], optional
             The timestamps of the track items, by default None
-        coords : Optional[Iterable[PointType]], optional
-            The coordinates of the track items, by default None
+        coords : Optional[Iterable[Optional[PointType]]], optional
+            The coordinates of the track items, by default None. A position
+            that is None is left out, together with its timestamp, angles and
+            array values. If there are more coordinates than timestamps and the
+            others match the timestamps, the None entries are ignored.
         angles : Optional[Iterable[PointType]], optional
             The angles of the track items, by default None
         extended_data : Optional[ExtendedData], optional
@@ -189,6 +496,11 @@ class Track(_Geometry):
             msg = "Cannot specify both geometry and track_items"
             raise ValueError(msg)
         if not track_items and whens and coords:
+            whens, coords, extended_data = _align_positions(
+                list(whens),
+                list(coords),
+                extended_data,
+            )
             # `whens`/`coords` form mandatory pairs (a track item always
             # needs a timestamp and a coordinate); `angles` may be shorter
             # and defaults to Angle()'s all-zero heading/tilt/roll.
@@ -199,6 +511,7 @@ class Track(_Geometry):
                     angle=Angle(*angles[i]) if i < len(angles) else Angle(),
                 )
                 for i, (when, coord) in enumerate(zip(whens, coords, strict=True))
+                if when is not None and coord is not None
             ]
         self.track_items = list(track_items) if track_items else []
         self.extended_data = extended_data
@@ -322,7 +635,7 @@ registry.register(
         classes=(KmlDateTime,),
         attr_name="whens",
         node_name="when",
-        get_kwarg=datetime_subelement_list_kwarg,
+        get_kwarg=track_whens_subelement_list_kwarg,
         set_element=datetime_subelement_list,
     ),
 )
@@ -333,7 +646,7 @@ registry.register(
         classes=(tuple,),
         attr_name="coords",
         node_name="coord",
-        get_kwarg=coords_subelement_list_kwarg,
+        get_kwarg=track_coords_subelement_list_kwarg,
         set_element=coords_subelement_list,
     ),
 )
@@ -344,7 +657,7 @@ registry.register(
         classes=(tuple,),
         attr_name="angles",
         node_name="angles",
-        get_kwarg=coords_subelement_list_kwarg,
+        get_kwarg=angles_subelement_list_kwarg,
         set_element=coords_subelement_list,
         default=(0.0, 0.0, 0.0),
     ),
