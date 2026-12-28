@@ -1110,6 +1110,26 @@ class TestTrack(StdLibrary):
         assert parsed.whens == (when,)
         assert parsed.angles == ((5.0, 5.0, 5.0),)
 
+    def test_track_init_surplus_none_coord_keeps_angles_and_array_data(self) -> None:
+        """A skipped empty coordinate takes its angles and array values with it."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+
+        def extended_data(*values: str) -> ExtendedData:
+            array = SimpleArrayData(name="heartrate", data=list(values))
+            return ExtendedData(
+                elements=[SchemaData(schema_url="#schema", array_data=[array])],
+            )
+
+        track = Track(
+            whens=[when, when],
+            coords=[(1, 2), None, (3, 4)],
+            angles=[(1, 0, 0), (9, 0, 0), (2, 0, 0)],
+            extended_data=extended_data("100", "101", "102"),
+        )
+
+        assert track.angles == ((1, 0, 0), (2, 0, 0))
+        assert track.extended_data == extended_data("100", "102")
+
     def test_track_from_whens_and_track_items(self) -> None:
         """
         A caller passing only timestamps along with track_items gets an error.
