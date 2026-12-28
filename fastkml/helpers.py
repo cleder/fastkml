@@ -1015,15 +1015,25 @@ def attribute_int_kwarg(
         node_name (str): The name of the XML node containing the attribute.
         kwarg (str): The name of the keyword argument to store the extracted attribute.
         classes (Tuple[Type[object], ...]): A tuple of known types (unused).
-        strict (bool): A flag indicating whether to raise an exception (unused).
+        strict (bool): A flag indicating whether to raise an error for invalid values.
 
     Returns:
     -------
         Dict[str, int]: A dictionary containing the extracted attribute value.
 
     """
-    attr = element.get(f"{ns}{node_name}")
-    return {kwarg: int(attr)} if attr else {}
+    attr = (element.get(f"{ns}{node_name}") or "").strip()
+    try:
+        return {kwarg: int(attr)} if attr else {}
+    except ValueError as exc:
+        handle_error(
+            error=exc,
+            strict=strict,
+            element=element,
+            node=element,
+            expected="Integer",
+        )
+    return {}
 
 
 def subelement_float_kwarg(
@@ -1107,7 +1117,7 @@ def attribute_float_kwarg(
         ValueError: If the attribute value cannot be converted to a float.
 
     """
-    attr = element.get(f"{ns}{node_name}")
+    attr = (element.get(f"{ns}{node_name}") or "").strip()
     try:
         return {kwarg: float(attr)} if attr else {}
     except ValueError as exc:
@@ -1223,7 +1233,7 @@ def attribute_enum_kwarg(
     """
     assert len(classes) == 1  # noqa: S101
     assert issubclass(classes[0], Enum)  # noqa: S101
-    if raw := element.get(f"{ns}{node_name}"):
+    if raw := (element.get(f"{ns}{node_name}") or "").strip():
         try:
             return {
                 kwarg: _get_enum_value(

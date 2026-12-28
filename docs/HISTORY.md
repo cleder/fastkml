@@ -2,6 +2,8 @@
 
 ## 1.5.2 (unreleased)
 
+- An invalid integer attribute, such as `length="abc"` in an `atom:link` or `maxLines` in a `Snippet`, is a parse error (`KMLParseError`) instead of a `ValueError`, or is left out with `strict=False`.
+- Ignore whitespace around numeric and enum attributes, and treat blank ones as absent.
 - A `gx:Track` with different numbers of `when` and `gx:coord` elements is a parse error, or with `strict=False` is matched by position, instead of raising a `ValueError` or mispairing them (#593).
   Spare empty elements are still ignored.
 - Fix a `TypeError` when a `gx:angles` element holds more than three values: it is now reported as a parse error, or replaced by zero angles with `strict=False`.
