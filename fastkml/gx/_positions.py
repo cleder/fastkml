@@ -175,8 +175,7 @@ def _read_whens(
     for subelement in element.findall(f"{ns}when"):
         when: KmlDateTime | _Unusable | None = None
         try:
-            text = subelement.text or ""
-            if text.strip():
+            if text := (subelement.text or "").strip():
                 when = KmlDateTime.parse(text)
         except ValueError as exc:
             handle_error(

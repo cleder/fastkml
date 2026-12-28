@@ -1381,10 +1381,10 @@ def datetime_subelement_list_kwarg(
     cls = cast("type[KmlDateTime]", classes[0])
     if subelements := element.findall(f"{ns}{node_name}"):
         for subelement in subelements:
-            if not subelement.text:
+            if not (text := (subelement.text or "").strip()):
                 continue
             try:
-                args_list.append(cls.parse(subelement.text))
+                args_list.append(cls.parse(text))
             except ValueError as exc:
                 handle_error(
                     error=exc,
