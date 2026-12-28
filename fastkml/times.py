@@ -24,7 +24,6 @@ https://developers.google.com/kml/documentation/time
 """
 
 import re
-from datetime import UTC
 from datetime import date
 from datetime import datetime
 from typing import Any
@@ -174,13 +173,15 @@ class KmlDateTime:
         """Return True if the two objects are equal."""
         if not isinstance(other, KmlDateTime) or self.resolution != other.resolution:
             return False
-        if (
-            isinstance(self.dt, datetime)
-            and isinstance(other.dt, datetime)
-            and (self.dt.tzinfo is not None)
-            and (other.dt.tzinfo is not None)
-        ):
-            return self.dt.astimezone(UTC) == other.dt.astimezone(UTC)
+        if isinstance(self.dt, datetime) and isinstance(other.dt, datetime):
+            offset = self.dt.utcoffset()
+            other_offset = other.dt.utcoffset()
+            if offset is not None and other_offset is not None:
+                # Converting to UTC overflows at the ends of the datetime range.
+                local_difference = self.dt.replace(tzinfo=None) - other.dt.replace(
+                    tzinfo=None,
+                )
+                return local_difference == offset - other_offset
         return self.dt == other.dt
 
     __hash__ = None  # type: ignore[assignment]
@@ -201,7 +202,16 @@ class KmlDateTime:
 
     @classmethod
     def parse(cls, datestr: str) -> "KmlDateTime":
-        """Parse a KML DateTime string into a KmlDateTime object."""
+        """
+        Parse a KML DateTime string into a KmlDateTime object.
+
+        Raises
+        ------
+        ValueError
+            If the string is not a valid KML DateTime or the resulting moment
+            lies outside the range of `datetime` (years 1 to 9999).
+
+        """
         resolution = None
         dt = None
         if year_month_day_match := year_month_day.match(datestr):
@@ -215,7 +225,12 @@ class KmlDateTime:
             if year_month_day_match.group("month") is None:
                 resolution = DateTimeResolution.year
             return cls(dt, resolution)
-        return cls(arrow.get(datestr).datetime, DateTimeResolution.datetime)
+        try:
+            dt = arrow.get(datestr).datetime
+        except OverflowError as exc:
+            msg = f"Date {datestr!r} is out of range"
+            raise ValueError(msg) from exc
+        return cls(dt, DateTimeResolution.datetime)
 
     @classmethod
     def get_ns_id(cls) -> str:

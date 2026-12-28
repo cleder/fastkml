@@ -31,6 +31,7 @@ from fastkml.exceptions import KMLParseError
 from fastkml.features import Placemark
 from fastkml.geometry import Coordinates
 from fastkml.geometry import Point
+from fastkml.gx import SimpleArrayData
 from fastkml.gx.track import Track
 from fastkml.gx.track import TrackItem
 from fastkml.links import Icon
@@ -456,6 +457,25 @@ class TestStdLibrary(StdLibrary):
         obj = parsed_nlc.update.operations[0].objects[0]
         assert isinstance(obj, Icon)
         assert obj.target_id == "icon1"
+
+    def test_change_with_simple_array_data_roundtrip(self) -> None:
+        """Test Change with a gx:SimpleArrayData object can round-trip."""
+        array_data = SimpleArrayData(
+            target_id="cadence",
+            name="cadence",
+            data=["86", "103"],
+        )
+        change = Change(objects=[array_data])
+        update = Update(
+            target_href="http://example.com/target.kml",
+            operations=[change],
+        )
+        nlc = NetworkLinkControl(update=update)
+
+        parsed_nlc = NetworkLinkControl.from_string(nlc.to_string())
+
+        assert parsed_nlc.update is not None
+        assert parsed_nlc.update.operations[0].objects == [array_data]
 
     def test_change_with_mixed_objects_preserves_document_order(self) -> None:
         """Test that parsing a Change with mixed types preserves document order."""

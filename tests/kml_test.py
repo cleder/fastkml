@@ -36,6 +36,7 @@ from fastkml import kml
 from fastkml.containers import Document
 from fastkml.containers import Folder
 from fastkml.features import Placemark
+from fastkml.overlays import ScreenOverlay
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -760,6 +761,26 @@ class TestKmlFromString(StdLibrary):
 
         doc2 = kml.KML.from_string(doc.to_string())
         assert doc.to_string() == doc2.to_string()
+
+
+class TestRootFeature(StdLibrary):
+    def test_screen_overlay_as_root_feature_is_kept(self) -> None:
+        doc = kml.KML.from_string(
+            '<kml xmlns="http://www.opengis.net/kml/2.2">'
+            "<ScreenOverlay><name>legend</name></ScreenOverlay></kml>",
+        )
+
+        (feature,) = doc.features
+        assert isinstance(feature, ScreenOverlay)
+        assert feature.name == "legend"
+
+
+class TestRootFeatureLxml(Lxml, TestRootFeature):
+    """Test with lxml."""
+
+
+class TestRootFeaturePyuppsala(Pyuppsala, TestRootFeature):
+    """Test with pyuppsala."""
 
 
 class TestLxml(Lxml, TestStdLibrary):
