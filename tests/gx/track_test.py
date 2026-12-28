@@ -17,6 +17,7 @@
 """Test the gx classes."""
 
 import datetime as dt
+from typing import cast
 
 import pygeoif.geometry as geo
 import pytest
@@ -1065,6 +1066,49 @@ class TestTrack(StdLibrary):
         track = Track(track_items=[TrackItem(when=when, coord=geo.Point(1, 2))])
 
         assert "angles" not in track.to_string()
+
+    def test_track_item_without_coord_is_left_out(self) -> None:
+        """A position without a coordinate takes its array values with it."""
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        schema_data = SchemaData(
+            schema_url="#schema",
+            array_data=[SimpleArrayData(name="heartrate", data=["100", "101"])],
+        )
+        extended_data = ExtendedData(elements=[schema_data])
+        item = TrackItem(when=when, coord=geo.Point(3, 4))
+        no_coord = TrackItem(when=when, coord=cast("geo.Point", None))
+
+        track = Track(
+            track_items=[no_coord, item],
+            extended_data=extended_data,
+        )
+
+        assert track.track_items == [item]
+        assert track.extended_data == ExtendedData(
+            elements=[
+                SchemaData(
+                    schema_url="#schema",
+                    array_data=[SimpleArrayData(name="heartrate", data=["101"])],
+                ),
+            ],
+        )
+        assert schema_data.array_data[0].data == ["100", "101"]
+        assert Track.from_string(track.to_string()).coords == ((3.0, 4.0),)
+
+    def test_track_item_without_coord_appended_later_is_not_written(self) -> None:
+        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
+        track = Track(
+            track_items=[
+                TrackItem(when=when, coord=geo.Point(1, 2), angle=Angle(5, 5, 5)),
+            ],
+        )
+        no_coord = cast("geo.Point", None)
+        track.track_items.append(TrackItem(when=when, coord=no_coord, angle=Angle()))
+
+        parsed = Track.from_string(track.to_string())
+
+        assert parsed.whens == (when,)
+        assert parsed.angles == ((5.0, 5.0, 5.0),)
 
     def test_track_from_whens_and_track_items(self) -> None:
         """

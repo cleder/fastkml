@@ -104,6 +104,11 @@ class TrackItem:
     angle: Angle | None = None
 
 
+def _has_coord(item: TrackItem) -> bool:
+    """Tell whether a track item has a coordinate, which a position needs."""
+    return item.coord is not None and not item.coord.is_empty
+
+
 def track_items_to_geometry(track_items: Iterable[TrackItem]) -> geo.LineString:
     """
     Convert a sequence of TrackItems to a LineString geometry.
@@ -371,7 +376,7 @@ def track_angles_subelement_list(
     A track item without an angle gets an empty element, so the following angles
     keep their position.
     """
-    track_items = cast("Track", obj).track_items
+    track_items = [item for item in cast("Track", obj).track_items if _has_coord(item)]
     if not any(item.angle for item in track_items):
         return
     for item in track_items:
@@ -724,7 +729,11 @@ class Track(_Geometry):
                 for i, (when, coord) in enumerate(zip(whens, coords, strict=True))
                 if when is not None and coord is not None
             ]
-        self.track_items = list(track_items) if track_items else []
+        track_items = list(track_items) if track_items else []
+        kept = [_has_coord(item) for item in track_items]
+        if extended_data and not all(kept):
+            extended_data = _select_array_values(extended_data, kept, {len(kept)})
+        self.track_items = [item for item in track_items if _has_coord(item)]
         self.extended_data = extended_data
         super().__init__(
             ns=ns,
@@ -826,7 +835,7 @@ class Track(_Geometry):
             The timestamps of the track items.
 
         """
-        return tuple(item.when for item in self.track_items)
+        return tuple(item.when for item in self.track_items if _has_coord(item))
 
     @property
     def coords(self) -> tuple[PointType, ...]:
@@ -856,7 +865,11 @@ class Track(_Geometry):
             The angles of the track items.
 
         """
-        return tuple(item.angle.coords for item in self.track_items if item.angle)
+        return tuple(
+            item.angle.coords
+            for item in self.track_items
+            if item.angle and _has_coord(item)
+        )
 
     def __bool__(self) -> bool:
         """
