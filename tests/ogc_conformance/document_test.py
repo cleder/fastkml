@@ -165,6 +165,9 @@ class TestLxml(Lxml):
         parsing ``Delete``/``Create``/``Change`` in document order instead of
         registration order: this fixture's ``Update`` lists ``Delete`` before
         ``Create``, which the old code silently swapped on every round-trip.
+
+        It dropped from 96 to 88 once the features of containers and the styles of
+        features kept the order of the file.
         """
         clean_doc = KMLFILEDIR / "Document-clean.kml"
         expected = clean_doc.read_bytes()
@@ -172,7 +175,7 @@ class TestLxml(Lxml):
         doc = fastkml.kml.KML.parse(clean_doc)
         diff = xmldiff(doc.to_string(), expected)
 
-        assert len(diff) == 96, diff
+        assert len(diff) == 88, diff
         assert fastkml.validator.validate(file_to_validate=clean_doc)
         assert fastkml.validator.validate(element=doc.etree_element())
 
@@ -189,7 +192,7 @@ class TestLxml(Lxml):
         doc = fastkml.kml.KML.parse(clean_doc)
         diff = xmldiff(doc.to_string(), clean_doc.read_bytes())
 
-        assert len(diff) == 90, diff
+        assert len(diff) == 82, diff
         assert "<dct:valid" in doc.to_string()
         assert fastkml.validator.validate(element=doc.etree_element())
 
@@ -201,7 +204,7 @@ class TestLxml(Lxml):
         doc = fastkml.kml.KML.parse(deprecated_doc)
         diff = xmldiff(doc.to_string(), expected)
 
-        assert len(diff) == 9, diff
+        assert len(diff) == 8, diff
         assert fastkml.validator.validate(file_to_validate=deprecated_doc)
         assert fastkml.validator.validate(element=doc.etree_element())
 
