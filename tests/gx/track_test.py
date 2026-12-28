@@ -24,6 +24,7 @@ from dateutil.tz import tzoffset
 from dateutil.tz import tzutc
 
 import fastkml
+from fastkml.data import Data
 from fastkml.data import ExtendedData
 from fastkml.data import SchemaData
 from fastkml.enums import AltitudeMode
@@ -600,6 +601,25 @@ class TestTrack(StdLibrary):
         track = Track.from_string(doc)
 
         assert track.coords == ((1.0, 2.0),)
+
+    def test_track_init_none_coord_keeps_other_extended_data(self) -> None:
+        data = Data(name="holder", value="someone")
+        array = SimpleArrayData(name="heartrate", data=["100"])
+        schema_data = SchemaData(schema_url="#schema", array_data=[array])
+        extended_data = ExtendedData(elements=[data, schema_data])
+        when = KmlDateTime(dt=dt.datetime(2010, 2, 14, tzinfo=tzutc()))
+
+        track = Track(
+            whens=[when, when],
+            coords=[None, (1.0, 2.0)],
+            extended_data=extended_data,
+        )
+
+        assert track.extended_data
+        kept_data, kept_schema_data = track.extended_data.elements
+        assert kept_data is data
+        assert isinstance(kept_schema_data, SchemaData)
+        assert kept_schema_data.array_data[0].data == ["100"]
 
     def test_track_from_str_extended_data(self) -> None:
         doc = (
