@@ -25,6 +25,7 @@ The function `find_all` recursively searches a KML document for elements of a sp
 >>> for p in placemarks:
 ...     print(p.geometry)  # doctest: +ELLIPSIS
 ...
+POINT Z (-123.1097 49.2774 0.0)
 POINT Z (-123.93563168 49.16716103 5.0)
 POLYGON Z ((-123.940449937288 49.16927524669021 17.0, ...
 
@@ -37,8 +38,8 @@ We could also search for all Points, which will also return the Points inside th
 >>> for point in pts:
 ...     print(point.geometry)
 ...
-POINT Z (-123.93563168 49.16716103 5.0)
 POINT Z (-123.1097 49.2774 0.0)
+POINT Z (-123.93563168 49.16716103 5.0)
 POINT Z (-123.028369 49.26107900000001 0.0)
 POINT Z (-123.3215766 49.2760338 0.0)
 POINT Z (-123.2643704 49.3301853 0.0)

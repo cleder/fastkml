@@ -403,6 +403,15 @@ class TestGeometryCollectionStdLibrary(StdLibrary):
                     (
                         geo.Point(1.0, 2.0),
                         geo.LineString(((1.0, 2.0), (2.0, 0.0))),
+                        geo.LinearRing(
+                            (
+                                (0.0, 0.0),
+                                (0.0, 1.0),
+                                (1.0, 1.0),
+                                (1.0, 0.0),
+                                (0.0, 0.0),
+                            ),
+                        ),
                         geo.Polygon(
                             (
                                 (0.0, 0.0),
@@ -419,15 +428,6 @@ class TestGeometryCollectionStdLibrary(StdLibrary):
                                     (0.9, 0.1),
                                     (0.1, 0.1),
                                 ),
-                            ),
-                        ),
-                        geo.LinearRing(
-                            (
-                                (0.0, 0.0),
-                                (0.0, 1.0),
-                                (1.0, 1.0),
-                                (1.0, 0.0),
-                                (0.0, 0.0),
                             ),
                         ),
                     ),
