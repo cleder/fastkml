@@ -631,6 +631,7 @@ def datetime_subelement(
         obj,
         element=element,
         node_name=node_name,
+        # An invalid KmlDateTime is falsy and is not written.
         value=value or None,
         convert=str,
     )
