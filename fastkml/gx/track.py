@@ -18,7 +18,10 @@
 
 import logging
 from collections.abc import Iterable
+from collections.abc import Sequence
+from copy import copy
 from dataclasses import dataclass
+from math import isnan
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import cast
@@ -46,6 +49,7 @@ from fastkml.types import Element
 
 if TYPE_CHECKING:
     from fastkml.data import ExtendedData
+    from fastkml.data import SchemaData
 
 
 __all__ = [
@@ -128,13 +132,33 @@ def _parse_values(
     """
     Parse the numbers of a gx:coord or gx:angles element.
 
-    Return None for an empty element. A non-numeric value or a number of values
-    not in `sizes` is an error, and also returns None when not strict.
+    Parameters
+    ----------
+    element : Element
+        The gx:Track element, used in the error message.
+    subelement : Element
+        The gx:coord or gx:angles element to parse.
+    sizes : tuple[int, ...]
+        The allowed numbers of values.
+    expected : str
+        The name of the expected content, used in the error message.
+    strict : bool
+        Raise on an error instead of logging it.
+
+    Returns
+    -------
+    PointType or None
+        The values, or None for an empty element and, when not strict, for a
+        non-numeric value, NaN or a number of values not in `sizes`.
+
     """
     try:
         values = tuple(float(value) for value in (subelement.text or "").split())
         if values and len(values) not in sizes:
             msg = f"Wrong number of values: {len(values)}"
+            raise ValueError(msg)  # noqa: TRY301
+        if any(isnan(value) for value in values):
+            msg = "Not a number"
             raise ValueError(msg)  # noqa: TRY301
     except ValueError as exc:
         handle_error(
@@ -161,8 +185,31 @@ def track_coords_subelement_list_kwarg(
     """
     Extract the positions of the gx:coord subelements.
 
-    Every subelement yields one entry, None if it holds no position, so the
-    coordinates stay paired with their timestamps.
+    Every subelement yields one entry, so the coordinates stay paired with
+    their timestamps.
+
+    Parameters
+    ----------
+    element : Element
+        The gx:Track element.
+    ns : str
+        The namespace of the subelements.
+    name_spaces : dict[str, str]
+        Unused, part of the registry interface.
+    node_name : str
+        The name of the subelements.
+    kwarg : str
+        The name of the keyword argument.
+    classes : tuple[type[object], ...]
+        Unused, part of the registry interface.
+    strict : bool
+        Raise on an invalid value instead of logging it.
+
+    Returns
+    -------
+    dict[str, list[PointType or None]]
+        The entries under `kwarg`, None where an element holds no position.
+
     """
     args_list = [
         _parse_values(
@@ -190,9 +237,31 @@ def angles_subelement_list_kwarg(
     """
     Extract the heading, tilt and roll values of the gx:angles subelements.
 
-    Every subelement yields one entry, so the angles keep their position. An
-    empty element is zero angles. A non-numeric value or more than three values
-    is an error, replaced by zero angles when not strict.
+    Every subelement yields one entry, so the angles keep their position.
+
+    Parameters
+    ----------
+    element : Element
+        The gx:Track element.
+    ns : str
+        The namespace of the subelements.
+    name_spaces : dict[str, str]
+        Unused, part of the registry interface.
+    node_name : str
+        The name of the subelements.
+    kwarg : str
+        The name of the keyword argument.
+    classes : tuple[type[object], ...]
+        Unused, part of the registry interface.
+    strict : bool
+        Raise on an invalid value instead of logging it.
+
+    Returns
+    -------
+    dict[str, list[PointType]]
+        The entries under `kwarg`, zero angles for an empty element and, when
+        not strict, for an invalid one.
+
     """
     args_list = [
         _parse_values(
@@ -206,6 +275,42 @@ def angles_subelement_list_kwarg(
         for subelement in element.findall(f"{ns}{node_name}")
     ]
     return {kwarg: args_list} if args_list else {}
+
+
+def _select_array_values(
+    extended_data: "ExtendedData",
+    kept: Sequence[bool],
+) -> "ExtendedData":
+    """
+    Remove the array values of the track positions which are left out.
+
+    Parameters
+    ----------
+    extended_data : ExtendedData
+        The extended data of the track, which is not modified.
+    kept : Sequence[bool]
+        For each position whether it is kept.
+
+    Returns
+    -------
+    ExtendedData
+        A copy in which the arrays with one value per position are filtered.
+
+    """
+    result = copy(extended_data)
+    result.elements = [copy(element) for element in extended_data.elements]
+    for element in result.elements:
+        # only SchemaData has arrays, Data does not
+        if not hasattr(element, "array_data"):
+            continue
+        schema_data = cast("SchemaData", element)
+        schema_data.array_data = [copy(array) for array in schema_data.array_data]
+        for array in schema_data.array_data:
+            if len(array.data) == len(kept):
+                array.data = [
+                    value for value, keep in zip(array.data, kept, strict=True) if keep
+                ]
+    return result
 
 
 class Track(_Geometry):
@@ -264,7 +369,9 @@ class Track(_Geometry):
             The timestamps of the track items, by default None
         coords : Optional[Iterable[Optional[PointType]]], optional
             The coordinates of the track items, by default None. A position
-            that is None is left out, together with its timestamp and angles.
+            that is None is left out, together with its timestamp, angles and
+            array values. If there are more coordinates than timestamps and the
+            others match the timestamps, the None entries are ignored.
         angles : Optional[Iterable[PointType]], optional
             The angles of the track items, by default None
         extended_data : Optional[ExtendedData], optional
@@ -283,6 +390,16 @@ class Track(_Geometry):
             msg = "Cannot specify both geometry and track_items"
             raise ValueError(msg)
         if not track_items and whens and coords:
+            whens, coords = list(whens), list(coords)
+            positions = [coord for coord in coords if coord is not None]
+            if len(coords) > len(whens) == len(positions):
+                # surplus empty elements do not stand for a position
+                coords = positions
+            elif extended_data and len(positions) < len(coords):
+                extended_data = _select_array_values(
+                    extended_data,
+                    [coord is not None for coord in coords],
+                )
             # `whens`/`coords` form mandatory pairs (a track item always
             # needs a timestamp and a coordinate); `angles` may be shorter
             # and defaults to Angle()'s all-zero heading/tilt/roll.
@@ -305,35 +422,6 @@ class Track(_Geometry):
             altitude_mode=altitude_mode,
             **kwargs,
         )
-
-    @classmethod
-    def _get_kwargs(
-        cls,
-        *,
-        ns: str,
-        name_spaces: dict[str, str] | None = None,
-        element: Element,
-        strict: bool,
-    ) -> dict[str, Any]:
-        """Remove the array values of the positions which are left out."""
-        kwargs = super()._get_kwargs(
-            ns=ns,
-            name_spaces=name_spaces,
-            element=element,
-            strict=strict,
-        )
-        coords = kwargs.get("coords", [])
-        extended_data = kwargs.get("extended_data")
-        if None in coords and extended_data:
-            for schema_data in extended_data.elements:
-                for array in getattr(schema_data, "array_data", []):
-                    if len(array.data) == len(coords):
-                        array.data = [
-                            value
-                            for value, coord in zip(array.data, coords, strict=True)
-                            if coord is not None
-                        ]
-        return kwargs
 
     def __repr__(self) -> str:
         """

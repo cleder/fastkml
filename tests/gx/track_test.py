@@ -512,6 +512,54 @@ class TestTrack(StdLibrary):
         with pytest.raises(KMLParseError, match="expected: Coordinates"):
             Track.from_string(doc)
 
+    @pytest.mark.parametrize("position", [0, 1, 2])
+    def test_track_from_str_surplus_empty_coord(self, position: int) -> None:
+        coords = ["<gx:coord>1 2</gx:coord>", "<gx:coord>3 4</gx:coord>"]
+        coords.insert(position, "<gx:coord/>")
+        doc = f"""
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <kml:when>2010-02-14T02:02:10Z</kml:when>
+            {"".join(coords)}
+            </gx:Track>
+        """
+
+        track = Track.from_string(doc)
+
+        assert track.coords == ((1.0, 2.0), (3.0, 4.0))
+
+    def test_track_from_str_nan_coord(self) -> None:
+        doc = """
+            <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"
+              xmlns:kml="http://www.opengis.net/kml/2.2">
+            <kml:when>2010-02-14T02:02:09Z</kml:when>
+            <gx:coord>nan nan nan</gx:coord>
+            </gx:Track>
+        """
+
+        assert Track.from_string(doc, strict=False).track_items == []
+        with pytest.raises(KMLParseError, match="expected: Coordinates"):
+            Track.from_string(doc)
+
+    def test_track_init_none_coord_filters_array_data(self) -> None:
+        array = SimpleArrayData(name="heartrate", data=["100", "101"])
+        schema_data = SchemaData(schema_url="#schema", array_data=[array])
+        extended_data = ExtendedData(elements=[schema_data])
+        when = KmlDateTime(dt=dt.datetime(2010, 2, 14, tzinfo=tzutc()))
+
+        track = Track(
+            whens=[when, when],
+            coords=[None, (1.0, 2.0)],
+            extended_data=extended_data,
+        )
+
+        assert track.extended_data
+        filtered = track.extended_data.elements[0]
+        assert isinstance(filtered, SchemaData)
+        assert filtered.array_data[0].data == ["101"]
+        assert array.data == ["100", "101"]
+
     def test_track_from_str_extended_data(self) -> None:
         doc = (
             '<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2">'
