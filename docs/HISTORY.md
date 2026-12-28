@@ -2,6 +2,9 @@
 
 ## 1.5.2 (unreleased)
 
+- Raise `ValueError` instead of `OverflowError` for `9999-12-31T24:00:00` in `KmlDateTime.parse`, so that it is handled like other invalid dates (#594).
+- Ignore whitespace around `when` values in a `gx:Track`.
+  Indented values were a parse error, or were dropped with `strict=False`.
 - Fix a `ScreenOverlay` directly under `<kml>` being dropped when parsed.
 - Fix a `gx:SimpleArrayData` in a `Change` element being dropped when parsed.
 - An invalid integer attribute, such as `length="abc"` in an `atom:link` or `maxLines` in a `Snippet`, is a parse error (`KMLParseError`) instead of a `ValueError`, or is left out with `strict=False`.

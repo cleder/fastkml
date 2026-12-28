@@ -187,6 +187,13 @@ def _years_and_coords(track: Track) -> list[tuple[int, tuple[float, ...]]]:
 class TestTrack(StdLibrary):
     """Test gx.Track."""
 
+    def test_track_from_string_strips_whitespace_around_when(self) -> None:
+        doc = _track_doc(["\n  2020-01-01T00:00:00Z\n  "], ["1 2 3"])
+
+        track = Track.from_string(doc, ns="")
+
+        assert _years_and_coords(track) == [(2020, (1.0, 2.0, 3.0))]
+
     def test_track_from_track_items(self) -> None:
         time1 = KmlDateTime(
             dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC),
