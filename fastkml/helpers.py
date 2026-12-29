@@ -31,7 +31,10 @@ They form the implementation layer for the declarative approach defined by the r
 """
 
 import logging
+import re
 from collections.abc import Callable
+from collections.abc import Iterable
+from collections.abc import Sequence
 from enum import Enum
 from operator import attrgetter
 from typing import TYPE_CHECKING
@@ -42,6 +45,7 @@ from typing import cast
 from fastkml import config
 from fastkml.enums import Verbosity
 from fastkml.exceptions import KMLParseError
+from fastkml.exceptions import KMLWriteError
 from fastkml.types import CDATA
 from fastkml.types import Element
 
@@ -51,6 +55,7 @@ __all__ = [
     "attribute_int_kwarg",
     "attribute_text_kwarg",
     "bool_subelement",
+    "check_xml_characters",
     "clean_string",
     "datetime_subelement",
     "datetime_subelement_kwarg",
@@ -87,6 +92,40 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _T = TypeVar("_T")
+
+# everything outside of the Char production of XML 1.0
+_NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+
+
+def check_xml_characters(obj: "_XMLObject", *, attr_name: str) -> None:
+    """
+    Reject characters which XML does not allow.
+
+    The backends either fail on them or write a document which cannot be read.
+
+    Parameters
+    ----------
+    obj : _XMLObject
+        The object which is written.
+    attr_name : str
+        The name of the attribute, a string or a list of strings are checked.
+
+    Raises
+    ------
+    KMLWriteError
+        If the attribute holds such a character.
+
+    """
+    value = getattr(obj, attr_name, None)
+    is_list = isinstance(value, Sequence) and not isinstance(value, str)
+    items: Iterable[object] = value if is_list else (value,)
+    for item in items:
+        if isinstance(item, str) and (found := _NOT_XML.search(item)):
+            msg = (
+                f"{type(obj).__name__}.{attr_name} holds U+{ord(found[0]):04X}, "
+                "which XML does not allow"
+            )
+            raise KMLWriteError(msg)
 
 
 def clean_string(value: str | None) -> str | None:
