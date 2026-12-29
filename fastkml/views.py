@@ -15,7 +15,6 @@
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301 USA
 """KML Views."""
 
-import logging
 from typing import Any
 
 from fastkml import config
@@ -34,8 +33,6 @@ from fastkml.registry import RegistryItem
 from fastkml.registry import registry
 
 __all__ = ["Camera", "LatLonAltBox", "Lod", "LookAt", "Region"]
-
-logger = logging.getLogger(__name__)
 
 
 class _AbstractView(TimeMixin, _BaseObject):

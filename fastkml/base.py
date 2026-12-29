@@ -31,7 +31,6 @@ consistent handling of XML operations across the library.
 
 """
 
-import logging
 from typing import Any
 from typing import Self
 
@@ -42,8 +41,6 @@ from fastkml.registry import registry
 from fastkml.types import Element
 from fastkml.validator import validate
 
-logger = logging.getLogger(__name__)
-
 __all__ = ["_XMLObject"]
 
 
@@ -51,7 +48,6 @@ class _XMLObject:
     """XML Baseclass."""
 
     _default_nsid: str = ""
-    _node_name: str = ""
     name_spaces: dict[str, str]
     __kwarg_keys: tuple[str, ...]
 

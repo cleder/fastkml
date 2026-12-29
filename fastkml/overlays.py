@@ -15,7 +15,6 @@
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301 USA
 """Overlays."""
 
-import logging
 from collections.abc import Iterable
 from typing import Any
 
@@ -70,8 +69,6 @@ __all__ = [
     "Size",
     "ViewVolume",
 ]
-
-logger = logging.getLogger(__name__)
 
 
 class _Overlay(_Feature):
@@ -265,7 +262,7 @@ class ViewVolume(_BaseObject):
 
     _default_nsid = config.KML
 
-    left_fow: float | None
+    left_fov: float | None
     # Angle, in degrees, between the camera's viewing direction and the left side
     # of the view volume.
 
