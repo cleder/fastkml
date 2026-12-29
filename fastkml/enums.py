@@ -25,6 +25,7 @@ https://developers.google.com/kml/documentation/kmlreference#kml-fields
 import logging
 from enum import Enum
 from enum import unique
+from typing import Self
 
 __all__ = [
     "AltitudeMode",
@@ -71,7 +72,7 @@ class RelaxedEnum(Enum):
     """
 
     @classmethod
-    def _missing_(cls, value: object) -> "RelaxedEnum":
+    def _missing_(cls, value: object) -> Self:
         assert isinstance(value, str)  # noqa: S101
         value = value.lower()
         for member in cls:
