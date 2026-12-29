@@ -23,14 +23,23 @@ Run this profile with ``pytest --hypothesis-profile=exhaustive``
 from hypothesis import HealthCheck
 from hypothesis import settings
 
+# The tests check that objects survive a round-trip, not how fast they do it.
+# How long an example takes depends on the machine, so no profile has a deadline.
+settings.register_profile("default", deadline=None)
 settings.register_profile(
     "exhaustive",
+    deadline=None,
     max_examples=10_000,
     suppress_health_check=[HealthCheck.too_slow],
 )
 settings.register_profile(
     "coverage",
+    deadline=None,
     max_examples=10,
     suppress_health_check=[HealthCheck.too_slow],
 )
-settings.register_profile("ci", suppress_health_check=[HealthCheck.too_slow])
+settings.register_profile(
+    "ci",
+    deadline=None,
+    suppress_health_check=[HealthCheck.too_slow],
+)

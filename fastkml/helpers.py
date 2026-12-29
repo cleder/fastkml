@@ -32,15 +32,12 @@ They form the implementation layer for the declarative approach defined by the r
 
 import logging
 from collections.abc import Callable
-from collections.abc import Iterable
 from enum import Enum
 from operator import attrgetter
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import TypeVar
 from typing import cast
-
-from pygeoif.types import PointType
 
 from fastkml import config
 from fastkml.enums import Verbosity
@@ -55,17 +52,13 @@ __all__ = [
     "attribute_text_kwarg",
     "bool_subelement",
     "clean_string",
-    "coords_subelement_list",
-    "coords_subelement_list_kwarg",
     "datetime_subelement",
     "datetime_subelement_kwarg",
     "datetime_subelement_list",
-    "datetime_subelement_list_kwarg",
     "enum_attribute",
     "enum_subelement",
     "float_attribute",
     "float_subelement",
-    "get_coord_args",
     "get_ns",
     "get_value",
     "handle_error",
@@ -661,35 +654,6 @@ def datetime_subelement_list(
                 f"{ns}{node_name}",
             )
             subelement.text = str(item)
-
-
-def coords_subelement_list(
-    obj: "_XMLObject",
-    *,
-    element: Element,
-    attr_name: str,
-    node_name: str,
-    precision: int | None,
-    verbosity: Verbosity,
-    default: str | None,
-) -> None:
-    """Create the subelements for a list of KML coordinate values."""
-    if value := get_value(
-        obj,
-        attr_name=attr_name,
-        verbosity=verbosity,
-        default=default,
-    ):
-        for coord in value:
-            ns = get_ns(obj, coord)
-            subelement = config.etree.SubElement(
-                element,
-                f"{ns}{node_name}",
-            )
-            if precision is None:
-                subelement.text = " ".join(str(c) for c in coord)
-            else:
-                subelement.text = " ".join(f"{c:.{precision}f}" for c in coord)
 
 
 def xml_subelement(
@@ -1366,76 +1330,6 @@ def datetime_subelement_kwarg(
     )
 
 
-def datetime_subelement_list_kwarg(
-    *,
-    element: Element,
-    ns: str,
-    name_spaces: dict[str, str],
-    node_name: str,
-    kwarg: str,
-    classes: tuple[type[object], ...],
-    strict: bool,
-) -> dict[str, list["KmlDateTime"]]:
-    """Extract a list of KML datetime values from subelements of an XML element."""
-    args_list: list[KmlDateTime] = []
-    cls = cast("type[KmlDateTime]", classes[0])
-    if subelements := element.findall(f"{ns}{node_name}"):
-        for subelement in subelements:
-            if not (text := (subelement.text or "").strip()):
-                continue
-            try:
-                args_list.append(cls.parse(text))
-            except ValueError as exc:
-                handle_error(
-                    error=exc,
-                    strict=strict,
-                    element=element,
-                    node=subelement,
-                    expected="DateTime",
-                )
-    return {kwarg: args_list} if args_list else {}
-
-
-def get_coord_args(
-    element: Element,
-    subelements: Iterable[Element],
-    strict: bool,
-) -> Iterable[PointType]:
-    """Extract a list of KML coordinate values from subelements of an XML element."""
-    for subelement in subelements:
-        if subelement.text:
-            try:
-                yield cast(
-                    "PointType",
-                    tuple(float(coord) for coord in subelement.text.split()),
-                )
-            except ValueError as exc:
-                handle_error(
-                    error=exc,
-                    strict=strict,
-                    element=element,
-                    node=subelement,
-                    expected="Coordinates",
-                )
-
-
-def coords_subelement_list_kwarg(
-    *,
-    element: Element,
-    ns: str,
-    name_spaces: dict[str, str],
-    node_name: str,
-    kwarg: str,
-    classes: tuple[type[object], ...],
-    strict: bool,
-) -> dict[str, list[PointType]]:
-    """Extract a list of KML coordinate values from subelements of an XML element."""
-    args_list: list[PointType] = []
-    if subelements := element.findall(f"{ns}{node_name}"):
-        args_list = list(get_coord_args(element, subelements, strict))
-    return {kwarg: args_list} if args_list else {}
-
-
 def xml_subelement_kwarg(
     *,
     element: Element,
@@ -1531,58 +1425,6 @@ def xml_subelement_list_kwarg(
     return {kwarg: args_list} if args_list else {}
 
 
-def xml_subelement_list_multi_ns_kwarg(
-    *,
-    element: Element,
-    ns_ids: tuple[str, ...],
-    name_spaces: dict[str, str],
-    node_name: str,
-    kwarg: str,
-    classes: tuple[type[object], ...],
-    strict: bool,
-) -> dict[str, list["_XMLObject"]]:
-    """
-    Return a dictionary with the specified keyword argument and its list of subelements.
-
-    Args:
-    ----
-        element (Element): The XML element to search within.
-        ns_ids (Tuple[str, ...]): The namespace IDs of the XML element.
-        name_spaces (Dict[str, str]): A dictionary mapping namespace prefixes to URIs.
-        node_name (str): The name of the XML node to search for.
-        kwarg (str): The name of the keyword argument to store the found subelements.
-        classes (Tuple[Type[object], ...]): A tuple of classes that represent the types.
-        strict (bool): A flag indicating whether to enforce strict parsing rules.
-
-    Returns:
-    -------
-        Dict[str, List["_XMLObject"]]: A dictionary containing the specified keyword
-            argument and its list of subelements.
-
-    """
-    args_list = []
-    assert node_name is not None  # noqa: S101
-    assert name_spaces is not None  # noqa: S101
-    for name_space in ns_ids:
-        ns = name_spaces.get(name_space, "")
-        for obj_class in cast("tuple[type[_XMLObject], ...]", classes):
-            if subelements := element.findall(
-                f"{ns}{obj_class.get_tag_name()}",
-            ):
-                args_list.extend(
-                    [
-                        obj_class.class_from_element(
-                            ns=ns,
-                            name_spaces=name_spaces,
-                            element=subelement,
-                            strict=strict,
-                        )
-                        for subelement in subelements
-                    ],
-                )
-    return {kwarg: args_list} if args_list else {}
-
-
 def xml_subelement_list_kwarg_ordered(
     *,
     element: Element,
@@ -1596,8 +1438,8 @@ def xml_subelement_list_kwarg_ordered(
     """
     Return subelements in document order, matched across namespaces.
 
-    Unlike ``xml_subelement_list_kwarg``/``xml_subelement_list_multi_ns_kwarg``,
-    which group results by class (i.e. by ``classes`` registration order), this
+    Unlike ``xml_subelement_list_kwarg``,
+    which groups results by class (i.e. by ``classes`` registration order), this
     walks the element's direct children once and matches each against every
     registered class/namespace combination -- preserving the original document
     order and correctly finding classes registered outside the primary

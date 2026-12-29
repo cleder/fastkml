@@ -24,8 +24,12 @@ https://developers.google.com/kml/documentation/time
 """
 
 import re
+from contextlib import suppress
+from datetime import UTC
 from datetime import date
 from datetime import datetime
+from datetime import timedelta
+from datetime import timezone
 from typing import Any
 
 import arrow
@@ -89,6 +93,31 @@ def adjust_date_to_resolution(
         if isinstance(dt, datetime) and resolution != DateTimeResolution.datetime
         else dt
     )
+
+
+def _with_schema_offset(value: datetime) -> datetime:
+    """
+    Convert to an offset which KML can express, if it cannot express the offset.
+
+    The offset of an XML Schema dateTime has no seconds and is at most 14 hours,
+    unlike local mean time. The value is converted to UTC or, if that leaves the
+    `datetime` range, to an offset of 14 hours. A time which is out of range with
+    either is returned unchanged.
+    """
+    offset = value.utcoffset()
+    if offset is None:
+        return value
+    limit = timedelta(hours=14)
+    if not offset % timedelta(minutes=1) and abs(offset) <= limit:
+        return value
+    with suppress(OverflowError):
+        return value.astimezone(UTC)
+    # near year 1 or 9999 the offset of the same sign keeps the time in range
+    target = limit if offset > timedelta(0) else -limit
+    with suppress(OverflowError):
+        wall_time = value.replace(tzinfo=None) + (target - offset)
+        return wall_time.replace(tzinfo=timezone(target))
+    return value
 
 
 class KmlDateTime:
@@ -189,15 +218,17 @@ class KmlDateTime:
     def __str__(self) -> str:
         """Return the KML DateTime string representation of the object."""
         if self.resolution == DateTimeResolution.year:
-            return self.dt.strftime("%Y")
+            return f"{self.dt.year:04d}"
         if self.resolution == DateTimeResolution.year_month:
-            return self.dt.strftime("%Y-%m")
+            return f"{self.dt.year:04d}-{self.dt.month:02d}"
         if self.resolution == DateTimeResolution.date:
             return (
                 self.dt.date().isoformat()
                 if isinstance(self.dt, datetime)
                 else self.dt.isoformat()
             )
+        if isinstance(self.dt, datetime):
+            return _with_schema_offset(self.dt).isoformat()
         return self.dt.isoformat()
 
     @classmethod
