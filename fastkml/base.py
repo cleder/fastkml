@@ -37,6 +37,7 @@ from typing import Self
 
 from fastkml import config
 from fastkml.enums import Verbosity
+from fastkml.helpers import check_xml_characters
 from fastkml.registry import registry
 from fastkml.types import Element
 from fastkml.validator import validate
@@ -194,6 +195,7 @@ class _XMLObject:
 
         """
         for item in registry.get(self.__class__):
+            check_xml_characters(self, attr_name=item.attr_name)
             item.set_element(
                 obj=self,
                 element=element,

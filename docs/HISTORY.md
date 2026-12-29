@@ -6,6 +6,8 @@
   Parsing a `Placemark` with such a geometry failed too.
   The geometry is `None`, as for a `Point`, and is left out when the feature is written.
   A `Polygon` with such an inner boundary keeps its geometry, and only that boundary is left out.
+- Writing a string with a character which XML does not allow, such as `U+0001` or `U+FFFE`, raises `KMLWriteError` with every backend (#621).
+  lxml and pyuppsala raised a `ValueError`, and the standard library wrote a document which could not be read.
 - A `gx:Track` keeps sparse data instead of dropping or zeroing it (#600).
   A position with an empty `gx:coord` is kept, with `TrackItem.coord` and its entry in `Track.coords` set to `None`.
   An empty or missing `gx:angles` gives `None` instead of zero angles, as do NaN angles and empty tuples passed to the constructor, and no `gx:angles` are written for a track without angles.
