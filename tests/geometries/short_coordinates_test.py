@@ -54,6 +54,7 @@ class TestShortCoordinates(StdLibrary):
             '<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark>'
             f"<{tag}><coordinates>{coordinates}</coordinates></{tag}>"
             "</Placemark></kml>",
+            strict=False,
         )
 
         placemark = k.features[0]
@@ -72,6 +73,7 @@ class TestShortCoordinates(StdLibrary):
             f'<{cls.get_tag_name()} xmlns="http://www.opengis.net/kml/2.2">'
             f"<coordinates>{coordinates}</coordinates>"
             f"</{cls.get_tag_name()}>",
+            strict=False,
         )
 
         assert line.geometry is None
@@ -79,13 +81,19 @@ class TestShortCoordinates(StdLibrary):
 
     @pytest.mark.parametrize("coordinates", BAD)
     def test_polygon_outer_boundary(self, coordinates: str) -> None:
-        polygon = Polygon.from_string(_polygon(coordinates, GOOD))
+        polygon = Polygon.from_string(
+            _polygon(coordinates, GOOD),
+            strict=False,
+        )
 
         assert polygon.geometry is None
 
     @pytest.mark.parametrize("coordinates", BAD)
     def test_polygon_inner_boundary(self, coordinates: str) -> None:
-        polygon = Polygon.from_string(_polygon(GOOD, coordinates))
+        polygon = Polygon.from_string(
+            _polygon(GOOD, coordinates),
+            strict=False,
+        )
 
         assert polygon.geometry is not None
         assert not list(polygon.geometry.interiors)

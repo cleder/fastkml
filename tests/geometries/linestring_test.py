@@ -84,17 +84,16 @@ class TestLineString(StdLibrary):
         )
 
     def test_mixed_2d_3d_coordinates_from_string(self) -> None:
-        linestring = LineString.from_string(
-            '<LineString xmlns="http://www.opengis.net/kml/2.2">'
-            "<extrude>1</extrude>"
-            "<tessellate>1</tessellate>"
-            "<coordinates>"
-            "-122.364383,37.824664 -122.364152,37.824322,0"
-            "</coordinates>"
-            "</LineString>",
-        )
-
-        assert not linestring
+        with pytest.raises(exceptions.KMLParseError):
+            LineString.from_string(
+                '<LineString xmlns="http://www.opengis.net/kml/2.2">'
+                "<extrude>1</extrude>"
+                "<tessellate>1</tessellate>"
+                "<coordinates>"
+                "-122.364383,37.824664 -122.364152,37.824322,0"
+                "</coordinates>"
+                "</LineString>",
+            )
 
     def test_mixed_2d_3d_coordinates_from_string_relaxed(self) -> None:
         line_string = LineString.from_string(
@@ -161,11 +160,10 @@ class TestLineString(StdLibrary):
             "-70.65340,-35.33055,1640  -70.64347,-35.34734,1468"
             "</coordinates>"
             "</LineString>",
+            strict=False,
         )
 
-        assert line_string.geometry
-        assert len(line_string.geometry.coords) == 5
-        assert line_string.to_string()
+        assert line_string.geometry is None
 
     def test_from_string_invalid_extrude(self) -> None:
         """Test the from_string method."""

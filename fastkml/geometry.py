@@ -26,6 +26,7 @@ elements.
 """
 
 import logging
+import math
 import re
 from collections.abc import Iterable
 from collections.abc import Sequence
@@ -189,6 +190,29 @@ def coordinates_subelement(
         element.text = _format_coordinates(coords, precision=precision)
 
 
+def _check_tuples(coords: Sequence[tuple[float, ...]]) -> None:
+    """
+    Check that the tuples of a ``coordinates`` element can form a geometry.
+
+    Raises
+    ------
+        ValueError: If the tuples do not all have two or all have three values,
+            or if a value is not finite.
+
+    """
+    if {len(coord) for coord in coords} not in (set(), {2}, {3}):
+        msg = "Coordinates need either two or three values in every tuple"
+        raise ValueError(msg)
+    if not all(math.isfinite(value) for coord in coords for value in coord):
+        msg = "Coordinates need finite values"
+        raise ValueError(msg)
+
+
+def _is_unusable(geometry: "Point | LineString") -> bool:
+    """Check if there are coordinates which do not form a geometry."""
+    return bool(geometry.kml_coordinates) and geometry.geometry is None
+
+
 def subelement_coordinates_kwarg(
     *,
     element: Element,
@@ -226,12 +250,9 @@ def subelement_coordinates_kwarg(
     except AttributeError:
         return {}
     try:
-        return {
-            kwarg: cast(
-                "LineType",
-                [tuple(float(c) for c in latlon.split(",")) for latlon in latlons],
-            ),
-        }
+        coords = [tuple(float(c) for c in latlon.split(",")) for latlon in latlons]
+        _check_tuples(coords)
+        return {kwarg: cast("LineType", coords)}
     except ValueError as error:
         handle_invalid_geometry_error(
             error=error,
@@ -432,8 +453,14 @@ class Point(_Geometry):
         return bool(self.geometry)
 
     def __eq__(self, other: object) -> bool:
-        """Check if the Point objects are equal."""
+        """
+        Check if the Point objects are equal.
+
+        A Point with coordinates which do not form a geometry is equal to nothing.
+        """
         if isinstance(other, Point):
+            if _is_unusable(self) or _is_unusable(other):
+                return False
             return all(
                 getattr(self, attr) == getattr(other, attr)
                 for attr in (
@@ -447,6 +474,32 @@ class Point(_Geometry):
         return super().__eq__(other)
 
     __hash__ = None  # type: ignore[assignment]
+
+    @classmethod
+    def _get_kwargs(
+        cls,
+        *,
+        ns: str,
+        name_spaces: dict[str, str] | None = None,
+        element: Element,
+        strict: bool,
+    ) -> dict[str, Any]:
+        """Leave out the coordinates if they hold more than one tuple."""
+        kwargs = super()._get_kwargs(
+            ns=ns,
+            name_spaces=name_spaces,
+            element=element,
+            strict=strict,
+        )
+        coordinates = kwargs.get("kml_coordinates")
+        if coordinates and len(coordinates.coords) > 1:
+            handle_invalid_geometry_error(
+                error=ValueError("A Point needs exactly one coordinate tuple"),
+                element=element,
+                strict=strict,
+            )
+            del kwargs["kml_coordinates"]
+        return kwargs
 
     @property
     def geometry(self) -> geo.Point | None:
@@ -584,7 +637,7 @@ class LineString(_Geometry):
             f"extrude={self.extrude!r}, "
             f"tessellate={self.tessellate!r}, "
             f"altitude_mode={self.altitude_mode}, "
-            f"geometry={self.geometry!r}, "
+            f"kml_coordinates={self.kml_coordinates!r}, "
             f"**{self._get_splat()!r},"
             ")"
         )
@@ -601,8 +654,15 @@ class LineString(_Geometry):
         return bool(self.geometry)
 
     def __eq__(self, other: object) -> bool:
-        """Check if the LineString objects is equal."""
+        """
+        Check if the LineString objects are equal.
+
+        A LineString with coordinates which do not form a geometry is equal to
+        nothing.
+        """
         if isinstance(other, LineString):
+            if _is_unusable(self) or _is_unusable(other):
+                return False
             return all(
                 getattr(self, attr) == getattr(other, attr)
                 for attr in (
@@ -616,6 +676,36 @@ class LineString(_Geometry):
         return super().__eq__(other)
 
     __hash__ = None  # type: ignore[assignment]
+
+    @classmethod
+    def _get_kwargs(
+        cls,
+        *,
+        ns: str,
+        name_spaces: dict[str, str] | None = None,
+        element: Element,
+        strict: bool,
+    ) -> dict[str, Any]:
+        """Report too few coordinates, which are kept if not ``strict``."""
+        kwargs = super()._get_kwargs(
+            ns=ns,
+            name_spaces=name_spaces,
+            element=element,
+            strict=strict,
+        )
+        coordinates = kwargs.get("kml_coordinates")
+        if coordinates and cls._is_too_short(coordinates.coords):
+            handle_invalid_geometry_error(
+                error=ValueError(f"Too few coordinates for a {cls.__name__}"),
+                element=element,
+                strict=strict,
+            )
+        return kwargs
+
+    @classmethod
+    def _is_too_short(cls, coords: LineType) -> bool:
+        """Check if there are fewer than the two points of a line."""
+        return len(coords) < 2  # noqa: PLR2004
 
     @property
     def geometry(self) -> geo.LineString | None:
@@ -753,6 +843,12 @@ class LinearRing(LineString):
             kml_coordinates=kml_coordinates,
             **kwargs,
         )
+
+    @classmethod
+    def _is_too_short(cls, coords: LineType) -> bool:
+        """Check if there are fewer than four points once the ring is closed."""
+        unclosed = coords[0] != coords[-1]
+        return len(coords) + unclosed < 4  # noqa: PLR2004
 
     @property
     def geometry(self) -> geo.LinearRing | None:
@@ -1036,6 +1132,13 @@ class Polygon(_Geometry):
         """
         return bool(self.outer_boundary)
 
+    def _is_unusable(self) -> bool:
+        """Check if the outer boundary's coordinates do not form a geometry."""
+        if self.outer_boundary is None:
+            return False
+        ring = self.outer_boundary.kml_geometry
+        return ring is not None and _is_unusable(ring)
+
     @property
     def geometry(self) -> geo.Polygon | None:
         """
@@ -1081,14 +1184,22 @@ class Polygon(_Geometry):
             f"extrude={self.extrude!r}, "
             f"tessellate={self.tessellate!r}, "
             f"altitude_mode={self.altitude_mode}, "
-            f"geometry={self.geometry!r}, "
+            f"outer_boundary={self.outer_boundary!r}, "
+            f"inner_boundaries={self.inner_boundaries!r}, "
             f"**{self._get_splat()!r},"
             ")"
         )
 
     def __eq__(self, other: object) -> bool:
-        """Check if the Polygon objects are equal."""
+        """
+        Check if the Polygon objects are equal.
+
+        A Polygon whose outer boundary has coordinates which do not form a geometry
+        is equal to nothing.
+        """
         if isinstance(other, Polygon):
+            if self._is_unusable() or other._is_unusable():
+                return False
             return all(
                 getattr(self, attr) == getattr(other, attr)
                 for attr in (
@@ -1102,6 +1213,29 @@ class Polygon(_Geometry):
         return super().__eq__(other)
 
     __hash__ = None  # type: ignore[assignment]
+
+
+def _inner_boundaries_subelement(
+    obj: _XMLObject,
+    *,
+    element: Element,
+    attr_name: str,
+    node_name: str,
+    precision: int | None,
+    verbosity: Verbosity | None,
+    default: Any,
+) -> None:
+    """Add the inner boundaries, unless there is no outer boundary to cut into."""
+    if getattr(obj, "outer_boundary", None):
+        xml_subelement_list(
+            obj,
+            element=element,
+            attr_name=attr_name,
+            node_name=node_name,
+            precision=precision,
+            verbosity=cast("Verbosity", verbosity),
+            default=default,
+        )
 
 
 registry.register(
@@ -1159,7 +1293,7 @@ registry.register(
         attr_name="inner_boundaries",
         node_name="innerBoundaryIs",
         get_kwarg=xml_subelement_list_kwarg,
-        set_element=xml_subelement_list,
+        set_element=_inner_boundaries_subelement,
     ),
 )
 

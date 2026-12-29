@@ -2,6 +2,12 @@
 
 ## 1.6.0 (unreleased)
 
+- Reject coordinates which do not make a valid geometry when parsing with `strict=True`, the default (#618).
+  A file which parsed before can now raise `KMLParseError`: a `LineString` with one point, a `LinearRing` with fewer than four points once closed, a `Point` with more than one tuple, tuples which do not all have two or all have three values, and `nan` or `inf`.
+  Empty `coordinates` are still accepted.
+  With `strict=False` a short `LineString` or `LinearRing` is kept, and the other coordinates are left out.
+- A `Point`, `LineString`, `LinearRing` or `Polygon` whose coordinates do not form a geometry is equal to nothing, and `repr` shows the coordinates of a line or boundary instead of its `geometry`.
+  A `Polygon` without a usable outer boundary writes no inner boundaries.
 - Fix a `TypeError` when reading the geometry of a `LineString`, `LinearRing` or `Polygon` whose coordinates include a point with a single value.
   Parsing a `Placemark` with such a geometry failed too.
   The geometry is `None`, as for a `Point`, and is left out when the feature is written.

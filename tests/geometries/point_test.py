@@ -299,19 +299,18 @@ class TestPoint(StdLibrary):
         assert point.geometry is None
 
     def test_from_string_invalid_coordinates(self) -> None:
-        point = Point.from_string(
-            '<Point xmlns="http://www.opengis.net/kml/2.2">'
-            "<coordinates>1</coordinates></Point>",
-        )
-
-        assert not point
+        with pytest.raises(KMLParseError):
+            Point.from_string(
+                '<Point xmlns="http://www.opengis.net/kml/2.2">'
+                "<coordinates>1</coordinates></Point>",
+            )
 
     def test_from_string_invalid_coordinates_4d(self) -> None:
-        point = Point.from_string(
-            '<Point xmlns="http://www.opengis.net/kml/2.2">'
-            "<coordinates>1,2,3,4</coordinates></Point>",
-        )
-        assert not point
+        with pytest.raises(KMLParseError):
+            Point.from_string(
+                '<Point xmlns="http://www.opengis.net/kml/2.2">'
+                "<coordinates>1,2,3,4</coordinates></Point>",
+            )
 
     def test_from_string_invalid_coordinates_non_numerical(self) -> None:
         with pytest.raises(
