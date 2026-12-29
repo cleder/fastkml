@@ -31,6 +31,7 @@ import re
 from collections.abc import Iterable
 from collections.abc import Sequence
 from typing import Any
+from typing import ClassVar
 from typing import Final
 from typing import NoReturn
 from typing import cast
@@ -147,7 +148,7 @@ def _format_coordinates(coords: Any, *, precision: int | None) -> str:
         KMLWriteError: If the coordinates have invalid dimensions.
 
     """
-    if not coords or len(coords[0]) not in (2, 3):
+    if not coords or {len(coord) for coord in coords} not in ({2}, {3}):
         msg = f"Invalid dimensions in coordinates '{coords}'"
         raise KMLWriteError(msg)
     if precision is None:
@@ -197,14 +198,17 @@ def _check_tuples(coords: Sequence[tuple[float, ...]]) -> None:
     Raises
     ------
         ValueError: If the tuples do not all have two or all have three values,
-            or if a value is not finite.
+            or if a value is infinite.
+
+    NaN is accepted: pygeoif leaves such a point out of a line, which keeps the
+    rest of a path with a gap in its altitude.
 
     """
     if {len(coord) for coord in coords} not in (set(), {2}, {3}):
         msg = "Coordinates need either two or three values in every tuple"
         raise ValueError(msg)
-    if not all(math.isfinite(value) for coord in coords for value in coord):
-        msg = "Coordinates need finite values"
+    if any(math.isinf(value) for coord in coords for value in coord):
+        msg = "Coordinates cannot be infinite"
         raise ValueError(msg)
 
 
@@ -347,7 +351,46 @@ registry.register(
 )
 
 
-class Point(_Geometry):
+class _CoordinatesGeometry(_Geometry):
+    """A geometry which is defined by a ``coordinates`` element."""
+
+    # whether rejected coordinates stay on the object if not ``strict``
+    _keeps_rejected_coordinates: ClassVar[bool] = False
+
+    @classmethod
+    def _coordinates_error(cls, coords: LineType) -> str | None:
+        """Describe why the coordinates do not suit this geometry."""
+        raise NotImplementedError
+
+    @classmethod
+    def _get_kwargs(
+        cls,
+        *,
+        ns: str,
+        name_spaces: dict[str, str] | None = None,
+        element: Element,
+        strict: bool,
+    ) -> dict[str, Any]:
+        """Check that the coordinates suit this geometry."""
+        kwargs = super()._get_kwargs(
+            ns=ns,
+            name_spaces=name_spaces,
+            element=element,
+            strict=strict,
+        )
+        coordinates = kwargs.get("kml_coordinates")
+        if coordinates and (error := cls._coordinates_error(coordinates.coords)):
+            handle_invalid_geometry_error(
+                error=ValueError(error),
+                element=element,
+                strict=strict,
+            )
+            if not cls._keeps_rejected_coordinates:
+                del kwargs["kml_coordinates"]
+        return kwargs
+
+
+class Point(_CoordinatesGeometry):
     """
     A geographic location defined by longitude, latitude, and (optional) altitude.
 
@@ -476,30 +519,9 @@ class Point(_Geometry):
     __hash__ = None  # type: ignore[assignment]
 
     @classmethod
-    def _get_kwargs(
-        cls,
-        *,
-        ns: str,
-        name_spaces: dict[str, str] | None = None,
-        element: Element,
-        strict: bool,
-    ) -> dict[str, Any]:
-        """Leave out the coordinates if they hold more than one tuple."""
-        kwargs = super()._get_kwargs(
-            ns=ns,
-            name_spaces=name_spaces,
-            element=element,
-            strict=strict,
-        )
-        coordinates = kwargs.get("kml_coordinates")
-        if coordinates and len(coordinates.coords) > 1:
-            handle_invalid_geometry_error(
-                error=ValueError("A Point needs exactly one coordinate tuple"),
-                element=element,
-                strict=strict,
-            )
-            del kwargs["kml_coordinates"]
-        return kwargs
+    def _coordinates_error(cls, coords: LineType) -> str | None:
+        """Report more than one tuple, which would be ignored."""
+        return "A Point needs exactly one coordinate tuple" if len(coords) > 1 else None
 
     @property
     def geometry(self) -> geo.Point | None:
@@ -557,7 +579,7 @@ registry.register(
 )
 
 
-class LineString(_Geometry):
+class LineString(_CoordinatesGeometry):
     """
     Defines a connected set of line segments.
 
@@ -677,35 +699,20 @@ class LineString(_Geometry):
 
     __hash__ = None  # type: ignore[assignment]
 
-    @classmethod
-    def _get_kwargs(
-        cls,
-        *,
-        ns: str,
-        name_spaces: dict[str, str] | None = None,
-        element: Element,
-        strict: bool,
-    ) -> dict[str, Any]:
-        """Report too few coordinates, which are kept if not ``strict``."""
-        kwargs = super()._get_kwargs(
-            ns=ns,
-            name_spaces=name_spaces,
-            element=element,
-            strict=strict,
-        )
-        coordinates = kwargs.get("kml_coordinates")
-        if coordinates and cls._is_too_short(coordinates.coords):
-            handle_invalid_geometry_error(
-                error=ValueError(f"Too few coordinates for a {cls.__name__}"),
-                element=element,
-                strict=strict,
-            )
-        return kwargs
+    _keeps_rejected_coordinates = True
 
     @classmethod
-    def _is_too_short(cls, coords: LineType) -> bool:
+    def _coordinates_error(cls, coords: LineType) -> str | None:
+        """Report too few points; NaN points do not count."""
+        points = [coord for coord in coords if not any(map(math.isnan, coord))]
+        if cls._is_too_short(points):
+            return f"Too few coordinates for a {cls.__name__}"
+        return None
+
+    @classmethod
+    def _is_too_short(cls, points: Sequence[Any]) -> bool:
         """Check if there are fewer than the two points of a line."""
-        return len(coords) < 2  # noqa: PLR2004
+        return len(points) < 2  # noqa: PLR2004
 
     @property
     def geometry(self) -> geo.LineString | None:
@@ -845,10 +852,10 @@ class LinearRing(LineString):
         )
 
     @classmethod
-    def _is_too_short(cls, coords: LineType) -> bool:
+    def _is_too_short(cls, points: Sequence[Any]) -> bool:
         """Check if there are fewer than four points once the ring is closed."""
-        unclosed = coords[0] != coords[-1]
-        return len(coords) + unclosed < 4  # noqa: PLR2004
+        unclosed = bool(points) and points[0] != points[-1]
+        return len(points) + unclosed < 4  # noqa: PLR2004
 
     @property
     def geometry(self) -> geo.LinearRing | None:

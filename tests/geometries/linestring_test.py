@@ -160,10 +160,11 @@ class TestLineString(StdLibrary):
             "-70.65340,-35.33055,1640  -70.64347,-35.34734,1468"
             "</coordinates>"
             "</LineString>",
-            strict=False,
         )
 
-        assert line_string.geometry is None
+        assert line_string.geometry
+        assert len(line_string.geometry.coords) == 5
+        assert line_string.to_string()
 
     def test_from_string_invalid_extrude(self) -> None:
         """Test the from_string method."""
