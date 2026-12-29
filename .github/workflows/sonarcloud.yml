@@ -5,6 +5,15 @@ on:
       - develop
   pull_request:
     types: [opened, synchronize, reopened]
+# A new push cancels the older run for the same branch or pull request.
+# Every run on main and develop gets its own group, so none of them is cancelled.
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{
+    (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   sonarcloud:
     name: SonarCloud
