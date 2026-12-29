@@ -58,6 +58,13 @@ __all__ = [
 ]
 
 
+def _default_state(state: dict[str, Any]) -> dict[str, Any]:
+    """Return an object's state with an unset altitude mode as the KML default."""
+    if state.get("altitude_mode") is None:
+        return {**state, "altitude_mode": AltitudeMode.clamp_to_ground}
+    return state
+
+
 def track_items_to_geometry(track_items: Iterable[TrackItem]) -> geo.LineString:
     """
     Convert a sequence of TrackItems to a LineString geometry.
@@ -237,6 +244,14 @@ class Track(_Geometry):
             f"**{self._get_splat()!r},"
             ")"
         )
+
+    def __eq__(self, other: object) -> bool:
+        """Check equality, treating an unset altitude mode as the KML default."""
+        if self.__class__ is not other.__class__:
+            return False
+        return _default_state(self.__dict__) == _default_state(other.__dict__)
+
+    __hash__ = None  # type: ignore[assignment]
 
     @property
     def geometry(self) -> geo.LineString | None:
@@ -436,6 +451,14 @@ class MultiTrack(_Geometry):
             f"**{self._get_splat()!r},"
             ")"
         )
+
+    def __eq__(self, other: object) -> bool:
+        """Check equality, treating an unset altitude mode as the KML default."""
+        if self.__class__ is not other.__class__:
+            return False
+        return _default_state(self.__dict__) == _default_state(other.__dict__)
+
+    __hash__ = None  # type: ignore[assignment]
 
     @property
     def geometry(self) -> geo.MultiLineString | None:

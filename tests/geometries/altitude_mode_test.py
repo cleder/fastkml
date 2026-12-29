@@ -1,0 +1,198 @@
+# Copyright (C) 2026  Christian Ledermann
+#
+# This library is free software; you can redistribute it and/or modify it under
+# the terms of the GNU Lesser General Public License as published by the Free
+# Software Foundation; either version 2.1 of the License, or (at your option)
+# any later version.
+#
+# This library is distributed in the hope that it will be useful, but WITHOUT
+# ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public License for more
+# details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with this library; if not, write to the Free Software Foundation, Inc.,
+# 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301 USA
+"""Test altitude_mode in geometry equality and repr."""
+
+from typing import Any
+
+import pygeoif.geometry as geo
+import pytest
+
+import fastkml
+from fastkml.enums import AltitudeMode
+from fastkml.enums import Verbosity
+from fastkml.geometry import LinearRing
+from fastkml.geometry import LineString
+from fastkml.geometry import Point
+from fastkml.geometry import Polygon
+from fastkml.gx import MultiTrack
+from fastkml.gx import Track
+from tests.base import StdLibrary
+
+eval_locals = {
+    "Point": geo.Point,
+    "Polygon": geo.Polygon,
+    "LineString": geo.LineString,
+    "LinearRing": geo.LinearRing,
+    "fastkml": fastkml,
+}
+
+GEOMETRIES = [
+    pytest.param(Point, geo.Point(0, 0), id="Point"),
+    pytest.param(LineString, geo.LineString(((0, 0), (1, 1))), id="LineString"),
+    pytest.param(
+        LinearRing,
+        geo.LinearRing(((0, 0), (1, 0), (1, 1), (0, 0))),
+        id="LinearRing",
+    ),
+    pytest.param(
+        Polygon,
+        geo.Polygon(((0, 0), (1, 0), (1, 1), (0, 0))),
+        id="Polygon",
+    ),
+]
+
+
+def _defaults(cls: Any) -> dict[str, Any]:
+    """Return the explicit KML default of each rendering option of a geometry."""
+    defaults: dict[str, Any] = {
+        "extrude": False,
+        "altitude_mode": AltitudeMode.clamp_to_ground,
+    }
+    if cls is not Point:
+        defaults["tessellate"] = False
+    return defaults
+
+
+class TestAltitudeMode(StdLibrary):
+    """Test that the altitude mode is compared and written in the repr."""
+
+    @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
+    def test_repr_with_altitude_mode_can_be_evaluated(
+        self,
+        cls: Any,
+        geometry: Any,
+    ) -> None:
+        """The repr names the module of the enum, so that it can be evaluated."""
+        original = cls(geometry=geometry, altitude_mode=AltitudeMode.absolute)
+
+        assert "altitude_mode=fastkml.enums.AltitudeMode.absolute" in repr(original)
+
+        restored = eval(repr(original), {}, eval_locals)  # noqa: S307
+
+        assert restored == original
+        assert repr(restored) == repr(original)
+
+    @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
+    def test_repr_without_altitude_mode_can_be_evaluated(
+        self,
+        cls: Any,
+        geometry: Any,
+    ) -> None:
+        """A geometry without an altitude mode still has a None in its repr."""
+        original = cls(geometry=geometry)
+
+        assert "altitude_mode=None" in repr(original)
+
+        restored = eval(repr(original), {}, eval_locals)  # noqa: S307
+
+        assert restored == original
+
+    @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
+    def test_repr_with_a_string_altitude_mode(
+        self,
+        cls: Any,
+        geometry: Any,
+    ) -> None:
+        """A non-enum altitude mode is written to the repr as its string."""
+        original = cls(geometry=geometry, altitude_mode="absolute")
+
+        assert "altitude_mode=absolute" in repr(original)
+
+    @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
+    def test_equality_compares_altitude_mode(
+        self,
+        cls: Any,
+        geometry: Any,
+    ) -> None:
+        """Geometries which differ only in their altitude mode are not equal."""
+        absolute = cls(geometry=geometry, altitude_mode=AltitudeMode.absolute)
+        relative = cls(
+            geometry=geometry,
+            altitude_mode=AltitudeMode.relative_to_ground,
+        )
+        without = cls(geometry=geometry)
+
+        assert absolute != relative
+        assert absolute != without
+        assert absolute == cls(
+            geometry=geometry,
+            altitude_mode=AltitudeMode.absolute,
+        )
+        assert without == cls(geometry=geometry)
+
+    @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
+    def test_extra_keyword_attributes_compare_in_both_directions(
+        self,
+        cls: Any,
+        geometry: Any,
+    ) -> None:
+        """An extra keyword attribute makes two geometries unequal either way."""
+        with_extra = cls(geometry=geometry, custom="x")
+        without_extra = cls(geometry=geometry)
+
+        assert with_extra != without_extra
+        assert without_extra != with_extra
+        assert with_extra == cls(geometry=geometry, custom="x")
+
+    @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
+    def test_unset_equals_the_kml_defaults(
+        self,
+        cls: Any,
+        geometry: Any,
+    ) -> None:
+        """An unset rendering option equals its explicit KML default."""
+        unset = cls(geometry=geometry)
+
+        assert unset == cls(geometry=geometry, **_defaults(cls))
+        assert cls(geometry=geometry, **_defaults(cls)) == unset
+
+    @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
+    def test_unset_and_defaults_write_the_same_output(
+        self,
+        cls: Any,
+        geometry: Any,
+    ) -> None:
+        """Terse and verbose output does not tell unset from the default."""
+        unset = cls(geometry=geometry)
+        defaults = cls(geometry=geometry, **_defaults(cls))
+
+        for verbosity in (Verbosity.terse, Verbosity.verbose):
+            assert unset.to_string(verbosity=verbosity) == defaults.to_string(
+                verbosity=verbosity,
+            )
+
+
+class TestTrackAltitudeMode(StdLibrary):
+    """Test that Track and MultiTrack treat an unset altitude mode as the default."""
+
+    @pytest.mark.parametrize("cls", [Track, MultiTrack])
+    def test_unset_equals_the_kml_default(self, cls: Any) -> None:
+        """A track without an altitude mode equals one with clampToGround."""
+        assert cls() == cls(altitude_mode=AltitudeMode.clamp_to_ground)
+        assert cls(altitude_mode=AltitudeMode.clamp_to_ground) == cls()
+
+    def test_track_and_multitrack_are_not_equal(self) -> None:
+        """A Track never equals a MultiTrack, even when both are empty."""
+        assert Track() != MultiTrack()
+        assert MultiTrack() != Track()
+
+    @pytest.mark.parametrize("cls", [Track, MultiTrack])
+    def test_equality_compares_altitude_mode(self, cls: Any) -> None:
+        """A track with another altitude mode is not equal."""
+        assert cls() != cls(altitude_mode=AltitudeMode.absolute)
+        assert cls(altitude_mode=AltitudeMode.absolute) == cls(
+            altitude_mode=AltitudeMode.absolute,
+        )
