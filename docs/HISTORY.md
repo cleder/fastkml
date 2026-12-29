@@ -8,7 +8,7 @@
   Code which expects a `Point` or an angle for every position needs to be changed.
 - `Track.angles` has one entry per position, instead of leaving out items without an angle (#599).
 - The tests no longer fail on slow machines: the Hypothesis tests have no deadline (#491).
-- Remove the unused helpers `xml_subelement_list_multi_ns_kwarg` and `datetime_subelement_list_kwarg`.
+- Remove the unused helpers `xml_subelement_list_multi_ns_kwarg`, `datetime_subelement_list_kwarg` and `coords_subelement_list`.
   Code which imports them needs its own copy.
 - Parsing keeps the order of the file for the features of a `Folder` or `Document`, the geometries of a `MultiGeometry` and the styles of a feature, instead of grouping them by type.
   Code which relies on the grouped order of `features`, `geoms` or `styles` needs to be changed.

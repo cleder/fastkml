@@ -37,7 +37,6 @@ from fastkml.exceptions import KMLParseError
 from fastkml.helpers import _get_boolean_value
 from fastkml.helpers import attribute_enum_kwarg
 from fastkml.helpers import attribute_float_kwarg
-from fastkml.helpers import coords_subelement_list
 from fastkml.helpers import datetime_subelement
 from fastkml.helpers import datetime_subelement_kwarg
 from fastkml.helpers import datetime_subelement_list
@@ -585,24 +584,6 @@ class TestStdLibrary(StdLibrary):
                 classes=(Color,),
                 strict=True,
             )
-
-    def test_coords_subelement_list_verbose_writes_default(self) -> None:
-        """No business rule could be found for this behaviour."""
-        obj = Mock(ns="", angles=None)
-        element = config.etree.Element("Track")
-
-        coords_subelement_list(
-            obj,
-            element=element,
-            attr_name="angles",
-            node_name="angles",
-            precision=None,
-            verbosity=Verbosity.verbose,
-            # pyrefly: ignore[bad-argument-type]
-            default=((0.0, 0.0, 0.0),),  # ty: ignore[invalid-argument-type]
-        )
-
-        assert [child.text for child in element] == ["0.0 0.0 0.0"]
 
     def test_datetime_subelement_verbose_writes_default(self) -> None:
         """No business rule could be found for this behaviour."""

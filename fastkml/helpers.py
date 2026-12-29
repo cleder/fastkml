@@ -55,7 +55,6 @@ __all__ = [
     "attribute_text_kwarg",
     "bool_subelement",
     "clean_string",
-    "coords_subelement_list",
     "coords_subelement_list_kwarg",
     "datetime_subelement",
     "datetime_subelement_kwarg",
@@ -660,35 +659,6 @@ def datetime_subelement_list(
                 f"{ns}{node_name}",
             )
             subelement.text = str(item)
-
-
-def coords_subelement_list(
-    obj: "_XMLObject",
-    *,
-    element: Element,
-    attr_name: str,
-    node_name: str,
-    precision: int | None,
-    verbosity: Verbosity,
-    default: str | None,
-) -> None:
-    """Create the subelements for a list of KML coordinate values."""
-    if value := get_value(
-        obj,
-        attr_name=attr_name,
-        verbosity=verbosity,
-        default=default,
-    ):
-        for coord in value:
-            ns = get_ns(obj, coord)
-            subelement = config.etree.SubElement(
-                element,
-                f"{ns}{node_name}",
-            )
-            if precision is None:
-                subelement.text = " ".join(str(c) for c in coord)
-            else:
-                subelement.text = " ".join(f"{c:.{precision}f}" for c in coord)
 
 
 def xml_subelement(

@@ -29,6 +29,7 @@ from collections.abc import Iterable
 from collections.abc import Sequence
 from copy import copy
 from dataclasses import dataclass
+from dataclasses import replace
 from enum import Enum
 from math import isnan
 from typing import TYPE_CHECKING
@@ -95,6 +96,13 @@ class TrackItem:
     when: KmlDateTime
     coord: geo.Point | None
     angle: Angle | None = None
+
+
+def _without_empty_coord(item: TrackItem) -> TrackItem:
+    """Give an item with a coordinate which holds no point, such as NaN, None."""
+    if item.coord is None or not item.coord.is_empty:
+        return item
+    return replace(item, coord=None)
 
 
 def is_position(item: TrackItem) -> bool:
@@ -449,7 +457,7 @@ def _track_items(
 
 def _reject(when_count: int, coord_count: int) -> None:
     """Raise for timestamps and coordinates which cannot be matched."""
-    msg = f"Cannot match {when_count} whens to {coord_count} coords"
+    msg = f"Cannot match {when_count} non-empty whens to {coord_count} non-empty coords"
     raise ValueError(msg)
 
 
@@ -489,7 +497,7 @@ def build_positions(
     if track_items and (items := list(track_items)):
         kept = [is_position(item) for item in items]
         filters = [] if all(kept) else [(kept, {len(kept)})]
-        return [item for item in items if is_position(item)], filters
+        return [_without_empty_coord(i) for i in items if is_position(i)], filters
     whens = list(whens or ())
     coords = [_none_if_empty(coord) for coord in coords or ()]
     aligned_whens, aligned_coords, aligned_angles, filters = _align(
@@ -560,7 +568,9 @@ def read_positions(
 
     def report(when_count: int, coord_count: int) -> None:
         handle_error(
-            error=ValueError(f"{when_count} when, {coord_count} coord"),
+            error=ValueError(
+                f"{when_count} non-empty when, {coord_count} non-empty coord",
+            ),
             strict=strict,
             element=element,
             node=element,

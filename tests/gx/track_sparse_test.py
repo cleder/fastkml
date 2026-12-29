@@ -97,3 +97,11 @@ class TestSparseTrack(StdLibrary):
         assert track
         assert not track.geometry
         assert Track.from_string(track.to_string()) == track
+
+    def test_empty_point_is_a_missing_coord(self) -> None:
+        item = TrackItem(WHENS[0], geo.Point(float("nan"), float("nan")))
+
+        track = Track(track_items=[item])
+
+        assert track.track_items == [TrackItem(WHENS[0], None)]
+        assert Track.from_string(track.to_string()) == track

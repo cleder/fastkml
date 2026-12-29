@@ -1278,7 +1278,10 @@ class TestTrack(StdLibrary):
         """
         when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
 
-        with pytest.raises(ValueError, match=r"^Cannot match 1 whens to 2 coords$"):
+        with pytest.raises(
+            ValueError,
+            match=r"^Cannot match 1 non-empty whens to 2 non-empty coords$",
+        ):
             Track(whens=[when], coords=[(1, 2), (3, 4)])
 
     @pytest.mark.parametrize(
@@ -1295,7 +1298,10 @@ class TestTrack(StdLibrary):
 
         with pytest.raises(
             ValueError,
-            match=rf"^Cannot match {when_count} whens to {coord_count} coords$",
+            match=(
+                rf"^Cannot match {when_count} non-empty whens "
+                rf"to {coord_count} non-empty coords$"
+            ),
         ):
             Track(
                 whens=[when] * when_count or None,
