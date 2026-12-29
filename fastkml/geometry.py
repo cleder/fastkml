@@ -1014,6 +1014,20 @@ class InnerBoundaryIs(BoundaryIs):
         return "innerBoundaryIs"
 
 
+def _include_geometry(geometry: _XMLObject) -> bool:
+    """Keep empty KML geometries, but not unusable coordinates or empty tracks."""
+    if isinstance(geometry, BoundaryIs):
+        if geometry.kml_geometry is None:
+            return False
+        geometry = geometry.kml_geometry
+    if isinstance(geometry, (Point, LineString, Polygon)):
+        return not _is_unusable(geometry)
+    return isinstance(geometry, MultiGeometry) or bool(geometry)
+
+
+geometry_subelement = partial(xml_subelement, include=_include_geometry)
+
+
 registry.register(
     BoundaryIs,
     item=RegistryItem(
@@ -1022,7 +1036,7 @@ registry.register(
         attr_name="kml_geometry",
         node_name="LinearRing",
         get_kwarg=xml_subelement_kwarg,
-        set_element=xml_subelement,
+        set_element=geometry_subelement,
     ),
 )
 
@@ -1242,6 +1256,7 @@ def _inner_boundaries_subelement(
             precision=precision,
             verbosity=cast("Verbosity", verbosity),
             default=default,
+            include=_include_geometry,
         )
 
 
@@ -1289,7 +1304,7 @@ registry.register(
         attr_name="outer_boundary",
         node_name="outerBoundaryIs",
         get_kwarg=xml_subelement_kwarg,
-        set_element=xml_subelement,
+        set_element=geometry_subelement,
     ),
 )
 registry.register(
@@ -1485,16 +1500,6 @@ class MultiGeometry(_BaseObject):
         return create_multigeometry(
             [geom.geometry for geom in self.kml_geometries if geom.geometry],
         )
-
-
-def _include_geometry(geometry: _XMLObject) -> bool:
-    """Keep empty KML geometries, but not unusable coordinates or empty tracks."""
-    if isinstance(geometry, (Point, LineString, Polygon)):
-        return not _is_unusable(geometry)
-    return isinstance(geometry, MultiGeometry) or bool(geometry)
-
-
-geometry_subelement = partial(xml_subelement, include=_include_geometry)
 
 
 registry.register(

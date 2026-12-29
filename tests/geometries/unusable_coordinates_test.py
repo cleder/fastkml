@@ -194,8 +194,22 @@ class TestUnusableCoordinates(StdLibrary):
     def test_polygon_without_outer_ring_writes_no_inner_rings(self) -> None:
         polygon = Polygon.from_string(_polygon("1 2", GOOD), strict=False)
 
-        assert "Boundary" not in polygon.to_string()
+        xml = polygon.to_string()
+        assert "outerBoundaryIs" in xml
+        assert "innerBoundaryIs" not in xml
+        assert "coordinates" not in xml
         assert polygon.inner_boundaries
+
+    @staticmethod
+    def test_empty_inner_ring_with_an_outer_ring() -> None:
+        polygon = Polygon.from_string(_polygon(GOOD, ""))
+
+        again = Polygon.from_string(polygon.to_string())
+
+        assert len(again.inner_boundaries) == 1
+        assert again.inner_boundaries[0].kml_geometry is not None
+        assert again.inner_boundaries[0].geometry is None
+        assert again.geometry == polygon.geometry
 
     @pytest.mark.parametrize("cls", [Point, LineString, LinearRing])
     def test_unusable_is_never_equal(self, cls: type[Point] | type[LineString]) -> None:

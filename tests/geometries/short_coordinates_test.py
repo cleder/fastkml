@@ -52,7 +52,7 @@ class TestShortCoordinates(StdLibrary):
         """Keep the empty geometry without writing back the rejected coordinates."""
         k = KML.from_string(
             '<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark>'
-            f"<{tag}><coordinates>{coordinates}</coordinates></{tag}>"
+            f'<{tag} id="pending"><coordinates>{coordinates}</coordinates></{tag}>'
             "</Placemark></kml>",
             strict=False,
         )
@@ -60,9 +60,11 @@ class TestShortCoordinates(StdLibrary):
         placemark = k.features[0]
         assert isinstance(placemark, Placemark)
         assert placemark.geometry is None
-        assert tag in k.to_string()
-        assert "coordinates" not in k.to_string()
-        assert KML.from_string(k.to_string()) == k
+        xml = k.to_string()
+        assert tag in xml
+        assert 'id="pending"' in xml
+        assert "coordinates" not in xml
+        assert KML.from_string(xml) == k
 
     @pytest.mark.parametrize("cls", [LineString, LinearRing])
     @pytest.mark.parametrize("coordinates", BAD)

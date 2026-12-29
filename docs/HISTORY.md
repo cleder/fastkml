@@ -4,6 +4,7 @@
 
 - Keep empty geometries in a `Placemark` or `MultiGeometry` when writing (#628).
   This preserves their type, position and attributes, including after a parse with `strict=False` drops unusable coordinates.
+  A polygon keeps an empty outer ring and, if its outer ring is usable, empty inner rings.
 - Reject coordinates which do not make a valid geometry when parsing with `strict=True`, the default (#618).
   A file which parsed before can now raise `KMLParseError`: a `LineString` with one point, a `LinearRing` with fewer than four points once closed, a `Point` with more than one tuple, tuples which do not all have two or all have three values, and `inf`.
   `nan` is still accepted.

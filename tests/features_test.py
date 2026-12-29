@@ -79,13 +79,15 @@ class TestStdLibrary(StdLibrary):
         assert again.geometry is None
         assert again == pm
 
-    def test_placemark_empty_members(self) -> None:
+    @staticmethod
+    def test_placemark_empty_members() -> None:
         """Empty members keep their position and attributes next to a valid point."""
         pm = features.Placemark.from_string(
             '<Placemark xmlns="http://www.opengis.net/kml/2.2"><MultiGeometry>'
             '<Point id="start"><altitudeMode>absolute</altitudeMode></Point>'
             "<Point><coordinates>1,2</coordinates></Point>"
-            "<MultiGeometry><Polygon/></MultiGeometry>"
+            "<MultiGeometry><Polygon><outerBoundaryIs>"
+            '<LinearRing id="ring"/></outerBoundaryIs></Polygon></MultiGeometry>'
             "</MultiGeometry></Placemark>",
         )
 
@@ -98,7 +100,11 @@ class TestStdLibrary(StdLibrary):
         assert first.id == "start"
         assert first.altitude_mode == AltitudeMode.absolute
         assert isinstance(last, geometry.MultiGeometry)
-        assert isinstance(last.kml_geometries[0], geometry.Polygon)
+        polygon = last.kml_geometries[0]
+        assert isinstance(polygon, geometry.Polygon)
+        assert polygon.outer_boundary is not None
+        assert polygon.outer_boundary.kml_geometry is not None
+        assert polygon.outer_boundary.kml_geometry.id == "ring"
 
     def test_placemark_camera_str_roundtrip(self) -> None:
         camera = views.Camera(
