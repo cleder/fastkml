@@ -339,6 +339,13 @@ class TestDateTime(StdLibrary):
 
         assert str(moment) == "2020-05-17"
 
+    def test_str_of_a_date_with_datetime_resolution(self) -> None:
+        """A date has no time to write, whatever resolution is asked for."""
+        moment = KmlDateTime(dt.date(2020, 5, 17))
+        moment.resolution = DateTimeResolution.datetime
+
+        assert str(moment) == "2020-05-17"
+
 
 class _NoOffset(dt.tzinfo):
     def utcoffset(self, _: dt.datetime | None) -> None:
