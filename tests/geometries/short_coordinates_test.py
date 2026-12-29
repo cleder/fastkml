@@ -18,6 +18,8 @@
 
 import pytest
 
+from fastkml import KML
+from fastkml import Placemark
 from fastkml.geometry import LinearRing
 from fastkml.geometry import LineString
 from fastkml.geometry import Polygon
@@ -26,7 +28,7 @@ from tests.base import Pyuppsala
 from tests.base import StdLibrary
 
 GOOD = "0,0 0,9 9,9 0,0"
-# one value per point, and points which have nothing in common
+# a single value per point, and points with differing numbers of values
 BAD = ("1", "1 2", "1,2 3")
 
 
@@ -44,6 +46,21 @@ def _polygon(outer: str, inner: str) -> str:
 
 
 class TestShortCoordinates(StdLibrary):
+    @pytest.mark.parametrize("tag", ["LineString", "LinearRing"])
+    @pytest.mark.parametrize("coordinates", BAD)
+    def test_placemark(self, tag: str, coordinates: str) -> None:
+        """The document parses, and the geometry is not written back."""
+        k = KML.from_string(
+            '<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark>'
+            f"<{tag}><coordinates>{coordinates}</coordinates></{tag}>"
+            "</Placemark></kml>",
+        )
+
+        placemark = k.features[0]
+        assert isinstance(placemark, Placemark)
+        assert placemark.geometry is None
+        assert tag not in k.to_string()
+
     @pytest.mark.parametrize("cls", [LineString, LinearRing])
     @pytest.mark.parametrize("coordinates", BAD)
     def test_line(

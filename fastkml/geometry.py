@@ -928,18 +928,18 @@ class Polygon(_Geometry):
 
     The <coordinates> for polygons must be specified in counterclockwise order.
 
-    The outer boundary is represented by the `outer_boundary_is` attribute,
+    The outer boundary is represented by the `outer_boundary` attribute,
     which is an instance of the `OuterBoundaryIs` class.
-    The inner boundaries are represented by the `inner_boundary_is` attribute,
-    which is an instance of the `InnerBoundaryIs` class.
+    The inner boundaries are represented by the `inner_boundaries` attribute,
+    which is a list of `InnerBoundaryIs` instances.
 
     The `geometry` property returns a `geo.Polygon` object representing the
     geometry of the Polygon.
 
     Example usage::
 
-        polygon = Polygon(outer_boundary_is=outer_boundary,
-            inner_boundary_is=inner_boundary)
+        polygon = Polygon(outer_boundary=outer_boundary,
+            inner_boundaries=[inner_boundary])
         print(polygon.geometry)
 
 
@@ -997,7 +997,7 @@ class Polygon(_Geometry):
         Raises
         ------
         GeometryError:
-            If both outer_boundary_is and geometry are provided.
+            If both outer_boundary and geometry are provided.
 
         Returns
         -------
