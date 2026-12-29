@@ -29,6 +29,7 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 from typing import Any
+from typing import cast
 
 import arrow
 
@@ -219,9 +220,8 @@ class KmlDateTime:
                 if isinstance(self.dt, datetime)
                 else self.dt.isoformat()
             )
-        if isinstance(self.dt, datetime):
-            return _with_schema_offset(self.dt).isoformat()
-        return self.dt.isoformat()
+        # Only a datetime has the datetime resolution.
+        return _with_schema_offset(cast("datetime", self.dt)).isoformat()
 
     @classmethod
     def parse(cls, datestr: str) -> "KmlDateTime":
