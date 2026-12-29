@@ -55,7 +55,6 @@ __all__ = [
     "attribute_text_kwarg",
     "bool_subelement",
     "clean_string",
-    "coords_subelement_list_kwarg",
     "datetime_subelement",
     "datetime_subelement_kwarg",
     "datetime_subelement_list",
@@ -1356,23 +1355,6 @@ def get_coord_args(
                     node=subelement,
                     expected="Coordinates",
                 )
-
-
-def coords_subelement_list_kwarg(
-    *,
-    element: Element,
-    ns: str,
-    name_spaces: dict[str, str],
-    node_name: str,
-    kwarg: str,
-    classes: tuple[type[object], ...],
-    strict: bool,
-) -> dict[str, list[PointType]]:
-    """Extract a list of KML coordinate values from subelements of an XML element."""
-    args_list: list[PointType] = []
-    if subelements := element.findall(f"{ns}{node_name}"):
-        args_list = list(get_coord_args(element, subelements, strict))
-    return {kwarg: args_list} if args_list else {}
 
 
 def xml_subelement_kwarg(
