@@ -24,10 +24,12 @@ https://developers.google.com/kml/documentation/time
 """
 
 import re
+from contextlib import suppress
 from datetime import UTC
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+from datetime import timezone
 from typing import Any
 from typing import cast
 
@@ -96,21 +98,27 @@ def adjust_date_to_resolution(
 
 def _with_schema_offset(value: datetime) -> datetime:
     """
-    Convert to UTC if KML cannot express the UTC offset.
+    Convert to an offset which KML can express, if it cannot express the offset.
 
     The offset of an XML Schema dateTime has no seconds and is at most 14 hours,
-    unlike local mean time. A time too close to either end of the `datetime` range
-    to be converted is returned unchanged.
+    unlike local mean time. The value is converted to UTC or, if that leaves the
+    `datetime` range, to an offset of 14 hours. A time which is out of range with
+    either is returned unchanged.
     """
     offset = value.utcoffset()
-    if offset is None or (
-        not offset % timedelta(minutes=1) and abs(offset) <= timedelta(hours=14)
-    ):
+    if offset is None:
         return value
-    try:
+    limit = timedelta(hours=14)
+    if not offset % timedelta(minutes=1) and abs(offset) <= limit:
+        return value
+    with suppress(OverflowError):
         return value.astimezone(UTC)
-    except OverflowError:
-        return value
+    # near year 1 or 9999 the offset of the same sign keeps the time in range
+    target = limit if offset > timedelta(0) else -limit
+    with suppress(OverflowError):
+        wall_time = value.replace(tzinfo=None) + (target - offset)
+        return wall_time.replace(tzinfo=timezone(target))
+    return value
 
 
 class KmlDateTime:

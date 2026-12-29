@@ -96,7 +96,8 @@ KML can only express a UTC offset in hours and minutes, up to 14 hours either wa
 Dates before standard time often have local mean time offsets outside this, such as `+00:53:28` for Berlin.
 fastkml writes these in UTC.
 The moment stays the same, but the written time, and possibly the date and year, differ from the local ones.
-If converting would leave the `datetime` range, close to year 1 or 9999, the value is written unchanged and cannot be read back.
+If UTC would leave the `datetime` range, close to year 1 or 9999, the value is written with an offset of 14 hours instead.
+A value which is out of range with either is written unchanged, which is not valid KML and may not be readable.
 
 ## Precision-aware KmlDateTime versus raw datetime values
 
