@@ -77,7 +77,7 @@ def track_items_to_geometry(track_items: Iterable[TrackItem]) -> geo.LineString:
 
     """
     return geo.LineString.from_points(
-        *[item.coord for item in track_items if item.coord is not None],
+        *[item.coord for item in track_items if item.coord],
     )
 
 
@@ -112,7 +112,7 @@ class Track(_Geometry):
         track_items: Iterable[TrackItem] | None = None,
         whens: Iterable[KmlDateTime | None] | None = None,
         coords: Iterable[PointType | None] | None = None,
-        angles: Iterable[PointType] | None = None,
+        angles: Iterable[PointType | None] | None = None,
         extended_data: "ExtendedData | None" = None,
         **kwargs: Any,
     ) -> None:
@@ -136,14 +136,15 @@ class Track(_Geometry):
         whens : Optional[Iterable[Optional[KmlDateTime]]], optional
             The timestamps of the track items, by default None. With as many
             timestamps as coordinates, a timestamp that is None leaves out its
-            position, as a coordinate that is None does.
+            position, together with its angles and array values.
         coords : Optional[Iterable[Optional[PointType]]], optional
-            The coordinates of the track items, by default None. A position
-            that is None is left out, together with its timestamp, angles and
-            array values. If there are more coordinates than timestamps and the
-            others match the timestamps, the None entries are ignored.
-        angles : Optional[Iterable[PointType]], optional
-            The angles of the track items, by default None
+            The coordinates of the track items, by default None. None means
+            that there is no coordinate for that time. If there are more
+            coordinates than timestamps and the others match the timestamps,
+            the None entries are ignored.
+        angles : Optional[Iterable[Optional[PointType]]], optional
+            The angles of the track items, by default None. None means that
+            there is no angle for that time.
         extended_data : Optional[ExtendedData], optional
             The extended data of the GX object, by default None
         **kwargs : Any, optional
@@ -270,43 +271,40 @@ class Track(_Geometry):
         return tuple(item.when for item in self.track_items if is_position(item))
 
     @property
-    def coords(self) -> tuple[PointType, ...]:
+    def coords(self) -> tuple[PointType | None, ...]:
         """
         Get the coordinates of the track items.
 
         Returns
         -------
-        Tuple[PointType]
-            The coordinates of the track items.
+        Tuple[Optional[PointType]]
+            One entry per position, None if it has no coordinate.
 
         """
         return tuple(
-            item.coord.coords[0]  # type: ignore[misc]
+            next(iter(item.coord.coords), None) if item.coord else None
             for item in self.track_items
-            if is_position(item) and item.coord and item.coord.coords
+            if is_position(item)
         )
 
     @property
-    def angles(self) -> tuple[PointType, ...]:
+    def angles(self) -> tuple[PointType | None, ...]:
         """
         Get the angles of the track items.
 
         Returns
         -------
-        Tuple[Angle]
-            The angles of the track items, zero angles for the items without
-            one when any item has an angle, so the angles keep their position.
+        Tuple[Optional[PointType]]
+            One entry per position, None if it has no angle. Empty if no position
+            has an angle.
 
         """
-        if not any(
-            item.angle is not None for item in self.track_items if is_position(item)
-        ):
-            return ()
-        return tuple(
-            item.angle.coords if item.angle is not None else (0.0, 0.0, 0.0)
+        angles = tuple(
+            None if item.angle is None else item.angle.coords
             for item in self.track_items
             if is_position(item)
         )
+        return angles if any(angle is not None for angle in angles) else ()
 
     def __bool__(self) -> bool:
         """
