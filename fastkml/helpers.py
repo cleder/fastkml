@@ -704,6 +704,7 @@ def xml_subelement(
     precision: int | None,
     verbosity: Verbosity,
     default: "_XMLObject | None",
+    include: Callable[["_XMLObject"], bool] = bool,
 ) -> None:
     """
     Add a subelement to an XML element based on the value of an attribute of an object.
@@ -717,13 +718,15 @@ def xml_subelement(
         precision (Optional[int]): The precision for formatting numerical values.
         verbosity (Optional[Verbosity]): The verbosity level for the subelement.
         default (Optional["_XMLObject"]): The default value for the attribute (unused).
+        include: Whether to write a child that is present.
 
     Returns:
     -------
         None
 
     """
-    if child_obj := getattr(obj, attr_name, None):
+    child_obj = getattr(obj, attr_name, None)
+    if child_obj is not None and include(child_obj):
         child_element = config.etree.SubElement(
             element,
             f"{child_obj.ns}{child_obj.get_tag_name()}",
@@ -744,6 +747,7 @@ def xml_subelement_list(
     precision: int | None,
     verbosity: Verbosity,
     default: list["_XMLObject"] | None,
+    include: Callable[["_XMLObject"], bool] = bool,
 ) -> None:
     """
     Add subelements to an XML element based on a list attribute of an object.
@@ -757,6 +761,7 @@ def xml_subelement_list(
         precision (Optional[int]): The precision for floating-point values.
         verbosity (Optional[Verbosity]): The verbosity level for the XML output.
         default (Optional[List["_XMLObject"]]): The default value for the attribute.
+        include: Whether to write each child.
 
     Returns:
     -------
@@ -765,7 +770,7 @@ def xml_subelement_list(
     """
     if items := getattr(obj, attr_name, None):
         for item in items:
-            if item:
+            if include(item):
                 child_element = config.etree.SubElement(
                     element,
                     f"{item.ns}{item.get_tag_name()}",

@@ -31,6 +31,7 @@ from fastkml import links
 from fastkml import styles
 from fastkml import times
 from fastkml import views
+from fastkml.enums import AltitudeMode
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -59,6 +60,45 @@ class TestStdLibrary(StdLibrary):
         new_pm = features.Placemark.from_string(str(pm.to_string()))
 
         assert new_pm == pm
+
+    @pytest.mark.parametrize(
+        "tag",
+        ["Point", "LineString", "LinearRing", "Polygon", "MultiGeometry"],
+    )
+    def test_placemark_empty_geometry(self, tag: str) -> None:
+        """An empty geometry is distinct from an absent one."""
+        pm = features.Placemark.from_string(
+            '<Placemark xmlns="http://www.opengis.net/kml/2.2">'
+            f'<{tag} id="pending"/></Placemark>',
+        )
+
+        again = features.Placemark.from_string(pm.to_string())
+
+        assert again.kml_geometry is not None
+        assert not again.kml_geometry
+        assert again.geometry is None
+        assert again == pm
+
+    def test_placemark_empty_members(self) -> None:
+        """Empty members keep their position and attributes next to a valid point."""
+        pm = features.Placemark.from_string(
+            '<Placemark xmlns="http://www.opengis.net/kml/2.2"><MultiGeometry>'
+            '<Point id="start"><altitudeMode>absolute</altitudeMode></Point>'
+            "<Point><coordinates>1,2</coordinates></Point>"
+            "<MultiGeometry><Polygon/></MultiGeometry>"
+            "</MultiGeometry></Placemark>",
+        )
+
+        again = features.Placemark.from_string(pm.to_string())
+
+        assert again == pm
+        assert isinstance(again.kml_geometry, geometry.MultiGeometry)
+        first, _, last = again.kml_geometry.kml_geometries
+        assert isinstance(first, geometry.Point)
+        assert first.id == "start"
+        assert first.altitude_mode == AltitudeMode.absolute
+        assert isinstance(last, geometry.MultiGeometry)
+        assert isinstance(last.kml_geometries[0], geometry.Polygon)
 
     def test_placemark_camera_str_roundtrip(self) -> None:
         camera = views.Camera(
