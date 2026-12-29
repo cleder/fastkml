@@ -365,7 +365,6 @@ class Point(_Geometry):
             id (Optional[str]): The ID of the element.
             target_id (Optional[str]): The target ID of the element.
             extrude (Optional[bool]): Whether to extrude the geometry.
-            tessellate (Optional[bool]): Whether to tessellate the geometry.
             altitude_mode (Optional[AltitudeMode]): The altitude mode of the geometry.
             geometry (Optional[geo.Point]): The geometry object.
             kml_coordinates (Optional[Coordinates]): The KML coordinates of the point.
@@ -555,7 +554,7 @@ class LineString(_Geometry):
 
         Raises:
         ------
-            ValueError: If both `geometry` and `kml_coordinates` are provided.
+            GeometryError: If both `geometry` and `kml_coordinates` are provided.
 
         """
         if geometry is not None and kml_coordinates is not None:
@@ -633,7 +632,7 @@ class LineString(_Geometry):
             return None
         try:
             return geo.LineString.from_coordinates(self.kml_coordinates.coords)
-        except DimensionError:
+        except (DimensionError, TypeError):
             return None
 
 
@@ -763,7 +762,7 @@ class LinearRing(LineString):
         Returns
         -------
             Optional[geo.LinearRing]: The geometry of the LinearRing,
-            or None if kml_coordinates is not set or if there is a DimensionError.
+            or None if kml_coordinates is not set or does not describe a ring.
 
         """
         if not self.kml_coordinates:
@@ -773,7 +772,7 @@ class LinearRing(LineString):
                 "geo.LinearRing",
                 geo.LinearRing.from_coordinates(self.kml_coordinates.coords),
             )
-        except DimensionError:
+        except (DimensionError, TypeError):
             return None
 
 

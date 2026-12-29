@@ -2,6 +2,8 @@
 
 ## 1.6.0 (unreleased)
 
+- Fix a `TypeError` when reading the geometry of a `LineString`, `LinearRing` or `Polygon` whose coordinates have only one value per point.
+  The geometry is `None`, as for a `Point`.
 - The tests no longer fail on slow machines: the Hypothesis tests have no deadline (#491).
 - Remove the unused helpers `xml_subelement_list_multi_ns_kwarg` and `datetime_subelement_list_kwarg`.
   Code which imports them needs its own copy.
