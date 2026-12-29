@@ -31,6 +31,7 @@ from datetime import datetime
 from datetime import timedelta
 from datetime import timezone
 from typing import Any
+from typing import Self
 
 import arrow
 
@@ -232,7 +233,7 @@ class KmlDateTime:
         return self.dt.isoformat()
 
     @classmethod
-    def parse(cls, datestr: str) -> "KmlDateTime":
+    def parse(cls, datestr: str) -> Self:
         """
         Parse a KML DateTime string into a KmlDateTime object.
 
