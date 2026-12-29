@@ -64,6 +64,13 @@ class TestXmlCharacters(StdLibrary):
         with pytest.raises(KMLWriteError, match=r"^SimpleArrayData\.data holds"):
             array.to_string()
 
+    def test_value_in_an_assigned_tuple_is_rejected(self) -> None:
+        array = SimpleArrayData(name="heartrate", data=["1"])
+        array.data = ("1", "\x01")  # type: ignore[assignment]
+
+        with pytest.raises(KMLWriteError, match=r"^SimpleArrayData\.data holds"):
+            array.to_string()
+
     def test_value_set_after_construction_is_rejected(self) -> None:
         placemark = fastkml.Placemark(name="valid")
         placemark.name = "\x01"

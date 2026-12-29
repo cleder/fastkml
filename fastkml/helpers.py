@@ -34,6 +34,7 @@ import logging
 import re
 from collections.abc import Callable
 from collections.abc import Iterable
+from collections.abc import Sequence
 from enum import Enum
 from operator import attrgetter
 from typing import TYPE_CHECKING
@@ -116,7 +117,8 @@ def check_xml_characters(obj: "_XMLObject", *, attr_name: str) -> None:
 
     """
     value = getattr(obj, attr_name, None)
-    items: Iterable[object] = value if isinstance(value, list) else (value,)
+    is_list = isinstance(value, Sequence) and not isinstance(value, str)
+    items: Iterable[object] = value if is_list else (value,)
     for item in items:
         if isinstance(item, str) and (found := _NOT_XML.search(item)):
             msg = (
