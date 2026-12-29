@@ -134,17 +134,16 @@ class Track(_Geometry):
         track_items : Optional[Iterable[TrackItem]], optional
             The track items of the GX object, by default None
         whens : Optional[Iterable[Optional[KmlDateTime]]], optional
-            The timestamps of the track items, by default None. With as many
-            timestamps as coordinates, a timestamp that is None leaves out its
-            position, together with its angles and array values.
+            The timestamps of the track items, by default None. There must be
+            as many timestamps as coordinates. A timestamp that is None leaves out
+            its position, together with its angles and array values.
         coords : Optional[Iterable[Optional[PointType]]], optional
             The coordinates of the track items, by default None. None means
-            that there is no coordinate for that time. If there are more
-            coordinates than timestamps and the others match the timestamps,
-            the None entries are ignored.
+            that there is no coordinate for that time.
         angles : Optional[Iterable[Optional[PointType]]], optional
             The angles of the track items, by default None. None means that
-            there is no angle for that time.
+            there is no angle for that time. If given, there must be one for
+            every timestamp.
         extended_data : Optional[ExtendedData], optional
             The extended data of the GX object, by default None
         **kwargs : Any, optional
@@ -153,12 +152,12 @@ class Track(_Geometry):
         Raises
         ------
         ValueError
-            If both `track_items` and `whens` or `coords` are specified, or if the
-            numbers of `whens` and `coords` cannot be matched.
+            If `track_items` and `whens`, `coords` or `angles` are specified, or if the
+            numbers of `whens`, `coords` and given `angles` differ.
 
         """
-        if (whens or coords) and track_items:
-            msg = "Cannot specify both track_items and whens or coords"
+        if track_items and any((whens, coords, angles)):
+            msg = "Cannot specify both track_items and whens, coords or angles"
             raise ValueError(msg)
         self.track_items, filters = build_positions(
             track_items=track_items,
@@ -282,9 +281,7 @@ class Track(_Geometry):
 
         """
         return tuple(
-            next(iter(item.coord.coords), None) if item.coord else None
-            for item in self.track_items
-            if is_position(item)
+            item.coord_values for item in self.track_items if is_position(item)
         )
 
     @property
@@ -299,9 +296,7 @@ class Track(_Geometry):
 
         """
         return tuple(
-            None if item.angle is None else item.angle.coords
-            for item in self.track_items
-            if is_position(item)
+            item.angle_values for item in self.track_items if is_position(item)
         )
 
     def __bool__(self) -> bool:

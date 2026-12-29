@@ -6,6 +6,8 @@
   A position with an empty `gx:coord` is kept, with `TrackItem.coord` and its entry in `Track.coords` set to `None`.
   An empty or missing `gx:angles` gives `None` instead of zero angles, as do NaN angles and empty tuples passed to the constructor, and no `gx:angles` are written for a track without angles.
   Code which expects a `Point` or an angle for every position needs to be changed.
+- A `MultiGeometry` is true if any of its geometries is, instead of if it has a `geometry`, so that one holding only a track without coordinates is written.
+- Add `TrackItem.coord_values` and `TrackItem.angle_values`, the numbers of a coordinate and an angle, or `None`.
 - `Track.angles` has one entry per position, instead of leaving out items without an angle (#599).
 - The tests no longer fail on slow machines: the Hypothesis tests have no deadline (#491).
 - Remove the unused helpers `xml_subelement_list_multi_ns_kwarg`, `datetime_subelement_list_kwarg`, `coords_subelement_list`, `coords_subelement_list_kwarg` and `get_coord_args`.
@@ -26,20 +28,21 @@
 - An invalid integer attribute, such as `length="abc"` in an `atom:link` or `maxLines` in a `Snippet`, is a parse error (`KMLParseError`) instead of a `ValueError`, or is left out with `strict=False`.
 - Ignore whitespace around numeric and enum attributes, and treat blank ones as absent.
 - A `gx:Track` with different numbers of `when` and `gx:coord` elements is a parse error, or with `strict=False` is matched by position, instead of raising a `ValueError` or mispairing them (#593).
-  Spare empty elements are still ignored.
+  Spare empty elements count too, so a file with a trailing empty `gx:coord` is now rejected with `strict=True` (#619).
+- A number of `gx:angles` elements which differs from the number of `when` elements, and an empty `when`, are parse errors in a `gx:Track` (#619).
 - Fix a `TypeError` when a `gx:angles` element holds more than three values: it is now reported as a parse error, or treated as missing with `strict=False`.
 - Fix empty or invalid `gx:angles` elements being skipped, which moved later angles to earlier track points.
-- Fix `TypeError` and `ValueError` for empty or invalid `gx:coord` elements in a `gx:Track`: invalid values are a parse error, or with `strict=False` the position is left out.
+- Fix `TypeError` and `ValueError` for empty or invalid `gx:coord` elements in a `gx:Track`: an empty one means no data (#600), invalid values are a parse error, or with `strict=False` the position is left out.
 - Convert the documentation to Markdown, rendered with MyST-Parser.
 - Add a copy button to the code blocks in the documentation.
 - Fix `ExtendedData` being dropped when it holds only custom elements added through the registry, and document how to add them (#77).
 - Reject a day without a month, such as `2020--31`, in `KmlDateTime.parse`, and leave out the position of an invalid `when` when a `gx:Track` is parsed with `strict=False`.
-- Leave out the position of an empty `when` in a `gx:Track` instead of raising a `ValueError`.
+- Leave out the position of an empty `when` in a `gx:Track` parsed with `strict=False` instead of raising a `ValueError`.
 - Fix a `gx:Track` moving an angle to an earlier position when written, if a track item before it has no angle: it now gets an empty `gx:angles` element.
 - Leave out `TrackItem`s without a time, with their array values, instead of writing a `gx:Track` which cannot be read back.
   Such items appended to `track_items` later are not written and are left out of `Track.whens`, `Track.coords`, `Track.angles` and `Track.geometry`.
-- `Track` raises a `ValueError` for `whens` and `coords` which cannot be matched, including when only one of them is given, instead of returning an empty track.
-- Fix `Track` moving angles and array values to other positions when it skips a surplus `None` coordinate passed to the constructor.
+- `Track` raises a `ValueError` if the numbers of `whens`, `coords` and given `angles` differ, including by a spare `None` or when only `whens` or `coords` is given, instead of returning an empty track.
+  It also raises one if `angles` are given with `track_items`.
 
 ## 1.5.1 (2026/12/27)
 
