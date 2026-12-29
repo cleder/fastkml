@@ -5,8 +5,9 @@
 - Remove the unused helpers `xml_subelement_list_multi_ns_kwarg` and `datetime_subelement_list_kwarg`.
   Code which imports them needs its own copy.
 - Write a date-time in UTC if its offset has seconds or is over 14 hours, as local mean time can be.
+  Before, such a value could not be read again, or was not valid KML.
   Close to year 1 or 9999, where UTC is out of range, an offset of 14 hours is used instead.
-  It could not be read again, or was not valid KML.
+  Thanks to [zzylos](https://github.com/zzylos) for suggesting this.
 - Parsing keeps the order of the file for the features of a `Folder` or `Document`, the geometries of a `MultiGeometry` and the styles of a feature, instead of grouping them by type.
   Code which relies on the grouped order of `features`, `geoms` or `styles` needs to be changed.
 - Fix an `OverflowError` when comparing date-times whose UTC value is before year 1 or after year 9999.
