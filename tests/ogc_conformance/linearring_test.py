@@ -23,7 +23,10 @@ exception. The correct entry point for a bare geometry fragment is the
 element class's own from_string() (which takes decoded text, not bytes).
 """
 
+import pytest
+
 import fastkml.validator
+from fastkml.exceptions import KMLParseError
 from fastkml.geometry import LinearRing
 from tests.base import Lxml
 from tests.ogc_conformance._helpers import KMLFILEDIR
@@ -38,31 +41,19 @@ class TestLxml(Lxml):
         """
         A coordinate tuple missing its latitude ("-118.0," with nothing after it).
 
-        This is a genuine parser edge case, not just a formatting difference:
         fastkml's coordinate splitting merges the malformed 1D tuple with the
-        next one ("-118.0," + "-118.0,50.0" -> "-118.0,-118.0,50.0"), silently
-        changing the ring from 5 tuples to 4 -- pygeoif then refuses to build a
-        geometry from the result at all (`.geometry` is None). Pinned here as
-        documented, known-lossy behavior, not something to silently accept.
+        next one ("-118.0," + "-118.0,50.0" -> "-118.0,-118.0,50.0"), which mixes
+        2D and 3D tuples. That is rejected, or with ``strict=False`` the
+        coordinates are left out.
         """
-        fixture = KMLFILEDIR / "LinearRingWith1DTuple.kml"
-        expected = fixture.read_bytes()
+        text = (KMLFILEDIR / "LinearRingWith1DTuple.kml").read_text(encoding="utf-8")
 
-        geom = LinearRing.from_string(fixture.read_text(encoding="utf-8"))
-        actual = geom.to_string()
+        with pytest.raises(KMLParseError):
+            LinearRing.from_string(text)
+        geom = LinearRing.from_string(text, strict=False)
 
         assert geom.geometry is None
-        diff = xmldiff(actual, expected)
-        assert diff == [
-            actions.InsertNamespace(prefix=None, uri="http://www.opengis.net/kml/2.2"),
-            actions.DeleteNamespace(prefix="kml"),
-            actions.UpdateTextIn(
-                node="/kml:LinearRing/kml:coordinates[1]",
-                text="-124.0,50.0 -124.0,46.0 -118.0,  -118.0,50.0 -124.0,50.0",
-                oldtext="-124.0,50.0 -124.0,46.0 -118.0,-118.0,50.0 -124.0,50.0",
-            ),
-        ]
-        assert fastkml.validator.validate(file_to_validate=fixture)
+        assert "coordinates" not in geom.to_string()
 
     def test_linear_ring_with_invalid_lat(self) -> None:
         """
