@@ -21,7 +21,6 @@ Controls the behavior of files fetched by a <NetworkLink>.
 https://developers.google.com/kml/documentation/kmlreference#networklinkcontrol
 """
 
-import logging
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
 from typing import Any
@@ -175,8 +174,6 @@ __all__ = [
     "NetworkLinkControl",
     "Update",
 ]
-
-logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=_XMLObject)
 

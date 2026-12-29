@@ -19,7 +19,6 @@ Feature base, Placemark and NetworkLink.
 These are the objects that can be added to a KML file.
 """
 
-import logging
 from collections.abc import Iterable
 from typing import Any
 
@@ -69,8 +68,6 @@ from fastkml.views import LookAt
 from fastkml.views import Region
 
 __all__ = ["NetworkLink", "Placemark", "Snippet"]
-
-logger = logging.getLogger(__name__)
 
 KmlGeometry = (
     Point

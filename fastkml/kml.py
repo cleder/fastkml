@@ -26,7 +26,6 @@ http://schemas.opengis.net/kml/.
 
 """
 
-import logging
 import zipfile
 from collections.abc import Iterable
 from pathlib import Path
@@ -53,8 +52,6 @@ from fastkml.overlays import ScreenOverlay
 from fastkml.registry import RegistryItem
 from fastkml.registry import registry
 from fastkml.types import Element
-
-logger = logging.getLogger(__name__)
 
 kml_children = (
     Folder
