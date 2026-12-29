@@ -22,7 +22,9 @@
 - An invalid integer attribute, such as `length="abc"` in an `atom:link` or `maxLines` in a `Snippet`, is a parse error (`KMLParseError`) instead of a `ValueError`, or is left out with `strict=False`.
 - Ignore whitespace around numeric and enum attributes, and treat blank ones as absent.
 - A `gx:Track` with different numbers of `when` and `gx:coord` elements is a parse error, or with `strict=False` is matched by position, instead of raising a `ValueError` or mispairing them (#593).
-  Spare empty elements are still ignored.
+  Spare empty elements count too, so a file with a trailing empty `gx:coord` is now rejected with `strict=True` (#619).
+- A number of `gx:angles` elements which differs from the number of `when` elements, and an empty `when`, are parse errors in a `gx:Track` (#619).
+- `Track` raises a `ValueError` if the numbers of `whens`, `coords` and given `angles` differ, including by a spare `None`.
 - Fix a `TypeError` when a `gx:angles` element holds more than three values: it is now reported as a parse error, or treated as missing with `strict=False`.
 - Fix empty or invalid `gx:angles` elements being skipped, which moved later angles to earlier track points.
 - Fix `TypeError` and `ValueError` for empty or invalid `gx:coord` elements in a `gx:Track`: invalid values are a parse error, or with `strict=False` the position is left out.
@@ -30,12 +32,11 @@
 - Add a copy button to the code blocks in the documentation.
 - Fix `ExtendedData` being dropped when it holds only custom elements added through the registry, and document how to add them (#77).
 - Reject a day without a month, such as `2020--31`, in `KmlDateTime.parse`, and leave out the position of an invalid `when` when a `gx:Track` is parsed with `strict=False`.
-- Leave out the position of an empty `when` in a `gx:Track` instead of raising a `ValueError`.
+- Leave out the position of an empty `when` in a `gx:Track` parsed with `strict=False` instead of raising a `ValueError`.
 - Fix a `gx:Track` moving an angle to an earlier position when written, if a track item before it has no angle: it now gets an empty `gx:angles` element.
 - Leave out `TrackItem`s without a time, with their array values, instead of writing a `gx:Track` which cannot be read back.
   Such items appended to `track_items` later are not written and are left out of `Track.whens`, `Track.coords`, `Track.angles` and `Track.geometry`.
 - `Track` raises a `ValueError` for `whens` and `coords` which cannot be matched, including when only one of them is given, instead of returning an empty track.
-- Fix `Track` moving angles and array values to other positions when it skips a surplus `None` coordinate passed to the constructor.
 
 ## 1.5.1 (2026/12/27)
 

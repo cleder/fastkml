@@ -134,17 +134,16 @@ class Track(_Geometry):
         track_items : Optional[Iterable[TrackItem]], optional
             The track items of the GX object, by default None
         whens : Optional[Iterable[Optional[KmlDateTime]]], optional
-            The timestamps of the track items, by default None. With as many
-            timestamps as coordinates, a timestamp that is None leaves out its
-            position, together with its angles and array values.
+            The timestamps of the track items, by default None. There must be
+            as many timestamps as coordinates. A timestamp that is None leaves out
+            its position, together with its angles and array values.
         coords : Optional[Iterable[Optional[PointType]]], optional
             The coordinates of the track items, by default None. None means
-            that there is no coordinate for that time. If there are more
-            coordinates than timestamps and the others match the timestamps,
-            the None entries are ignored.
+            that there is no coordinate for that time.
         angles : Optional[Iterable[Optional[PointType]]], optional
             The angles of the track items, by default None. None means that
-            there is no angle for that time.
+            there is no angle for that time. If given, there must be one for
+            every timestamp.
         extended_data : Optional[ExtendedData], optional
             The extended data of the GX object, by default None
         **kwargs : Any, optional
@@ -154,7 +153,7 @@ class Track(_Geometry):
         ------
         ValueError
             If both `track_items` and `whens` or `coords` are specified, or if the
-            numbers of `whens` and `coords` cannot be matched.
+            numbers of `whens`, `coords` and given `angles` differ.
 
         """
         if (whens or coords) and track_items:

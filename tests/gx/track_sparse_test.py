@@ -18,8 +18,8 @@
 import datetime as dt
 
 import pygeoif.geometry as geo
+import pytest
 
-from fastkml.gx import Angle
 from fastkml.gx import Track
 from fastkml.gx import TrackItem
 from fastkml.times import KmlDateTime
@@ -86,10 +86,9 @@ class TestSparseTrack(StdLibrary):
         assert track.track_items == [TrackItem(WHENS[0], geo.Point(1, 2))]
         assert "angles" not in track.to_string()
 
-    def test_shorter_angles_leave_the_rest_missing(self) -> None:
-        track = Track(whens=WHENS[:2], coords=[(1, 2), (3, 4)], angles=[(5, 0)])
-
-        assert [item.angle for item in track.track_items] == [Angle(5), None]
+    def test_shorter_angles_are_rejected(self) -> None:
+        with pytest.raises(ValueError, match="Cannot match 2 whens to 1 angles"):
+            Track(whens=WHENS[:2], coords=[(1, 2), (3, 4)], angles=[(5, 0)])
 
     def test_track_without_any_coord_is_kept(self) -> None:
         track = Track(track_items=[TrackItem(WHENS[0], None)])
