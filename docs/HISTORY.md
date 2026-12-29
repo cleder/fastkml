@@ -4,12 +4,16 @@
 
 - A `gx:Track` keeps sparse data instead of dropping or zeroing it (#600).
   A position with an empty `gx:coord` is kept, with `TrackItem.coord` and its entry in `Track.coords` set to `None`.
-  An empty or missing `gx:angles` gives `None` instead of zero angles, and no `gx:angles` are written for a track without angles.
+  An empty or missing `gx:angles` gives `None` instead of zero angles, as do NaN angles and empty tuples passed to the constructor, and no `gx:angles` are written for a track without angles.
   Code which expects a `Point` or an angle for every position needs to be changed.
 - `Track.angles` has one entry per position, instead of leaving out items without an angle (#599).
 - The tests no longer fail on slow machines: the Hypothesis tests have no deadline (#491).
 - Remove the unused helpers `xml_subelement_list_multi_ns_kwarg`, `datetime_subelement_list_kwarg`, `coords_subelement_list`, `coords_subelement_list_kwarg` and `get_coord_args`.
   Code which imports them needs its own copy.
+- Write a date-time in UTC if its offset has seconds or is over 14 hours, as local mean time can be.
+  Before, such a value could not be read again, or was not valid KML.
+  Close to year 1 or 9999, where UTC is out of range, an offset of 14 hours is used instead.
+  Thanks to [zzylos](https://github.com/zzylos) for suggesting this.
 - Parsing keeps the order of the file for the features of a `Folder` or `Document`, the geometries of a `MultiGeometry` and the styles of a feature, instead of grouping them by type.
   Code which relies on the grouped order of `features`, `geoms` or `styles` needs to be changed.
 - Fix an `OverflowError` when comparing date-times whose UTC value is before year 1 or after year 9999.
