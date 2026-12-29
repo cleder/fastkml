@@ -18,5 +18,10 @@ reviews:
 chat:
   auto_reply: true
 knowledge_base:
-  scope: "global"
+  learnings:
+    scope: "global"
+  issues:
+    scope: "global"
+  pull_requests:
+    scope: "global"
 ...

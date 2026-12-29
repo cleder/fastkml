@@ -1312,8 +1312,18 @@ class MultiGeometry(_BaseObject):
         )
 
     def __bool__(self) -> bool:
-        """Return True if the MultiGeometry has a geometry, False otherwise."""
-        return bool(self.geometry)
+        """
+        Check if the MultiGeometry has a geometry worth writing.
+
+        A gx:Track without any coordinate has an empty geometry, but holds data.
+
+        Returns
+        -------
+        bool
+            True if any of the KML geometries is true, False otherwise.
+
+        """
+        return any(self.kml_geometries)
 
     def __repr__(self) -> str:
         """Return a string representation of the MultiGeometry."""

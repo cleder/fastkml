@@ -23,6 +23,7 @@ import pygeoif.geometry as geo
 import pytest
 from dateutil.tz import tzoffset
 from dateutil.tz import tzutc
+from pygeoif.types import PointType
 
 import fastkml
 from fastkml.data import Data
@@ -116,7 +117,7 @@ class TestGetGxGeometry(StdLibrary):
                                 ),
                             ),
                             coord=geo.Point(0.0, 0.0),
-                            angle=Angle(heading=0.0, tilt=0.0, roll=0.0),
+                            angle=None,
                         ),
                         TrackItem(
                             when=KmlDateTime(
@@ -130,7 +131,7 @@ class TestGetGxGeometry(StdLibrary):
                                 ),
                             ),
                             coord=geo.Point(1.0, 0.0),
-                            angle=Angle(heading=0.0, tilt=0.0, roll=0.0),
+                            angle=None,
                         ),
                     ],
                 ),
@@ -148,7 +149,7 @@ class TestGetGxGeometry(StdLibrary):
                                 ),
                             ),
                             coord=geo.Point(0.0, 1.0),
-                            angle=Angle(heading=0.0, tilt=0.0, roll=0.0),
+                            angle=None,
                         ),
                         TrackItem(
                             when=KmlDateTime(
@@ -162,7 +163,7 @@ class TestGetGxGeometry(StdLibrary):
                                 ),
                             ),
                             coord=geo.Point(1.0, 1.0),
-                            angle=Angle(heading=0.0, tilt=0.0, roll=0.0),
+                            angle=None,
                         ),
                     ],
                 ),
@@ -179,7 +180,7 @@ def _track_doc(whens: list[str], coords: list[str], extra: str = "") -> str:
     """
 
 
-def _years_and_coords(track: Track) -> list[tuple[int, tuple[float, ...]]]:
+def _years_and_coords(track: Track) -> list[tuple[int, PointType | None]]:
     years = [when.dt.year for when in track.whens]
     return list(zip(years, track.coords, strict=True))
 
@@ -338,7 +339,7 @@ class TestTrack(StdLibrary):
                         dt=dt.datetime(2010, 5, 28, 2, 2, 35, tzinfo=tzutc()),
                     ),
                     coord=geo.Point(-122.205712, 37.373288, 152.0),
-                    angle=Angle(heading=0.0, tilt=0.0, roll=0.0),
+                    angle=None,
                 ),
                 TrackItem(
                     when=KmlDateTime(
@@ -445,7 +446,7 @@ class TestTrack(StdLibrary):
 
         track = Track.from_string(doc, strict=False)
 
-        assert track.angles == ((0.0, 0.0, 0.0), (1.0, 2.0, 3.0))
+        assert track.angles == (None, (1.0, 2.0, 3.0))
         with pytest.raises(KMLParseError, match="expected: Angles"):
             Track.from_string(doc)
 
@@ -477,7 +478,7 @@ class TestTrack(StdLibrary):
 
         track = Track.from_string(doc, strict=strict)
 
-        assert track.angles == ((0.0, 0.0, 0.0), (1.0, 2.0, 3.0))
+        assert track.angles == (None, (1.0, 2.0, 3.0))
 
     def test_track_from_str_non_numeric_angles_strict(self) -> None:
         doc = """
@@ -492,8 +493,6 @@ class TestTrack(StdLibrary):
     @pytest.mark.parametrize(
         ("coord", "strict"),
         [
-            ("<gx:coord/>", True),
-            ("<gx:coord/>", False),
             ("<gx:coord>1</gx:coord>", False),
             ("<gx:coord>1 2 3 4</gx:coord>", False),
             ("<gx:coord>a b c</gx:coord>", False),
@@ -573,7 +572,7 @@ class TestTrack(StdLibrary):
         with pytest.raises(KMLParseError, match="expected: Coordinates"):
             Track.from_string(doc)
 
-    def test_track_init_none_coord_filters_array_data(self) -> None:
+    def test_track_init_none_coord_keeps_array_data(self) -> None:
         array = SimpleArrayData(name="heartrate", data=["100", "101"])
         schema_data = SchemaData(schema_url="#schema", array_data=[array])
         extended_data = ExtendedData(elements=[schema_data])
@@ -588,7 +587,7 @@ class TestTrack(StdLibrary):
         assert track.extended_data
         filtered = track.extended_data.elements[0]
         assert isinstance(filtered, SchemaData)
-        assert filtered.array_data[0].data == ["101"]
+        assert filtered.array_data[0].data == ["100", "101"]
         assert array.data == ["100", "101"]
 
     def test_track_from_str_empty_when_and_coord(self) -> None:
@@ -670,7 +669,7 @@ class TestTrack(StdLibrary):
         assert [when.dt.year for when in track.whens] == [2021, 2022]
         assert track.geometry == geo.LineString([(4, 5, 6), (7, 8, 9)])
 
-    @pytest.mark.parametrize("bad_coord", ["", "   ", "1", "1 2 3 4"])
+    @pytest.mark.parametrize("bad_coord", ["1", "1 2 3 4"])
     def test_track_from_str_non_strict_skips_wrong_length_coord(
         self,
         bad_coord: str,
@@ -740,7 +739,7 @@ class TestTrack(StdLibrary):
 
         track = Track.from_string(doc, strict=False)
 
-        assert track.angles == ((20, 0, 0), (0, 0, 0))
+        assert track.angles == ((20, 0, 0), None)
 
     def test_track_from_str_non_strict_keeps_short_angles(self) -> None:
         doc = """
@@ -756,7 +755,7 @@ class TestTrack(StdLibrary):
 
         track = Track.from_string(doc, strict=False)
 
-        assert track.angles == ((10, 0, 0), (0, 0, 0))
+        assert track.angles == ((10, 0, 0), None)
 
     def test_track_from_str_non_strict_in_kml(self) -> None:
         doc = """
@@ -821,13 +820,21 @@ class TestTrack(StdLibrary):
             (["bad"], ["1 1", "2 2"], []),
             (["bad", "bad"], ["1 1", "2 2", "3 3"], []),
             (["bad", "2021", "2022"], ["1 1", "2 2", "x"], [(2021, (2, 2))]),
-            (["bad", "2021", "2022"], ["1 1", "2 2", ""], [(2021, (2, 2))]),
+            (
+                ["bad", "2021", "2022"],
+                ["1 1", "2 2", ""],
+                [(2021, (2, 2)), (2022, None)],
+            ),
             (
                 ["9999-12-31T24:00:00", "2021"],
                 ["1 1", "2 2"],
                 [(2021, (2, 2))],
             ),
-            (["2020", "bad", "2022"], ["", "2 2", "3 3"], [(2022, (3, 3))]),
+            (
+                ["2020", "bad", "2022"],
+                ["", "2 2", "3 3"],
+                [(2020, None), (2022, (3, 3))],
+            ),
             (["", "2021"], ["1 1", "2 2"], [(2021, (2, 2))]),
         ],
     )
@@ -886,8 +893,8 @@ class TestTrack(StdLibrary):
     @pytest.mark.parametrize(
         ("whens", "coords", "expected"),
         [
-            (["2001", "", "2003"], ["", "2 2"], [(2003, (2, 2))]),
-            (["", "2002", "2003"], ["1 1", ""], [(2002, (1, 1))]),
+            (["2001", "", "2003"], ["", "2 2"], [(2001, None), (2003, (2, 2))]),
+            (["", "2002", "2003"], ["1 1", ""], [(2002, (1, 1)), (2003, None)]),
         ],
     )
     def test_track_from_str_spare_empty_when(
@@ -1077,7 +1084,7 @@ class TestTrack(StdLibrary):
         parsed = Track.from_string(track.to_string())
 
         assert [item.angle for item in parsed.track_items] == [
-            Angle(),
+            None,
             Angle(5, 5, 5),
         ]
 
@@ -1087,48 +1094,34 @@ class TestTrack(StdLibrary):
 
         assert "angles" not in track.to_string()
 
-    def test_track_item_without_coord_is_left_out(self) -> None:
-        """A position without a coordinate takes its array values with it."""
+    def test_track_item_without_coord_is_kept(self) -> None:
+        """A position without a coordinate keeps its array values."""
         when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
-        schema_data = SchemaData(
-            schema_url="#schema",
-            array_data=[SimpleArrayData(name="heartrate", data=["100", "101"])],
-        )
-        extended_data = ExtendedData(elements=[schema_data])
         item = TrackItem(when=when, coord=geo.Point(3, 4))
-        no_coord = TrackItem(when=when, coord=cast("geo.Point", None))
+        no_coord = TrackItem(when=when, coord=None)
 
         track = Track(
             track_items=[no_coord, item],
-            extended_data=extended_data,
+            extended_data=_heartrate("100", "101"),
         )
 
-        assert track.track_items == [item]
-        assert track.extended_data == ExtendedData(
-            elements=[
-                SchemaData(
-                    schema_url="#schema",
-                    array_data=[SimpleArrayData(name="heartrate", data=["101"])],
-                ),
-            ],
-        )
-        assert schema_data.array_data[0].data == ["100", "101"]
-        assert Track.from_string(track.to_string()).coords == ((3.0, 4.0),)
+        assert track.track_items == [no_coord, item]
+        assert track.extended_data == _heartrate("100", "101")
+        assert Track.from_string(track.to_string()).coords == (None, (3.0, 4.0))
 
-    def test_track_item_without_coord_appended_later_is_not_written(self) -> None:
+    def test_track_item_without_coord_appended_later_is_written(self) -> None:
         when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
         track = Track(
             track_items=[
                 TrackItem(when=when, coord=geo.Point(1, 2), angle=Angle(5, 5, 5)),
             ],
         )
-        no_coord = cast("geo.Point", None)
-        track.track_items.append(TrackItem(when=when, coord=no_coord, angle=Angle()))
+        track.track_items.append(TrackItem(when=when, coord=None))
 
         parsed = Track.from_string(track.to_string())
 
-        assert parsed.whens == (when,)
-        assert parsed.angles == ((5.0, 5.0, 5.0),)
+        assert parsed.coords == ((1.0, 2.0), None)
+        assert parsed.angles == ((5.0, 5.0, 5.0), None)
 
     def test_track_init_surplus_none_coord_keeps_angles_and_array_data(self) -> None:
         """A skipped empty coordinate takes its angles and array values with it."""
@@ -1150,8 +1143,8 @@ class TestTrack(StdLibrary):
         assert track.angles == ((1, 0, 0), (2, 0, 0))
         assert track.extended_data == extended_data("100", "102")
 
-    def test_track_init_nan_coord_filters_array_data(self) -> None:
-        """A NaN coordinate is no coordinate, its array value goes with it."""
+    def test_track_init_nan_coord_keeps_array_data(self) -> None:
+        """A NaN coordinate is no coordinate, its position is kept."""
         when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
 
         track = Track(
@@ -1160,9 +1153,9 @@ class TestTrack(StdLibrary):
             extended_data=_heartrate("100", "101"),
         )
 
-        assert track.coords == ((2, 2),)
-        assert len(track.track_items) == 1
-        assert track.extended_data == _heartrate("101")
+        assert track.coords == (None, (2, 2))
+        assert len(track.track_items) == 2
+        assert track.extended_data == _heartrate("100", "101")
 
     def test_track_write_filters_array_data_of_appended_item(self) -> None:
         """Array values stay with their positions, the track is not modified."""
@@ -1171,7 +1164,7 @@ class TestTrack(StdLibrary):
         track = Track(track_items=[item], extended_data=_heartrate("100", "101"))
         track.track_items.insert(
             0,
-            TrackItem(when=when, coord=cast("geo.Point", None)),
+            TrackItem(when=cast("KmlDateTime", None), coord=geo.Point(3, 4)),
         )
 
         parsed = Track.from_string(track.to_string())
@@ -1255,9 +1248,10 @@ class TestTrack(StdLibrary):
         assert track.coords == ((2, 2),)
 
     def test_track_with_only_unusable_items_is_false(self) -> None:
-        when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
         track = Track()
-        track.track_items.append(TrackItem(when=when, coord=cast("geo.Point", None)))
+        track.track_items.append(
+            TrackItem(when=cast("KmlDateTime", None), coord=geo.Point(1, 2)),
+        )
 
         assert not track
 
@@ -1284,7 +1278,10 @@ class TestTrack(StdLibrary):
         """
         when = KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC))
 
-        with pytest.raises(ValueError, match=r"^Cannot match 1 whens to 2 coords$"):
+        with pytest.raises(
+            ValueError,
+            match=r"^Cannot match 1 non-empty whens to 2 non-empty coords$",
+        ):
             Track(whens=[when], coords=[(1, 2), (3, 4)])
 
     @pytest.mark.parametrize(
@@ -1301,7 +1298,10 @@ class TestTrack(StdLibrary):
 
         with pytest.raises(
             ValueError,
-            match=rf"^Cannot match {when_count} whens to {coord_count} coords$",
+            match=(
+                rf"^Cannot match {when_count} non-empty whens "
+                rf"to {coord_count} non-empty coords$"
+            ),
         ):
             Track(
                 whens=[when] * when_count or None,
