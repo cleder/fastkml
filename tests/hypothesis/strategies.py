@@ -63,6 +63,8 @@ xml_text = partial(
     alphabet=st.characters(
         min_codepoint=1,
         blacklist_categories=("Cc", "Cs"),  # type: ignore[arg-type]
+        # XML does not allow these either
+        blacklist_characters="\ufffe\uffff",
     ),
 )
 
