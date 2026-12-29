@@ -4,6 +4,15 @@
 name: Tests
 on: [push, pull_request]
 
+# A new push cancels the older run for the same branch or pull request.
+# Every run on main and develop gets its own group, so none of them is cancelled.
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{
+    (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   cpython:
     runs-on: ubuntu-latest
@@ -40,11 +49,18 @@ jobs:
         run: |
           python -m pip install --upgrade pip wheel
           pip install -e ".[tests, lxml, pyuppsala]"
-      - name: Test with pytest
+      # Hypothesis tests and coverage are slow, so only Python 3.14 runs them.
+      # Before 3.14 coverage more than doubles the run time.
+      - name: Test with pytest, excluding hypothesis tests
+        if: ${{ matrix.python-version != '3.14' }}
+        run: |
+          pytest tests -m "not hypothesis"
+      - name: Test with pytest and coverage
+        if: ${{ matrix.python-version == '3.14' }}
         run: |
           pytest tests --cov=fastkml --cov=tests --cov-fail-under=95 --cov-report=xml
       - name: "Upload coverage to Codecov"
-        if: ${{ matrix.python-version==3.11 }}
+        if: ${{ matrix.python-version == '3.14' }}
         uses: codecov/codecov-action@v7
         with:
           fail_ci_if_error: true
@@ -66,9 +82,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip wheel
           pip install -e ".[tests, pyuppsala]"
-      - name: Test with pytest
+      - name: Test with pytest, excluding hypothesis tests
         run: |
-          pytest tests
+          pytest tests -m "not hypothesis"
 
   doctest-lxml:
     runs-on: ubuntu-latest
