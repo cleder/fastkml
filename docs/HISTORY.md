@@ -2,6 +2,7 @@
 
 ## 1.6.0 (unreleased)
 
+- The tests no longer fail on slow machines: the Hypothesis tests have no deadline (#491).
 - Remove the unused helpers `xml_subelement_list_multi_ns_kwarg` and `datetime_subelement_list_kwarg`.
   Code which imports them needs its own copy.
 - Parsing keeps the order of the file for the features of a `Folder` or `Document`, the geometries of a `MultiGeometry` and the styles of a feature, instead of grouping them by type.
