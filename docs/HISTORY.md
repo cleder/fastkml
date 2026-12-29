@@ -2,6 +2,8 @@
 
 ## 1.6.0 (unreleased)
 
+- A `TypeError` raised while parsing or validating a file is no longer caught by `KML.parse`, which then parsed the file again without validating it.
+  With the standard library, `parse_and_validate` returns the root element instead of raising a `TypeError`.
 - Writing a string with a character which XML does not allow, such as `U+0001` or `U+FFFE`, raises `KMLWriteError` with every backend (#621).
   lxml and pyuppsala raised a `ValueError`, and the standard library wrote a document which could not be read.
 - A `gx:Track` keeps sparse data instead of dropping or zeroing it (#600).

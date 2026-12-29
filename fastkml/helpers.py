@@ -42,6 +42,7 @@ from typing import Any
 from typing import TypeVar
 from typing import cast
 
+from fastkml import _etree
 from fastkml import config
 from fastkml.enums import Verbosity
 from fastkml.exceptions import KMLParseError
@@ -135,13 +136,6 @@ def clean_string(value: str | None) -> str | None:
     return CDATA(stripped) if isinstance(value, CDATA) else stripped
 
 
-def _element_text(value: str) -> str:
-    """Wrap CDATA values for backends that can write CDATA sections."""
-    if isinstance(value, CDATA) and hasattr(config.etree, "CDATA"):
-        return cast("str", config.etree.CDATA(value))
-    return value
-
-
 def handle_error(
     *,
     error: Exception,
@@ -167,18 +161,8 @@ def handle_error(
         the error message.
 
     """
-    serialized_element = config.etree.tostring(
-        element,
-        encoding="UTF-8",
-    ).decode(
-        "UTF-8",
-    )
-    serialized_node = config.etree.tostring(
-        node,
-        encoding="UTF-8",
-    ).decode(
-        "UTF-8",
-    )
+    serialized_element = _etree.describe(element)
+    serialized_node = _etree.describe(node)
     msg = (
         f"Error parsing '{serialized_node}' in '{serialized_element}'; "
         f"expected: {expected}. \n {error}"
@@ -267,7 +251,7 @@ def node_text(
         verbosity=verbosity,
         default=default,
     ):
-        element.text = _element_text(value)
+        element.text = _etree.element_text(value)
 
 
 def text_subelement(
@@ -304,11 +288,11 @@ def text_subelement(
         verbosity=verbosity,
         default=default,
     ):
-        subelement = config.etree.SubElement(
+        subelement = _etree.subelement(
             element,
             f"{obj.ns}{node_name}",
         )
-        subelement.text = _element_text(value)
+        subelement.text = _etree.element_text(value)
 
 
 def text_subelement_kml(
@@ -345,11 +329,11 @@ def text_subelement_kml(
         verbosity=verbosity,
         default=default,
     ):
-        subelement = config.etree.SubElement(
+        subelement = _etree.subelement(
             element,
             f"{config.KMLNS}{node_name}",
         )
-        subelement.text = _element_text(value)
+        subelement.text = _etree.element_text(value)
 
 
 def text_subelement_list(
@@ -387,11 +371,11 @@ def text_subelement_list(
         default=default,
     ):
         for item in value:
-            subelement = config.etree.SubElement(
+            subelement = _etree.subelement(
                 element,
                 f"{obj.ns}{node_name}",
             )
-            subelement.text = _element_text(item)
+            subelement.text = _etree.element_text(item)
 
 
 def text_attribute(
@@ -480,7 +464,7 @@ def _set_subelement(
     if value is None:
         return
     ns = get_ns(obj, value)
-    subelement = config.etree.SubElement(element, f"{ns or ''}{node_name}")
+    subelement = _etree.subelement(element, f"{ns or ''}{node_name}")
     subelement.text = convert(value)
 
 
@@ -688,7 +672,7 @@ def datetime_subelement_list(
     ):
         for item in value:
             ns = get_ns(obj, item)
-            subelement = config.etree.SubElement(
+            subelement = _etree.subelement(
                 element,
                 f"{ns}{node_name}",
             )
@@ -724,7 +708,7 @@ def xml_subelement(
 
     """
     if child_obj := getattr(obj, attr_name, None):
-        child_element = config.etree.SubElement(
+        child_element = _etree.subelement(
             element,
             f"{child_obj.ns}{child_obj.get_tag_name()}",
         )
@@ -766,7 +750,7 @@ def xml_subelement_list(
     if items := getattr(obj, attr_name, None):
         for item in items:
             if item:
-                child_element = config.etree.SubElement(
+                child_element = _etree.subelement(
                     element,
                     f"{item.ns}{item.get_tag_name()}",
                 )

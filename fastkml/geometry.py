@@ -41,6 +41,7 @@ from pygeoif.types import GeoCollectionType
 from pygeoif.types import GeoType
 from pygeoif.types import LineType
 
+from fastkml import _etree
 from fastkml import config
 from fastkml.abstract_geometry import _Geometry
 from fastkml.base import _XMLObject
@@ -116,12 +117,7 @@ def handle_invalid_geometry_error(
         KMLParseError: If `strict` is True, raise a KMLParseError.
 
     """
-    error_in_xml = config.etree.tostring(
-        element,
-        encoding="UTF-8",
-    ).decode(
-        "UTF-8",
-    )
+    error_in_xml = _etree.describe(element)
     msg = f"Invalid coordinates in '{error_in_xml}' caused by '{error}'"
     logger.error(msg)
     if strict:

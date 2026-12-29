@@ -35,6 +35,7 @@ import logging
 from typing import Any
 from typing import Self
 
+from fastkml import _etree
 from fastkml import config
 from fastkml.enums import Verbosity
 from fastkml.helpers import check_xml_characters
@@ -164,9 +165,7 @@ class _XMLObject:
             The KML object as an Element.
 
         """
-        element: Element = config.etree.Element(
-            f"{self.ns}{self.get_tag_name()}",
-        )
+        element = _etree.element(f"{self.ns}{self.get_tag_name()}")
         self.populate_element(element, precision, verbosity)
         return element
 
@@ -235,17 +234,7 @@ class _XMLObject:
             precision=precision,
             verbosity=verbosity,
         )
-        try:
-            return config.etree.tostring(
-                element,
-                encoding="unicode",
-                pretty_print=prettyprint,
-            )
-        except TypeError:
-            return config.etree.tostring(
-                element,
-                encoding="unicode",
-            )
+        return _etree.to_str(element, pretty=prettyprint)
 
     def validate(self) -> bool | None:
         """
@@ -476,8 +465,5 @@ class _XMLObject:
             ns=ns,
             name_spaces=name_spaces,
             strict=strict,
-            # lxml rejects a `str` with an XML encoding declaration
-            # (`<?xml ... encoding="..."?>`); bytes let it honor the
-            # declared encoding itself.
-            element=config.etree.fromstring(string.encode("utf-8")),
+            element=_etree.from_str(string),
         )
