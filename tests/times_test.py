@@ -339,6 +339,13 @@ class TestDateTime(StdLibrary):
 
         assert str(moment) == "2020-05-17"
 
+    def test_str_of_a_date_with_datetime_resolution(self) -> None:
+        """A date has no time to write, whatever resolution is asked for."""
+        moment = KmlDateTime(dt.date(2020, 5, 17))
+        moment.resolution = DateTimeResolution.datetime
+
+        assert str(moment) == "2020-05-17"
+
 
 class _NoOffset(dt.tzinfo):
     def utcoffset(self, _: dt.datetime | None) -> None:
@@ -372,6 +379,94 @@ class TestDateTimeEquality(StdLibrary):
         value = dt.datetime(2024, 1, 1, 12, tzinfo=_NoOffset())
 
         assert KmlDateTime(value) == KmlDateTime(value)
+
+
+class TestDateTimeSchemaOffset(StdLibrary):
+    """An XML Schema offset has no seconds and is at most 14 hours."""
+
+    @pytest.mark.parametrize(
+        ("offset", "expected"),
+        [
+            (dt.timedelta(minutes=53, seconds=28), "1849-12-31T23:06:32+00:00"),
+            (dt.timedelta(hours=14, minutes=1), "1849-12-31T09:59:00+00:00"),
+            (-dt.timedelta(hours=15, minutes=56), "1850-01-01T15:56:00+00:00"),
+            (dt.timedelta(hours=14), "1850-01-01T00:00:00+14:00"),
+            (-dt.timedelta(hours=14), "1850-01-01T00:00:00-14:00"),
+        ],
+    )
+    def test_written_with_schema_offset(
+        self,
+        offset: dt.timedelta,
+        expected: str,
+    ) -> None:
+        value = dt.datetime(1850, 1, 1, tzinfo=dt.timezone(offset))
+
+        moment = KmlDateTime(value)
+
+        assert str(moment) == expected
+        assert KmlDateTime.parse(str(moment)) == moment
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            (
+                dt.datetime(
+                    1,
+                    1,
+                    1,
+                    tzinfo=dt.timezone(dt.timedelta(minutes=53, seconds=28)),
+                ),
+                "0001-01-01T13:06:32+14:00",
+            ),
+            (
+                dt.datetime(
+                    9999,
+                    12,
+                    31,
+                    23,
+                    59,
+                    tzinfo=dt.timezone(-dt.timedelta(minutes=53, seconds=28)),
+                ),
+                "9999-12-31T10:52:28-14:00",
+            ),
+        ],
+    )
+    def test_written_with_14_hours_if_utc_is_out_of_range(
+        self,
+        value: dt.datetime,
+        expected: str,
+    ) -> None:
+        moment = KmlDateTime(value)
+
+        assert str(moment) == expected
+        assert KmlDateTime.parse(str(moment)) == moment
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            (
+                dt.datetime(1, 1, 1, tzinfo=dt.timezone(dt.timedelta(hours=15))),
+                "0001-01-01T00:00:00+15:00",
+            ),
+            (
+                dt.datetime(
+                    9999,
+                    12,
+                    31,
+                    23,
+                    59,
+                    tzinfo=dt.timezone(-dt.timedelta(hours=15)),
+                ),
+                "9999-12-31T23:59:00-15:00",
+            ),
+        ],
+    )
+    def test_unchanged_if_14_hours_is_out_of_range(
+        self,
+        value: dt.datetime,
+        expected: str,
+    ) -> None:
+        assert str(KmlDateTime(value)) == expected
 
 
 class TestStdLibrary(StdLibrary):
