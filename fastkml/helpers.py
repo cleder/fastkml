@@ -32,15 +32,12 @@ They form the implementation layer for the declarative approach defined by the r
 
 import logging
 from collections.abc import Callable
-from collections.abc import Iterable
 from enum import Enum
 from operator import attrgetter
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import TypeVar
 from typing import cast
-
-from pygeoif.types import PointType
 
 from fastkml import config
 from fastkml.enums import Verbosity
@@ -62,7 +59,6 @@ __all__ = [
     "enum_subelement",
     "float_attribute",
     "float_subelement",
-    "get_coord_args",
     "get_ns",
     "get_value",
     "handle_error",
@@ -1332,29 +1328,6 @@ def datetime_subelement_kwarg(
         convert=cls.parse,
         expected="DateTime",
     )
-
-
-def get_coord_args(
-    element: Element,
-    subelements: Iterable[Element],
-    strict: bool,
-) -> Iterable[PointType]:
-    """Extract a list of KML coordinate values from subelements of an XML element."""
-    for subelement in subelements:
-        if subelement.text:
-            try:
-                yield cast(
-                    "PointType",
-                    tuple(float(coord) for coord in subelement.text.split()),
-                )
-            except ValueError as exc:
-                handle_error(
-                    error=exc,
-                    strict=strict,
-                    element=element,
-                    node=subelement,
-                    expected="Coordinates",
-                )
 
 
 def xml_subelement_kwarg(
