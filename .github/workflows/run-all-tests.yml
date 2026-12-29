@@ -40,11 +40,18 @@ jobs:
         run: |
           python -m pip install --upgrade pip wheel
           pip install -e ".[tests, lxml, pyuppsala]"
+      # Coverage more than doubles the run time before Python 3.14,
+      # so it is only measured there.
       - name: Test with pytest
+        if: ${{ matrix.python-version != '3.14' }}
+        run: |
+          pytest tests
+      - name: Test with pytest and coverage
+        if: ${{ matrix.python-version == '3.14' }}
         run: |
           pytest tests --cov=fastkml --cov=tests --cov-fail-under=95 --cov-report=xml
       - name: "Upload coverage to Codecov"
-        if: ${{ matrix.python-version==3.11 }}
+        if: ${{ matrix.python-version == '3.14' }}
         uses: codecov/codecov-action@v7
         with:
           fail_ci_if_error: true
