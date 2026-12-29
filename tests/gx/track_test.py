@@ -249,7 +249,7 @@ class TestTrack(StdLibrary):
 
         with pytest.raises(
             ValueError,
-            match=r"^Cannot specify both track_items and whens or coords$",
+            match=r"^Cannot specify both track_items and whens, coords or angles$",
         ):
             Track(
                 whens=whens,
@@ -1280,7 +1280,7 @@ class TestTrack(StdLibrary):
 
         with pytest.raises(
             ValueError,
-            match=r"^Cannot specify both track_items and whens or coords$",
+            match=r"^Cannot specify both track_items and whens, coords or angles$",
         ):
             Track(whens=[when], track_items=track_items)
 

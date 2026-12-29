@@ -24,6 +24,7 @@ import pygeoif.geometry as geo
 import pytest
 
 import fastkml
+from fastkml.exceptions import KMLParseError
 from fastkml.geometry import MultiGeometry
 from fastkml.gx import Angle
 from fastkml.gx import MultiTrack
@@ -107,6 +108,24 @@ class TestSparseTrack(StdLibrary):
         assert track.angles == (None,)
         assert track.track_items == [TrackItem(WHENS[0], geo.Point(1, 2))]
         assert "angles" not in track.to_string()
+
+    def test_angles_without_positions_are_an_error(self) -> None:
+        doc = """
+        <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2">
+          <gx:angles>1 2 3</gx:angles>
+        </gx:Track>
+        """
+
+        with pytest.raises(KMLParseError, match="equal numbers of when and angles"):
+            Track.from_string(doc)
+        assert not Track.from_string(doc, strict=False)
+
+    def test_angles_with_track_items_are_rejected(self) -> None:
+        """Otherwise the angles would be silently discarded."""
+        items = [TrackItem(WHENS[0], geo.Point(1, 2))]
+
+        with pytest.raises(ValueError, match="Cannot specify both track_items"):
+            Track(track_items=items, angles=[(1, 0, 0)])
 
     def test_shorter_angles_are_rejected(self) -> None:
         with pytest.raises(ValueError, match="Cannot match 2 whens to 1 angles"):

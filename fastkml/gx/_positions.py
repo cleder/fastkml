@@ -31,7 +31,6 @@ from copy import copy
 from dataclasses import dataclass
 from dataclasses import replace
 from enum import Enum
-from functools import partial
 from math import isnan
 from typing import TYPE_CHECKING
 from typing import Any
@@ -98,6 +97,32 @@ class TrackItem:
     coord: geo.Point | None
     angle: Angle | None = None
 
+    @property
+    def coord_values(self) -> PointType | None:
+        """
+        Get the numbers of the coordinate.
+
+        Returns
+        -------
+        PointType or None
+            The longitude, latitude and any altitude, or None without a point.
+
+        """
+        return next(iter(self.coord.coords), None) if self.coord else None
+
+    @property
+    def angle_values(self) -> PointType | None:
+        """
+        Get the numbers of the angle.
+
+        Returns
+        -------
+        PointType or None
+            The heading, tilt and roll, or None without an angle.
+
+        """
+        return None if self.angle is None else self.angle.coords
+
 
 def _normalise(item: TrackItem) -> TrackItem:
     """Give a coordinate or angle which holds no data, such as NaN, None."""
@@ -115,12 +140,14 @@ def is_position(item: TrackItem) -> bool:
 
 class _Unusable(Enum):
     """
-    Mark an invalid element, which unlike an empty one holds a position.
+    Mark an element without a usable value.
 
-    The readers return it, and _align replaces it with None.
+    That is an invalid gx:coord, or an empty or invalid when. For padding it also
+    stands for a missing gx:coord. None, in contrast, is an empty gx:coord, which
+    means that there is no data for the position.
     """
 
-    INVALID = "invalid"
+    ELEMENT = "element"
 
 
 def _check_values(values: tuple[float, ...], sizes: tuple[int, ...]) -> None:
@@ -185,7 +212,7 @@ def _read_whens(
     *,
     strict: bool,
 ) -> list[KmlDateTime | _Unusable | None]:
-    """Read the when elements, INVALID if empty or not usable."""
+    """Read the when elements, marked if empty or not usable."""
     args_list: list[KmlDateTime | _Unusable | None] = []
     for subelement in element.findall(f"{ns}when"):
         when: KmlDateTime | _Unusable | None = None
@@ -202,7 +229,7 @@ def _read_whens(
                 node=subelement,
                 expected="DateTime",
             )
-            when = _Unusable.INVALID
+            when = _Unusable.ELEMENT
         args_list.append(when)
     return args_list
 
@@ -213,7 +240,7 @@ def _read_coords(
     *,
     strict: bool,
 ) -> list[PointType | _Unusable | None]:
-    """Read the gx:coord elements, None if empty, INVALID if not usable."""
+    """Read the gx:coord elements, None if empty, unusable ones marked."""
     args_list: list[PointType | _Unusable | None] = []
     for subelement in element.findall(f"{ns}coord"):
         coord = _parse_values(
@@ -224,7 +251,7 @@ def _read_coords(
             strict=strict,
         )
         invalid = coord is None and (subelement.text or "").strip()
-        args_list.append(_Unusable.INVALID if invalid else coord)
+        args_list.append(_Unusable.ELEMENT if invalid else coord)
     return args_list
 
 
@@ -337,10 +364,10 @@ def _pad_positions(
     sizes = {len(whens), len(coords)}
     length = max(sizes)
     whens = whens + [None] * (length - len(whens))
-    coords = coords + [_Unusable.INVALID] * (length - len(coords))
-    unusable = (None, _Unusable.INVALID)
+    coords = coords + [_Unusable.ELEMENT] * (length - len(coords))
+    unusable = (None, _Unusable.ELEMENT)
     kept = [
-        when not in unusable and coord is not _Unusable.INVALID
+        when not in unusable and coord is not _Unusable.ELEMENT
         for when, coord in zip(whens, coords, strict=True)
     ]
     return whens, coords, (kept, sizes)
@@ -356,13 +383,13 @@ def _none_if_missing(values: PointType | None) -> PointType | None:
 def _align(
     whens: list[Any],
     coords: list[Any],
-    report: Callable[[int, int], None],
+    report: Callable[[str, int, int], None],
 ) -> tuple[list[Any], list[Any], list[ArrayFilter]]:
     """
     Give timestamps and coordinates one entry per position.
 
-    None marks an empty element and _Unusable.INVALID an invalid one. A position
-    needs a time and is left out if its coordinate is invalid. With equal
+    None marks an empty gx:coord and _Unusable.ELEMENT an unusable element. A
+    position needs a time and is left out if either is unusable. With equal
     numbers of timestamps and coordinates they are matched by position. With
     different numbers `report` is called, and unless it raises, they are matched
     by position, leaving out those without a partner.
@@ -373,8 +400,8 @@ def _align(
         The timestamps.
     coords : list[Any]
         The coordinates.
-    report : Callable[[int, int], None]
-        Called with the numbers of timestamps and coordinates, if they differ.
+    report : Callable[[str, int, int], None]
+        Called if the numbers differ, see `_reject_counts`.
 
     Returns
     -------
@@ -385,14 +412,14 @@ def _align(
     """
     filters: list[ArrayFilter] = []
     if len(whens) != len(coords):
-        report(len(whens), len(coords))
+        report("coords", len(whens), len(coords))
         whens, coords, array_filter = _pad_positions(whens, coords)
         filters.append(array_filter)
     whens = [
-        None if _Unusable.INVALID in (when, coord) else when
+        None if _Unusable.ELEMENT in (when, coord) else when
         for when, coord in zip(whens, coords, strict=True)
     ]
-    coords = [None if coord is _Unusable.INVALID else coord for coord in coords]
+    coords = [None if coord is _Unusable.ELEMENT else coord for coord in coords]
     if None in whens:
         kept = [when is not None for when in whens]
         filters.append((kept, {len(kept)}))
@@ -417,17 +444,20 @@ def _track_items(
     ]
 
 
-def _reject(when_count: int, coord_count: int) -> None:
-    """Raise for different numbers of timestamps and coordinates."""
-    msg = f"Cannot match {when_count} whens to {coord_count} coords"
+def _reject_counts(name: str, when_count: int, count: int) -> None:
+    """Raise for a number of `name` which differs from that of the timestamps."""
+    msg = f"Cannot match {when_count} whens to {count} {name}"
     raise ValueError(msg)
 
 
-def _check_angle_count(when_count: int, angle_count: int) -> None:
-    """Raise for angles of which there is not one for every timestamp."""
+def _check_angle_count(
+    when_count: int,
+    angle_count: int,
+    report: Callable[[str, int, int], None],
+) -> None:
+    """Report angles of which there is not one for every timestamp."""
     if angle_count and angle_count != when_count:
-        msg = f"Cannot match {when_count} whens to {angle_count} angles"
-        raise ValueError(msg)
+        report("angles", when_count, angle_count)
 
 
 def build_positions(
@@ -471,12 +501,8 @@ def build_positions(
     whens = list(whens or ())
     coords = [_none_if_missing(coord) for coord in coords or ()]
     angles = [_none_if_missing(angle) for angle in angles or ()]
-    aligned_whens, aligned_coords, filters = _align(whens, coords, _reject)
-    _check_angle_count(len(whens), len(angles))
-    if all(when is None for when in whens):
-        # no position is left, so neither is any of its array values
-        sizes = {len(whens), len(coords)} - {0}
-        filters = [([False] * max(sizes), sizes)] if sizes else []
+    aligned_whens, aligned_coords, filters = _align(whens, coords, _reject_counts)
+    _check_angle_count(len(whens), len(angles), _reject_counts)
     return _track_items(aligned_whens, aligned_coords, angles), filters
 
 
@@ -530,10 +556,10 @@ def read_positions(
     whens = first(_read_whens, ("kml", "gx", ""))
     coords = first(_read_coords, ("gx", ""))
     angles = first(_read_angles, ("gx", ""))
-    if not (whens or coords):
+    if not (whens or coords or angles):
         return {}
 
-    def report_counts(name: str, when_count: int, count: int) -> None:
+    def report(name: str, when_count: int, count: int) -> None:
         handle_error(
             error=ValueError(f"{when_count} when, {count} {name}"),
             strict=strict,
@@ -543,9 +569,8 @@ def read_positions(
         )
 
     when_count = len(whens)
-    whens, coords, filters = _align(whens, coords, partial(report_counts, "coord"))
-    if angles and len(angles) != when_count:
-        report_counts("angles", when_count, len(angles))
+    whens, coords, filters = _align(whens, coords, report)
+    _check_angle_count(when_count, len(angles), report)
     return {kwarg: _track_items(whens, coords, angles), "array_filters": filters}
 
 
@@ -614,7 +639,7 @@ def write_positions(
         _write_values(
             element,
             f"{obj.ns}coord",
-            next(iter(item.coord.coords), None) if item.coord else None,
+            item.coord_values,
             precision,
         )
     if all(item.angle is None for item in track_items):
@@ -623,7 +648,7 @@ def write_positions(
         _write_values(
             element,
             f"{obj.ns}angles",
-            None if item.angle is None else item.angle.coords,
+            item.angle_values,
             precision,
         )
 

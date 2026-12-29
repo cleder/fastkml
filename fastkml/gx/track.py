@@ -152,12 +152,12 @@ class Track(_Geometry):
         Raises
         ------
         ValueError
-            If both `track_items` and `whens` or `coords` are specified, or if the
+            If `track_items` and `whens`, `coords` or `angles` are specified, or if the
             numbers of `whens`, `coords` and given `angles` differ.
 
         """
-        if (whens or coords) and track_items:
-            msg = "Cannot specify both track_items and whens or coords"
+        if (whens or coords or angles) and track_items:
+            msg = "Cannot specify both track_items and whens, coords or angles"
             raise ValueError(msg)
         self.track_items, filters = build_positions(
             track_items=track_items,
@@ -281,9 +281,7 @@ class Track(_Geometry):
 
         """
         return tuple(
-            next(iter(item.coord.coords), None) if item.coord else None
-            for item in self.track_items
-            if is_position(item)
+            item.coord_values for item in self.track_items if is_position(item)
         )
 
     @property
@@ -298,9 +296,7 @@ class Track(_Geometry):
 
         """
         return tuple(
-            None if item.angle is None else item.angle.coords
-            for item in self.track_items
-            if is_position(item)
+            item.angle_values for item in self.track_items if is_position(item)
         )
 
     def __bool__(self) -> bool:
