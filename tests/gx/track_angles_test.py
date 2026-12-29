@@ -47,8 +47,8 @@ class TestTrackAngles(StdLibrary):
 
         assert [item.angle for item in copy.track_items] == [None, Angle(5, 5, 5)]
 
-    def test_angles_are_empty_without_any_angle(self) -> None:
-        """A track without any angle keeps reporting no angles."""
+    def test_angles_without_any_angle(self) -> None:
+        """A track without any angle still has one entry per position."""
         track_items = [
             TrackItem(
                 when=KmlDateTime(dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.UTC)),
@@ -57,4 +57,4 @@ class TestTrackAngles(StdLibrary):
         ]
         track = Track(track_items=track_items)
 
-        assert track.angles == ()
+        assert track.angles == (None,)

@@ -17,6 +17,8 @@
 
 import datetime as dt
 from collections.abc import Callable
+from typing import TYPE_CHECKING
+from typing import cast
 
 import pygeoif.geometry as geo
 import pytest
@@ -29,6 +31,9 @@ from fastkml.gx import Track
 from fastkml.gx import TrackItem
 from fastkml.times import KmlDateTime
 from tests.base import StdLibrary
+
+if TYPE_CHECKING:
+    from pygeoif.types import PointType
 
 WHENS = tuple(
     KmlDateTime(dt.datetime(2020, 1, day, tzinfo=dt.UTC)) for day in (1, 2, 3)
@@ -99,9 +104,33 @@ class TestSparseTrack(StdLibrary):
     def test_no_angles_are_written_without_any_angle(self) -> None:
         track = Track(whens=WHENS[:1], coords=[(1, 2)])
 
-        assert track.angles == ()
+        assert track.angles == (None,)
         assert track.track_items == [TrackItem(WHENS[0], geo.Point(1, 2))]
         assert "angles" not in track.to_string()
+
+    @pytest.mark.parametrize("angle", [(), (float("nan"), 0, 0)])
+    def test_angle_without_data_is_missing(self, angle: tuple[float, ...]) -> None:
+        """Callers may pass tuples which the type does not allow."""
+        angles = [cast("PointType", angle), cast("PointType", (5,))]
+
+        track = Track(whens=WHENS[:2], coords=[(1, 2), (3, 4)], angles=angles)
+
+        assert track.angles == (None, (5, 0, 0))
+        assert Track.from_string(track.to_string()) == track
+
+    def test_nan_angle_of_a_track_item_is_missing(self) -> None:
+        item = TrackItem(WHENS[0], geo.Point(1, 2), Angle(float("nan")))
+
+        track = Track(track_items=[item])
+
+        assert track.angles == (None,)
+
+    def test_empty_coord_tuple_is_missing(self) -> None:
+        coords = [(1, 2), cast("PointType", ())]
+
+        track = Track(whens=WHENS[:2], coords=coords)
+
+        assert track.coords == ((1, 2), None)
 
     def test_shorter_angles_leave_the_rest_missing(self) -> None:
         track = Track(whens=WHENS[:2], coords=[(1, 2), (3, 4)], angles=[(5, 0)])

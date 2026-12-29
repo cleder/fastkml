@@ -98,11 +98,13 @@ class TrackItem:
     angle: Angle | None = None
 
 
-def _without_empty_coord(item: TrackItem) -> TrackItem:
-    """Give an item with a coordinate which holds no point, such as NaN, None."""
-    if item.coord is None or not item.coord.is_empty:
-        return item
-    return replace(item, coord=None)
+def _normalise(item: TrackItem) -> TrackItem:
+    """Give a coordinate or angle which holds no data, such as NaN, None."""
+    if item.coord is not None and item.coord.is_empty:
+        item = replace(item, coord=None)
+    if item.angle is not None and _none_if_missing(item.angle.coords) is None:
+        item = replace(item, angle=None)
+    return item
 
 
 def is_position(item: TrackItem) -> bool:
@@ -374,11 +376,11 @@ def _pad_positions(
     return whens, coords, (kept, sizes)
 
 
-def _none_if_empty(coord: PointType | None) -> PointType | None:
-    """Treat a coordinate without a point, such as one with NaN, as None."""
-    if coord is None or geo.Point(*coord).is_empty:
+def _none_if_missing(values: PointType | None) -> PointType | None:
+    """Treat an empty coordinate or angle, or one with NaN, as None."""
+    if values is None or not len(values) or any(isnan(value) for value in values):
         return None
-    return coord
+    return values
 
 
 def _align(
@@ -497,13 +499,13 @@ def build_positions(
     if track_items and (items := list(track_items)):
         kept = [is_position(item) for item in items]
         filters = [] if all(kept) else [(kept, {len(kept)})]
-        return [_without_empty_coord(i) for i in items if is_position(i)], filters
+        return [_normalise(item) for item in items if is_position(item)], filters
     whens = list(whens or ())
-    coords = [_none_if_empty(coord) for coord in coords or ()]
+    coords = [_none_if_missing(coord) for coord in coords or ()]
     aligned_whens, aligned_coords, aligned_angles, filters = _align(
         whens,
         coords,
-        list(angles or ()),
+        [_none_if_missing(angle) for angle in angles or ()],
         _reject,
     )
     if all(when is None for when in whens):

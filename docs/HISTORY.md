@@ -4,7 +4,7 @@
 
 - A `gx:Track` keeps sparse data instead of dropping or zeroing it (#600).
   A position with an empty `gx:coord` is kept, with `TrackItem.coord` and its entry in `Track.coords` set to `None`.
-  An empty or missing `gx:angles` gives `None` instead of zero angles, and no `gx:angles` are written for a track without angles.
+  An empty or missing `gx:angles` gives `None` instead of zero angles, as do NaN angles and empty tuples passed to the constructor, and no `gx:angles` are written for a track without angles.
   Code which expects a `Point` or an angle for every position needs to be changed.
 - `Track.angles` has one entry per position, instead of leaving out items without an angle (#599).
 - The tests no longer fail on slow machines: the Hypothesis tests have no deadline (#491).
