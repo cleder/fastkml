@@ -24,6 +24,7 @@ import pygeoif.geometry as geo
 import pytest
 
 import fastkml
+from fastkml.exceptions import KMLParseError
 from fastkml.geometry import MultiGeometry
 from fastkml.gx import Angle
 from fastkml.gx import MultiTrack
@@ -108,6 +109,52 @@ class TestSparseTrack(StdLibrary):
         assert track.track_items == [TrackItem(WHENS[0], geo.Point(1, 2))]
         assert "angles" not in track.to_string()
 
+    def test_angles_without_positions_are_an_error(self) -> None:
+        doc = """
+        <gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2">
+          <gx:angles>1 2 3</gx:angles>
+        </gx:Track>
+        """
+
+        with pytest.raises(KMLParseError, match="equal numbers of when and angles"):
+            Track.from_string(doc)
+        assert not Track.from_string(doc, strict=False)
+
+    def test_angles_with_track_items_are_rejected(self) -> None:
+        """Otherwise the angles would be silently discarded."""
+        items = [TrackItem(WHENS[0], geo.Point(1, 2))]
+
+        with pytest.raises(ValueError, match="Cannot specify both track_items"):
+            Track(track_items=items, angles=[(1, 0, 0)])
+
+    def test_empty_whens_are_reported_once(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Each report holds the whole track, so one per element grows too fast."""
+        doc = """
+        <gx:Track xmlns="http://www.opengis.net/kml/2.2"
+          xmlns:gx="http://www.google.com/kml/ext/2.2">
+          <when/>
+          <when/>
+          <when>2020-01-01T00:00:00Z</when>
+          <gx:coord>1 1</gx:coord>
+          <gx:coord>2 2</gx:coord>
+          <gx:coord>3 3</gx:coord>
+        </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        assert track.coords == ((3, 3),)
+        assert [record.getMessage()[:10] for record in caplog.records] == [
+            "Empty when",
+        ]
+
+    def test_shorter_angles_are_rejected(self) -> None:
+        with pytest.raises(ValueError, match="Cannot match 2 whens to 1 angles"):
+            Track(whens=WHENS[:2], coords=[(1, 2), (3, 4)], angles=[(5, 0)])
+
     @pytest.mark.parametrize("angle", [(), (float("nan"), 0, 0)])
     def test_angle_without_data_is_missing(self, angle: tuple[float, ...]) -> None:
         """Callers may pass tuples which the type does not allow."""
@@ -131,11 +178,6 @@ class TestSparseTrack(StdLibrary):
         track = Track(whens=WHENS[:2], coords=coords)
 
         assert track.coords == ((1, 2), None)
-
-    def test_shorter_angles_leave_the_rest_missing(self) -> None:
-        track = Track(whens=WHENS[:2], coords=[(1, 2), (3, 4)], angles=[(5, 0)])
-
-        assert [item.angle for item in track.track_items] == [Angle(5), None]
 
     def test_track_without_any_coord_is_kept(self) -> None:
         track = Track(track_items=[TrackItem(WHENS[0], None)])
