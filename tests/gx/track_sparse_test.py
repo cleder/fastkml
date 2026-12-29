@@ -16,10 +16,15 @@
 """Test that a gx:Track keeps sparse data."""
 
 import datetime as dt
+from collections.abc import Callable
 
 import pygeoif.geometry as geo
+import pytest
 
+import fastkml
+from fastkml.geometry import MultiGeometry
 from fastkml.gx import Angle
+from fastkml.gx import MultiTrack
 from fastkml.gx import Track
 from fastkml.gx import TrackItem
 from fastkml.times import KmlDateTime
@@ -43,6 +48,18 @@ SPARSE = """
   <gx:angles/>
 </gx:Track>
 """
+
+
+def _in_multi(track: Track) -> MultiGeometry:
+    return MultiGeometry(kml_geometries=[track])
+
+
+def _in_nested_multi(track: Track) -> MultiGeometry:
+    return MultiGeometry(kml_geometries=[_in_multi(track)])
+
+
+def _in_multi_track(track: Track) -> MultiGeometry:
+    return MultiGeometry(kml_geometries=[MultiTrack(tracks=[track])])
 
 
 class TestSparseTrack(StdLibrary):
@@ -105,3 +122,15 @@ class TestSparseTrack(StdLibrary):
 
         assert track.track_items == [TrackItem(WHENS[0], None)]
         assert Track.from_string(track.to_string()) == track
+
+    @pytest.mark.parametrize("wrap", [_in_multi, _in_nested_multi, _in_multi_track])
+    def test_track_without_any_coord_is_written_in_a_multigeometry(
+        self,
+        wrap: Callable[[Track], MultiGeometry],
+    ) -> None:
+        track = Track(track_items=[TrackItem(WHENS[0], None)])
+        placemark = fastkml.Placemark(kml_geometry=wrap(track))
+
+        parsed = fastkml.Placemark.from_string(placemark.to_string())
+
+        assert parsed == placemark
