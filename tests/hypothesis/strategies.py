@@ -77,15 +77,14 @@ kml_datetimes = partial(
     st.builds,
     KmlDateTime,
     dt=st.one_of(
-        st.dates(
-            min_value=dt.date(2000, 1, 1),
-            max_value=dt.date(2050, 1, 1),
-        ),
+        st.dates(),
         st.datetimes(
             allow_imaginary=False,
             timezones=timezones(),
-            min_value=dt.datetime(2000, 1, 1),  # noqa: DTZ001
-            max_value=dt.datetime(2050, 1, 1),  # noqa: DTZ001
+            # A day short of the ends, where a time cannot always be converted
+            # to UTC.
+            min_value=dt.datetime(1, 1, 2),  # noqa: DTZ001
+            max_value=dt.datetime(9999, 12, 30),  # noqa: DTZ001
         ),
     ),
     resolution=st.one_of(

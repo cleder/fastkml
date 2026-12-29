@@ -92,6 +92,13 @@ Be explicit about datetime timezone handling.
 Mixing the two in application logic is a reliable way to create subtle historical playback bugs.
 ````
 
+KML can only express a UTC offset in hours and minutes, up to 14 hours either way.
+Dates before standard time often have local mean time offsets outside this, such as `+00:53:28` for Berlin.
+fastkml writes these in UTC.
+The moment stays the same, but the written time, and possibly the date and year, differ from the local ones.
+If UTC would leave the `datetime` range, close to year 1 or 9999, the value is written with an offset of 14 hours instead.
+A value which is out of range both in UTC and with that offset is written unchanged, which is not valid KML and may not be readable.
+
 ## Precision-aware KmlDateTime versus raw datetime values
 
 Storing resolution alongside the date value is crucial because KML makes a semantic distinction between `2025`, `2025-05`, `2025-05-01`, and a full timestamp.
