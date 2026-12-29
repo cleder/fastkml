@@ -127,6 +127,30 @@ class TestSparseTrack(StdLibrary):
         with pytest.raises(ValueError, match="Cannot specify both track_items"):
             Track(track_items=items, angles=[(1, 0, 0)])
 
+    def test_empty_whens_are_reported_once(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Each report holds the whole track, so one per element grows too fast."""
+        doc = """
+        <gx:Track xmlns="http://www.opengis.net/kml/2.2"
+          xmlns:gx="http://www.google.com/kml/ext/2.2">
+          <when/>
+          <when/>
+          <when>2020-01-01T00:00:00Z</when>
+          <gx:coord>1 1</gx:coord>
+          <gx:coord>2 2</gx:coord>
+          <gx:coord>3 3</gx:coord>
+        </gx:Track>
+        """
+
+        track = Track.from_string(doc, strict=False)
+
+        assert track.coords == ((3, 3),)
+        assert [record.getMessage()[:10] for record in caplog.records] == [
+            "Empty when",
+        ]
+
     def test_shorter_angles_are_rejected(self) -> None:
         with pytest.raises(ValueError, match="Cannot match 2 whens to 1 angles"):
             Track(whens=WHENS[:2], coords=[(1, 2), (3, 4)], angles=[(5, 0)])

@@ -156,7 +156,7 @@ class Track(_Geometry):
             numbers of `whens`, `coords` and given `angles` differ.
 
         """
-        if (whens or coords or angles) and track_items:
+        if track_items and any((whens, coords, angles)):
             msg = "Cannot specify both track_items and whens, coords or angles"
             raise ValueError(msg)
         self.track_items, filters = build_positions(

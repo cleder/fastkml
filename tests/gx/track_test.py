@@ -965,16 +965,8 @@ class TestTrack(StdLibrary):
         with pytest.raises(ValueError, match="Cannot match 1 whens to 2 coords"):
             Track(whens=[when], coords=[None, (1.0, 2.0)])
 
-    @pytest.mark.parametrize(
-        ("whens", "coords"),
-        [([], [])],
-    )
-    def test_track_from_str_without_positions(
-        self,
-        whens: list[str],
-        coords: list[str],
-    ) -> None:
-        track = Track.from_string(_track_doc(whens, coords))
+    def test_track_from_str_without_positions(self) -> None:
+        track = Track.from_string(_track_doc([], []))
 
         assert track.track_items == []
 
