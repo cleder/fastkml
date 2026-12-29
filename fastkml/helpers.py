@@ -118,7 +118,7 @@ def check_xml_characters(obj: "_XMLObject", *, attr_name: str) -> None:
     """
     value = getattr(obj, attr_name, None)
     is_list = isinstance(value, Sequence) and not isinstance(value, str)
-    items: Iterable[object] = value if is_list else (value,)
+    items = cast("Iterable[object]", value) if is_list else (value,)
     for item in items:
         if isinstance(item, str) and (found := _NOT_XML.search(item)):
             msg = (
