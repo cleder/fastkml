@@ -294,13 +294,18 @@ class Track(_Geometry):
         Returns
         -------
         Tuple[Angle]
-            The angles of the track items.
+            The angles of the track items, zero angles for the items without
+            one when any item has an angle, so the angles keep their position.
 
         """
+        if not any(
+            item.angle is not None for item in self.track_items if is_position(item)
+        ):
+            return ()
         return tuple(
-            item.angle.coords
+            item.angle.coords if item.angle is not None else (0.0, 0.0, 0.0)
             for item in self.track_items
-            if item.angle and is_position(item)
+            if is_position(item)
         )
 
     def __bool__(self) -> bool:
