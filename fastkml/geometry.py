@@ -365,7 +365,6 @@ class Point(_Geometry):
             id (Optional[str]): The ID of the element.
             target_id (Optional[str]): The target ID of the element.
             extrude (Optional[bool]): Whether to extrude the geometry.
-            tessellate (Optional[bool]): Whether to tessellate the geometry.
             altitude_mode (Optional[AltitudeMode]): The altitude mode of the geometry.
             geometry (Optional[geo.Point]): The geometry object.
             kml_coordinates (Optional[Coordinates]): The KML coordinates of the point.
@@ -555,7 +554,7 @@ class LineString(_Geometry):
 
         Raises:
         ------
-            ValueError: If both `geometry` and `kml_coordinates` are provided.
+            GeometryError: If both `geometry` and `kml_coordinates` are provided.
 
         """
         if geometry is not None and kml_coordinates is not None:
@@ -633,7 +632,7 @@ class LineString(_Geometry):
             return None
         try:
             return geo.LineString.from_coordinates(self.kml_coordinates.coords)
-        except DimensionError:
+        except (DimensionError, TypeError):
             return None
 
 
@@ -763,7 +762,7 @@ class LinearRing(LineString):
         Returns
         -------
             Optional[geo.LinearRing]: The geometry of the LinearRing,
-            or None if kml_coordinates is not set or if there is a DimensionError.
+            or None if kml_coordinates is not set or does not describe a ring.
 
         """
         if not self.kml_coordinates:
@@ -773,7 +772,7 @@ class LinearRing(LineString):
                 "geo.LinearRing",
                 geo.LinearRing.from_coordinates(self.kml_coordinates.coords),
             )
-        except DimensionError:
+        except (DimensionError, TypeError):
             return None
 
 
@@ -929,18 +928,18 @@ class Polygon(_Geometry):
 
     The <coordinates> for polygons must be specified in counterclockwise order.
 
-    The outer boundary is represented by the `outer_boundary_is` attribute,
+    The outer boundary is represented by the `outer_boundary` attribute,
     which is an instance of the `OuterBoundaryIs` class.
-    The inner boundaries are represented by the `inner_boundary_is` attribute,
-    which is an instance of the `InnerBoundaryIs` class.
+    The inner boundaries are represented by the `inner_boundaries` attribute,
+    which is a list of `InnerBoundaryIs` instances.
 
     The `geometry` property returns a `geo.Polygon` object representing the
     geometry of the Polygon.
 
     Example usage::
 
-        polygon = Polygon(outer_boundary_is=outer_boundary,
-            inner_boundary_is=inner_boundary)
+        polygon = Polygon(outer_boundary=outer_boundary,
+            inner_boundaries=[inner_boundary])
         print(polygon.geometry)
 
 
@@ -998,7 +997,7 @@ class Polygon(_Geometry):
         Raises
         ------
         GeometryError:
-            If both outer_boundary_is and geometry are provided.
+            If both outer_boundary and geometry are provided.
 
         Returns
         -------
