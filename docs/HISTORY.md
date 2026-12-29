@@ -4,7 +4,8 @@
 
 - Reject coordinates which do not make a valid geometry when parsing with `strict=True`, the default (#618).
   A file which parsed before can now raise `KMLParseError`: a `LineString` with one point, a `LinearRing` with fewer than four points once closed, a `Point` with more than one tuple, tuples which do not all have two or all have three values, and `inf`.
-  `nan` is still accepted, but such a point does not count towards the minimum.
+  `nan` is still accepted.
+  Neither such a point nor a repeat of the one before counts towards the minimum, so a `LineString` of `1,1 1,1` is too short.
   Empty `coordinates` are still accepted.
   With `strict=False` a short `LineString` or `LinearRing` is kept, and the other coordinates are left out.
 - A `Point`, `LineString`, `LinearRing` or `Polygon` whose coordinates do not form a geometry is equal to nothing, and `repr` shows the coordinates of a line or boundary instead of its `geometry`.

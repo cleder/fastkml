@@ -118,6 +118,31 @@ class TestUnusableCoordinates(StdLibrary):
             cls.from_string(xml)
         assert "nan" in cls.from_string(xml, strict=False).to_string()
 
+    @pytest.mark.parametrize(
+        ("cls", "coordinates"),
+        [
+            (LineString, "1,1 1,1"),
+            (LinearRing, "0,0 0,0 1,1"),
+            (LinearRing, "0,0 0,0 1,1 0,0"),
+        ],
+    )
+    def test_repeated_points_count_once(
+        self,
+        cls: type[LineString],
+        coordinates: str,
+    ) -> None:
+        xml = _xml(cls.get_tag_name(), coordinates)
+
+        with pytest.raises(KMLParseError):
+            cls.from_string(xml)
+        assert cls.from_string(xml, strict=False).geometry is not None
+
+    def test_points_differing_in_altitude_are_not_repeated(self) -> None:
+        line = LineString.from_string(_xml("LineString", "1,1,0 1,1,5"))
+
+        assert line.geometry is not None
+        assert len(line.geometry.coords) == 2
+
     def test_constructed_mixed_dimensions_raise_on_write(self) -> None:
         line = LineString(kml_coordinates=_coords((1.0, 2.0), (3.0, 4.0, 5.0)))
 

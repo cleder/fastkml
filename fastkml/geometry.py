@@ -360,7 +360,6 @@ class _CoordinatesGeometry(_Geometry):
     @classmethod
     def _coordinates_error(cls, coords: LineType) -> str | None:
         """Describe why the coordinates do not suit this geometry."""
-        raise NotImplementedError
 
     @classmethod
     def _get_kwargs(
@@ -703,16 +702,19 @@ class LineString(_CoordinatesGeometry):
 
     @classmethod
     def _coordinates_error(cls, coords: LineType) -> str | None:
-        """Report too few points; NaN points do not count."""
-        points = [coord for coord in coords if not any(map(math.isnan, coord))]
-        if cls._is_too_short(points):
+        """Report too few points."""
+        if cls._is_too_short(coords):
             return f"Too few coordinates for a {cls.__name__}"
         return None
 
     @classmethod
-    def _is_too_short(cls, points: Sequence[Any]) -> bool:
-        """Check if there are fewer than the two points of a line."""
-        return len(points) < 2  # noqa: PLR2004
+    def _is_too_short(cls, coords: LineType) -> bool:
+        """
+        Check if there are fewer than the two points of a line.
+
+        pygeoif removes repeated and NaN points, so these do not count.
+        """
+        return len(geo.LineString.from_coordinates(coords).coords) < 2  # noqa: PLR2004
 
     @property
     def geometry(self) -> geo.LineString | None:
@@ -852,10 +854,9 @@ class LinearRing(LineString):
         )
 
     @classmethod
-    def _is_too_short(cls, points: Sequence[Any]) -> bool:
+    def _is_too_short(cls, coords: LineType) -> bool:
         """Check if there are fewer than four points once the ring is closed."""
-        unclosed = bool(points) and points[0] != points[-1]
-        return len(points) + unclosed < 4  # noqa: PLR2004
+        return len(geo.LinearRing.from_coordinates(coords).coords) < 4  # noqa: PLR2004
 
     @property
     def geometry(self) -> geo.LinearRing | None:
