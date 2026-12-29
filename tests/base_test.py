@@ -230,3 +230,10 @@ class TestPyuppsala(Pyuppsala, TestStdLibrary):
 
 class TestLeptris(Leptris, TestStdLibrary):
     """Test with leptris."""
+
+    def test_to_string(self) -> None:
+        obj = kml_base._BaseObject(id="id-0")
+
+        assert obj.to_string() == (
+            '<kml:_BaseObject xmlns:kml="http://www.opengis.net/kml/2.2" id="id-0"/>'
+        )
