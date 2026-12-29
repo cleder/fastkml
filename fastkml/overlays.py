@@ -300,7 +300,7 @@ class ViewVolume(_BaseObject):
         **kwargs: Any,
     ) -> None:
         """
-        Initialize a new Overlay object.
+        Initialize a new ViewVolume object.
 
         Parameters
         ----------
@@ -497,7 +497,7 @@ class ImagePyramid(_BaseObject):
         **kwargs: Any,
     ) -> None:
         """
-        Initialize a new Overlay object.
+        Initialize a new ImagePyramid object.
 
         Parameters
         ----------
@@ -704,7 +704,7 @@ class PhotoOverlay(_Overlay):
         **kwargs: Any,
     ) -> None:
         """
-        Initialize a new Overlay object.
+        Initialize a new PhotoOverlay object.
 
         Args:
         ----
@@ -944,7 +944,7 @@ class LatLonBox(_BaseObject):
         **kwargs: Any,
     ) -> None:
         """
-        Initialize a new Overlay object.
+        Initialize a new LatLonBox object.
 
         Args:
         ----
@@ -1148,7 +1148,7 @@ class GroundOverlay(_Overlay):
         **kwargs: Any,
     ) -> None:
         """
-        Initialize a new Overlay object.
+        Initialize a new GroundOverlay object.
 
         Args:
         ----
@@ -1565,12 +1565,6 @@ class ScreenOverlay(_Overlay):
             The draw order of the element.
         icon : Optional[Icon]
             The icon associated with the element.
-        altitude : Optional[float]
-            The altitude of the element.
-        altitude_mode : Optional[AltitudeMode]
-            The altitude mode of the element.
-        lat_lon_box : Optional[LatLonBox]
-            The latitude-longitude box associated with the element.
         overlay_xy : Optional[OverlayXY]
             The overlay XY associated with the element.
         screen_xy : Optional[ScreenXY]
