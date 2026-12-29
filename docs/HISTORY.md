@@ -2,8 +2,13 @@
 
 ## 1.6.0 (unreleased)
 
+- A `gx:Track` keeps sparse data instead of dropping or zeroing it (#600).
+  A position with an empty `gx:coord` is kept, with `TrackItem.coord` and its entry in `Track.coords` set to `None`.
+  An empty or missing `gx:angles` gives `None` instead of zero angles, as do NaN angles and empty tuples passed to the constructor, and no `gx:angles` are written for a track without angles.
+  Code which expects a `Point` or an angle for every position needs to be changed.
+- `Track.angles` has one entry per position, instead of leaving out items without an angle (#599).
 - The tests no longer fail on slow machines: the Hypothesis tests have no deadline (#491).
-- Remove the unused helpers `xml_subelement_list_multi_ns_kwarg` and `datetime_subelement_list_kwarg`.
+- Remove the unused helpers `xml_subelement_list_multi_ns_kwarg`, `datetime_subelement_list_kwarg`, `coords_subelement_list`, `coords_subelement_list_kwarg` and `get_coord_args`.
   Code which imports them needs its own copy.
 - Write a date-time in UTC if its offset has seconds or is over 14 hours, as local mean time can be.
   Before, such a value could not be read again, or was not valid KML.
@@ -22,16 +27,16 @@
 - Ignore whitespace around numeric and enum attributes, and treat blank ones as absent.
 - A `gx:Track` with different numbers of `when` and `gx:coord` elements is a parse error, or with `strict=False` is matched by position, instead of raising a `ValueError` or mispairing them (#593).
   Spare empty elements are still ignored.
-- Fix a `TypeError` when a `gx:angles` element holds more than three values: it is now reported as a parse error, or replaced by zero angles with `strict=False`.
+- Fix a `TypeError` when a `gx:angles` element holds more than three values: it is now reported as a parse error, or treated as missing with `strict=False`.
 - Fix empty or invalid `gx:angles` elements being skipped, which moved later angles to earlier track points.
-- Fix `TypeError` and `ValueError` for empty or invalid `gx:coord` elements in a `gx:Track`: the position is left out, and invalid values are a parse error unless `strict=False`.
+- Fix `TypeError` and `ValueError` for empty or invalid `gx:coord` elements in a `gx:Track`: invalid values are a parse error, or with `strict=False` the position is left out.
 - Convert the documentation to Markdown, rendered with MyST-Parser.
 - Add a copy button to the code blocks in the documentation.
 - Fix `ExtendedData` being dropped when it holds only custom elements added through the registry, and document how to add them (#77).
 - Reject a day without a month, such as `2020--31`, in `KmlDateTime.parse`, and leave out the position of an invalid `when` when a `gx:Track` is parsed with `strict=False`.
-- Leave out the position of an empty `when` in a `gx:Track`, as for an empty `gx:coord`, instead of raising a `ValueError`.
+- Leave out the position of an empty `when` in a `gx:Track` instead of raising a `ValueError`.
 - Fix a `gx:Track` moving an angle to an earlier position when written, if a track item before it has no angle: it now gets an empty `gx:angles` element.
-- Leave out `TrackItem`s without a time or coordinate, or with a NaN coordinate, with their array values, instead of writing a `gx:Track` which cannot be read back.
+- Leave out `TrackItem`s without a time, with their array values, instead of writing a `gx:Track` which cannot be read back.
   Such items appended to `track_items` later are not written and are left out of `Track.whens`, `Track.coords`, `Track.angles` and `Track.geometry`.
 - `Track` raises a `ValueError` for `whens` and `coords` which cannot be matched, including when only one of them is given, instead of returning an empty track.
 - Fix `Track` moving angles and array values to other positions when it skips a surplus `None` coordinate passed to the constructor.

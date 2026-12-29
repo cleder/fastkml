@@ -32,15 +32,12 @@ They form the implementation layer for the declarative approach defined by the r
 
 import logging
 from collections.abc import Callable
-from collections.abc import Iterable
 from enum import Enum
 from operator import attrgetter
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import TypeVar
 from typing import cast
-
-from pygeoif.types import PointType
 
 from fastkml import config
 from fastkml.enums import Verbosity
@@ -55,8 +52,6 @@ __all__ = [
     "attribute_text_kwarg",
     "bool_subelement",
     "clean_string",
-    "coords_subelement_list",
-    "coords_subelement_list_kwarg",
     "datetime_subelement",
     "datetime_subelement_kwarg",
     "datetime_subelement_list",
@@ -64,7 +59,6 @@ __all__ = [
     "enum_subelement",
     "float_attribute",
     "float_subelement",
-    "get_coord_args",
     "get_ns",
     "get_value",
     "handle_error",
@@ -660,35 +654,6 @@ def datetime_subelement_list(
                 f"{ns}{node_name}",
             )
             subelement.text = str(item)
-
-
-def coords_subelement_list(
-    obj: "_XMLObject",
-    *,
-    element: Element,
-    attr_name: str,
-    node_name: str,
-    precision: int | None,
-    verbosity: Verbosity,
-    default: str | None,
-) -> None:
-    """Create the subelements for a list of KML coordinate values."""
-    if value := get_value(
-        obj,
-        attr_name=attr_name,
-        verbosity=verbosity,
-        default=default,
-    ):
-        for coord in value:
-            ns = get_ns(obj, coord)
-            subelement = config.etree.SubElement(
-                element,
-                f"{ns}{node_name}",
-            )
-            if precision is None:
-                subelement.text = " ".join(str(c) for c in coord)
-            else:
-                subelement.text = " ".join(f"{c:.{precision}f}" for c in coord)
 
 
 def xml_subelement(
@@ -1363,46 +1328,6 @@ def datetime_subelement_kwarg(
         convert=cls.parse,
         expected="DateTime",
     )
-
-
-def get_coord_args(
-    element: Element,
-    subelements: Iterable[Element],
-    strict: bool,
-) -> Iterable[PointType]:
-    """Extract a list of KML coordinate values from subelements of an XML element."""
-    for subelement in subelements:
-        if subelement.text:
-            try:
-                yield cast(
-                    "PointType",
-                    tuple(float(coord) for coord in subelement.text.split()),
-                )
-            except ValueError as exc:
-                handle_error(
-                    error=exc,
-                    strict=strict,
-                    element=element,
-                    node=subelement,
-                    expected="Coordinates",
-                )
-
-
-def coords_subelement_list_kwarg(
-    *,
-    element: Element,
-    ns: str,
-    name_spaces: dict[str, str],
-    node_name: str,
-    kwarg: str,
-    classes: tuple[type[object], ...],
-    strict: bool,
-) -> dict[str, list[PointType]]:
-    """Extract a list of KML coordinate values from subelements of an XML element."""
-    args_list: list[PointType] = []
-    if subelements := element.findall(f"{ns}{node_name}"):
-        args_list = list(get_coord_args(element, subelements, strict))
-    return {kwarg: args_list} if args_list else {}
 
 
 def xml_subelement_kwarg(
