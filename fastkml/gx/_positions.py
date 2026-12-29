@@ -421,6 +421,13 @@ def _reject(when_count: int, coord_count: int) -> None:
     raise ValueError(msg)
 
 
+def _check_angle_count(when_count: int, angle_count: int) -> None:
+    """Raise for angles of which there is not one for every timestamp."""
+    if angle_count and angle_count != when_count:
+        msg = f"Cannot match {when_count} whens to {angle_count} angles"
+        raise ValueError(msg)
+
+
 def build_positions(
     *,
     track_items: Iterable[TrackItem] | None,
@@ -463,9 +470,7 @@ def build_positions(
     coords = [_none_if_empty(coord) for coord in coords or ()]
     angles = list(angles or ())
     aligned_whens, aligned_coords, filters = _align(whens, coords, _reject)
-    if angles and len(angles) != len(whens):
-        msg = f"Cannot match {len(whens)} whens to {len(angles)} angles"
-        raise ValueError(msg)
+    _check_angle_count(len(whens), len(angles))
     if all(when is None for when in whens):
         # no position is left, so neither is any of its array values
         sizes = {len(whens), len(coords)} - {0}
