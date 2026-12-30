@@ -49,10 +49,10 @@ class TestShortCoordinates(StdLibrary):
     @pytest.mark.parametrize("tag", ["LineString", "LinearRing"])
     @pytest.mark.parametrize("coordinates", BAD)
     def test_placemark(self, tag: str, coordinates: str) -> None:
-        """The document parses, and the geometry is not written back."""
+        """Keep the empty geometry without writing back the rejected coordinates."""
         k = KML.from_string(
             '<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark>'
-            f"<{tag}><coordinates>{coordinates}</coordinates></{tag}>"
+            f'<{tag} id="pending"><coordinates>{coordinates}</coordinates></{tag}>'
             "</Placemark></kml>",
             strict=False,
         )
@@ -60,7 +60,11 @@ class TestShortCoordinates(StdLibrary):
         placemark = k.features[0]
         assert isinstance(placemark, Placemark)
         assert placemark.geometry is None
-        assert tag not in k.to_string()
+        xml = k.to_string()
+        assert tag in xml
+        assert 'id="pending"' in xml
+        assert "coordinates" not in xml
+        assert KML.from_string(xml) == k
 
     @pytest.mark.parametrize("cls", [LineString, LinearRing])
     @pytest.mark.parametrize("coordinates", BAD)

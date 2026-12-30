@@ -24,10 +24,12 @@ import pytest
 import fastkml
 from fastkml.exceptions import KMLParseError
 from fastkml.exceptions import KMLWriteError
+from fastkml.features import Placemark
 from fastkml.geometry import Coordinates
 from fastkml.geometry import InnerBoundaryIs
 from fastkml.geometry import LinearRing
 from fastkml.geometry import LineString
+from fastkml.geometry import MultiGeometry
 from fastkml.geometry import OuterBoundaryIs
 from fastkml.geometry import Point
 from fastkml.geometry import Polygon
@@ -97,6 +99,7 @@ class TestUnusableCoordinates(StdLibrary):
         assert line.geometry is not None
         assert len(line.geometry.coords) == 2
         assert LineString.from_string(line.to_string()).to_string() == line.to_string()
+        assert "nan" in Placemark(kml_geometry=line).to_string()
 
     @pytest.mark.parametrize(
         ("cls", "coordinates"),
@@ -117,6 +120,22 @@ class TestUnusableCoordinates(StdLibrary):
         with pytest.raises(KMLParseError):
             cls.from_string(xml)
         assert "nan" in cls.from_string(xml, strict=False).to_string()
+
+    @pytest.mark.parametrize("cls", [Point, LineString, LinearRing])
+    def test_nan_only_child(self, cls: type[Point] | type[LineString]) -> None:
+        child = cls.from_string(_xml(cls.get_tag_name(), "nan,nan"), strict=False)
+        child.id = "pending"
+        for parent in (
+            Placemark(kml_geometry=child),
+            MultiGeometry(kml_geometries=[child]),
+        ):
+            xml = parent.to_string()
+            assert 'id="pending"' in xml
+            assert "coordinates" not in xml
+            assert type(parent).from_string(xml).to_string() == xml
+
+        # Writing the parent leaves the original coordinates on the child.
+        assert "nan" in child.to_string()
 
     @pytest.mark.parametrize(
         ("cls", "coordinates"),
@@ -191,11 +210,27 @@ class TestUnusableCoordinates(StdLibrary):
         assert geometry.geometry is None
         assert geometry == cls.from_string(_xml(cls.get_tag_name(), ""))
 
-    def test_polygon_without_outer_ring_writes_no_inner_rings(self) -> None:
-        polygon = Polygon.from_string(_polygon("1 2", GOOD), strict=False)
+    @pytest.mark.parametrize("outer", ["1 2", "nan,nan"])
+    def test_polygon_without_outer_ring_writes_no_inner_rings(self, outer: str) -> None:
+        polygon = Polygon.from_string(_polygon(outer, GOOD), strict=False)
 
-        assert "Boundary" not in polygon.to_string()
+        xml = polygon.to_string()
+        assert "outerBoundaryIs" in xml
+        assert "innerBoundaryIs" not in xml
+        assert "coordinates" not in xml
+        assert Polygon.from_string(xml).to_string() == xml
         assert polygon.inner_boundaries
+
+    @pytest.mark.parametrize("inner", ["", "1 2", "nan,nan"])
+    def test_empty_inner_ring_with_an_outer_ring(self, inner: str) -> None:
+        polygon = Polygon.from_string(_polygon(GOOD, inner), strict=inner == "")
+
+        again = Polygon.from_string(polygon.to_string())
+
+        assert len(again.inner_boundaries) == 1
+        assert again.inner_boundaries[0].kml_geometry is not None
+        assert again.inner_boundaries[0].geometry is None
+        assert again.geometry == polygon.geometry
 
     @pytest.mark.parametrize("cls", [Point, LineString, LinearRing])
     def test_unusable_is_never_equal(self, cls: type[Point] | type[LineString]) -> None:
@@ -248,6 +283,7 @@ class TestUnusableCoordinates(StdLibrary):
 
         with pytest.raises(KMLWriteError):
             line.to_string()
+        assert "LineString" not in Placemark(kml_geometry=line).to_string()
 
 
 class TestUnusableCoordinatesLxml(Lxml, TestUnusableCoordinates):

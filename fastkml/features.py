@@ -36,6 +36,7 @@ from fastkml.geometry import MultiGeometry
 from fastkml.geometry import Point
 from fastkml.geometry import Polygon
 from fastkml.geometry import create_kml_geometry
+from fastkml.geometry import geometry_subelement
 from fastkml.gx.track import MultiTrack
 from fastkml.gx.track import Track
 from fastkml.helpers import attribute_int_kwarg
@@ -679,7 +680,7 @@ registry.register(
             Track,
         ),
         get_kwarg=xml_subelement_kwarg,
-        set_element=xml_subelement,
+        set_element=geometry_subelement,
     ),
 )
 

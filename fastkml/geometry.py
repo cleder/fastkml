@@ -30,6 +30,9 @@ import math
 import re
 from collections.abc import Iterable
 from collections.abc import Sequence
+from copy import copy
+from functools import partial
+from functools import singledispatch
 from typing import Any
 from typing import ClassVar
 from typing import Final
@@ -212,8 +215,13 @@ def _check_tuples(coords: Sequence[tuple[float, ...]]) -> None:
         raise ValueError(msg)
 
 
-def _is_unusable(geometry: "Point | LineString") -> bool:
+def _is_unusable(geometry: "Point | LineString | Polygon") -> bool:
     """Check if there are coordinates which do not form a geometry."""
+    if isinstance(geometry, Polygon):
+        boundary = geometry.outer_boundary
+        if boundary is None or boundary.kml_geometry is None:
+            return False
+        geometry = boundary.kml_geometry
     return bool(geometry.kml_coordinates) and geometry.geometry is None
 
 
@@ -1008,6 +1016,38 @@ class InnerBoundaryIs(BoundaryIs):
         return "innerBoundaryIs"
 
 
+@singledispatch
+def _geometry_for_write(geometry: _XMLObject) -> _XMLObject | None:
+    """Use the usual XML child filter unless a geometry needs special handling."""
+    return geometry or None
+
+
+@_geometry_for_write.register
+def _coordinates_for_write(geometry: Point | LineString) -> Point | LineString | None:
+    """Keep a point, line or ring even when pygeoif drops every coordinate."""
+    if not geometry.kml_coordinates:
+        return geometry
+    geom = geometry.geometry
+    if geom is None:
+        return None
+    if geom:
+        return geometry
+    # All points contained NaN. Keep the raw tuples on the original object.
+    empty = copy(geometry)
+    empty.kml_coordinates = None
+    return empty
+
+
+@_geometry_for_write.register
+def _boundary_for_write(boundary: BoundaryIs) -> BoundaryIs | None:
+    """Keep a boundary only if it has a ring, even an empty one."""
+    ring = boundary.kml_geometry
+    return boundary if ring is not None and not _is_unusable(ring) else None
+
+
+geometry_subelement = partial(xml_subelement, prepare=_geometry_for_write)
+
+
 registry.register(
     BoundaryIs,
     item=RegistryItem(
@@ -1016,7 +1056,7 @@ registry.register(
         attr_name="kml_geometry",
         node_name="LinearRing",
         get_kwarg=xml_subelement_kwarg,
-        set_element=xml_subelement,
+        set_element=geometry_subelement,
     ),
 )
 
@@ -1140,13 +1180,6 @@ class Polygon(_Geometry):
         """
         return bool(self.outer_boundary)
 
-    def _is_unusable(self) -> bool:
-        """Check if the outer boundary's coordinates do not form a geometry."""
-        if self.outer_boundary is None:
-            return False
-        ring = self.outer_boundary.kml_geometry
-        return ring is not None and _is_unusable(ring)
-
     @property
     def geometry(self) -> geo.Polygon | None:
         """
@@ -1206,7 +1239,7 @@ class Polygon(_Geometry):
         is equal to nothing.
         """
         if isinstance(other, Polygon):
-            if self._is_unusable() or other._is_unusable():
+            if _is_unusable(self) or _is_unusable(other):
                 return False
             return all(
                 getattr(self, attr) == getattr(other, attr)
@@ -1221,6 +1254,12 @@ class Polygon(_Geometry):
         return super().__eq__(other)
 
     __hash__ = None  # type: ignore[assignment]
+
+
+@_geometry_for_write.register
+def _polygon_for_write(polygon: Polygon) -> Polygon | None:
+    """Keep a polygon unless its outer ring has unusable coordinates."""
+    return None if _is_unusable(polygon) else polygon
 
 
 def _inner_boundaries_subelement(
@@ -1243,6 +1282,7 @@ def _inner_boundaries_subelement(
             precision=precision,
             verbosity=cast("Verbosity", verbosity),
             default=default,
+            prepare=_geometry_for_write,
         )
 
 
@@ -1290,7 +1330,7 @@ registry.register(
         attr_name="outer_boundary",
         node_name="outerBoundaryIs",
         get_kwarg=xml_subelement_kwarg,
-        set_element=xml_subelement,
+        set_element=geometry_subelement,
     ),
 )
 registry.register(
@@ -1488,6 +1528,12 @@ class MultiGeometry(_BaseObject):
         )
 
 
+@_geometry_for_write.register
+def _multigeometry_for_write(geometry: MultiGeometry) -> MultiGeometry:
+    """Keep a collection even when it has no members."""
+    return geometry
+
+
 registry.register(
     MultiGeometry,
     item=RegistryItem(
@@ -1504,7 +1550,7 @@ registry.register(
         attr_name="kml_geometries",
         node_name="Point,LineString,Polygon,LinearRing,MultiGeometry,Track,MultiTrack",
         get_kwarg=xml_subelement_list_kwarg,
-        set_element=xml_subelement_list,
+        set_element=partial(xml_subelement_list, prepare=_geometry_for_write),
         custom_get_kwarg=xml_subelement_list_kwarg_ordered,
     ),
 )
