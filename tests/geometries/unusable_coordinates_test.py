@@ -121,21 +121,21 @@ class TestUnusableCoordinates(StdLibrary):
             cls.from_string(xml)
         assert "nan" in cls.from_string(xml, strict=False).to_string()
 
-    @pytest.mark.parametrize("cls", [LineString, LinearRing])
-    def test_nan_only_child(self, cls: type[LineString]) -> None:
-        line = cls.from_string(_xml(cls.get_tag_name(), "nan,nan"), strict=False)
-        line.id = "pending"
+    @pytest.mark.parametrize("cls", [Point, LineString, LinearRing])
+    def test_nan_only_child(self, cls: type[Point] | type[LineString]) -> None:
+        child = cls.from_string(_xml(cls.get_tag_name(), "nan,nan"), strict=False)
+        child.id = "pending"
         for parent in (
-            Placemark(kml_geometry=line),
-            MultiGeometry(kml_geometries=[line]),
+            Placemark(kml_geometry=child),
+            MultiGeometry(kml_geometries=[child]),
         ):
             xml = parent.to_string()
             assert 'id="pending"' in xml
             assert "coordinates" not in xml
             assert type(parent).from_string(xml).to_string() == xml
 
-        # Writing the parent leaves the original coordinates on the line.
-        assert "nan" in line.to_string()
+        # Writing the parent leaves the original coordinates on the child.
+        assert "nan" in child.to_string()
 
     @pytest.mark.parametrize(
         ("cls", "coordinates"),

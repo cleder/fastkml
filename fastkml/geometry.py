@@ -1023,17 +1023,17 @@ def _geometry_for_write(geometry: _XMLObject) -> _XMLObject | None:
 
 
 @_geometry_for_write.register
-def _line_for_write(line: LineString) -> LineString | None:
-    """Keep a line or ring whose points were all dropped by pygeoif."""
-    if not line.kml_coordinates:
-        return line
-    geom = line.geometry
+def _coordinates_for_write(geometry: Point | LineString) -> Point | LineString | None:
+    """Keep a point, line or ring even when pygeoif drops every coordinate."""
+    if not geometry.kml_coordinates:
+        return geometry
+    geom = geometry.geometry
     if geom is None:
         return None
     if geom:
-        return line
+        return geometry
     # All points contained NaN. Keep the raw tuples on the original object.
-    empty = copy(line)
+    empty = copy(geometry)
     empty.kml_coordinates = None
     return empty
 
@@ -1257,9 +1257,9 @@ class Polygon(_Geometry):
 
 
 @_geometry_for_write.register
-def _point_or_polygon_for_write(geometry: Point | Polygon) -> Point | Polygon | None:
-    """Keep empty elements unless they have unusable coordinates."""
-    return None if _is_unusable(geometry) else geometry
+def _polygon_for_write(polygon: Polygon) -> Polygon | None:
+    """Keep a polygon unless its outer ring has unusable coordinates."""
+    return None if _is_unusable(polygon) else polygon
 
 
 def _inner_boundaries_subelement(
