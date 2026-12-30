@@ -30,6 +30,7 @@ import math
 import re
 from collections.abc import Iterable
 from collections.abc import Sequence
+from copy import copy
 from functools import partial
 from typing import Any
 from typing import ClassVar
@@ -1014,18 +1015,36 @@ class InnerBoundaryIs(BoundaryIs):
         return "innerBoundaryIs"
 
 
-def _include_geometry(geometry: _XMLObject) -> bool:
-    """Keep empty KML geometries, but not unusable coordinates or empty tracks."""
+def _line_for_write(line: LineString) -> LineString | None:
+    """Keep a line or ring whose points were all dropped by pygeoif."""
+    if not line.kml_coordinates:
+        return line
+    geom = line.geometry
+    if geom is None:
+        return None
+    if geom:
+        return line
+    # All points contained NaN. Keep the raw tuples on the original object.
+    empty = copy(line)
+    empty.kml_coordinates = None
+    return empty
+
+
+def _geometry_for_write(geometry: _XMLObject) -> _XMLObject | None:
+    """Preserve empty KML geometries when writing a parent element."""
     if isinstance(geometry, BoundaryIs):
-        if geometry.kml_geometry is None:
-            return False
-        geometry = geometry.kml_geometry
-    if isinstance(geometry, (Point, LineString, Polygon)):
-        return not _is_unusable(geometry)
-    return isinstance(geometry, MultiGeometry) or bool(geometry)
+        ring = geometry.kml_geometry
+        return geometry if ring is not None and not _is_unusable(ring) else None
+    if isinstance(geometry, LineString):
+        return _line_for_write(geometry)
+    if isinstance(geometry, (Point, Polygon)):
+        return None if _is_unusable(geometry) else geometry
+    if isinstance(geometry, MultiGeometry):
+        return geometry
+    return geometry or None
 
 
-geometry_subelement = partial(xml_subelement, include=_include_geometry)
+geometry_subelement = partial(xml_subelement, prepare=_geometry_for_write)
 
 
 registry.register(
@@ -1256,7 +1275,7 @@ def _inner_boundaries_subelement(
             precision=precision,
             verbosity=cast("Verbosity", verbosity),
             default=default,
-            include=_include_geometry,
+            prepare=_geometry_for_write,
         )
 
 
@@ -1518,7 +1537,7 @@ registry.register(
         attr_name="kml_geometries",
         node_name="Point,LineString,Polygon,LinearRing,MultiGeometry,Track,MultiTrack",
         get_kwarg=xml_subelement_list_kwarg,
-        set_element=partial(xml_subelement_list, include=_include_geometry),
+        set_element=partial(xml_subelement_list, prepare=_geometry_for_write),
         custom_get_kwarg=xml_subelement_list_kwarg_ordered,
     ),
 )

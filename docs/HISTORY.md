@@ -5,6 +5,8 @@
 - Keep empty geometries in a `Placemark` or `MultiGeometry` when writing (#628).
   This preserves their type, position and attributes, including after a parse with `strict=False` drops unusable coordinates.
   A polygon keeps an empty outer ring and, if its outer ring is usable, empty inner rings.
+  If every point of a line or ring contains `nan`, its parent writes the empty element without coordinates.
+  Writing the line or ring on its own keeps the original coordinates.
 - Reject coordinates which do not make a valid geometry when parsing with `strict=True`, the default (#618).
   A file which parsed before can now raise `KMLParseError`: a `LineString` with one point, a `LinearRing` with fewer than four points once closed, a `Point` with more than one tuple, tuples which do not all have two or all have three values, and `inf`.
   `nan` is still accepted.
@@ -18,7 +20,7 @@
 - Fix a `TypeError` when reading the geometry of a `LineString`, `LinearRing` or `Polygon` whose coordinates include a point with a single value.
   Parsing a `Placemark` with such a geometry failed too.
   The geometry is `None`, as for a `Point`, and the unusable coordinates are left out when the feature is written.
-  A `Polygon` with such an inner boundary keeps its geometry, and only that boundary is left out.
+  A `Polygon` with such an inner boundary keeps the empty ring and leaves out only its coordinates.
 - Writing a string with a character which XML does not allow, such as `U+0001` or `U+FFFE`, raises `KMLWriteError` with every backend (#621).
   lxml and pyuppsala raised a `ValueError`, and the standard library wrote a document which could not be read.
 - A `gx:Track` keeps sparse data instead of dropping or zeroing it (#600).

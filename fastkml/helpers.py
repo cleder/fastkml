@@ -695,6 +695,11 @@ def datetime_subelement_list(
             subelement.text = str(item)
 
 
+def _nonempty(child: "_XMLObject") -> "_XMLObject | None":
+    """Skip empty children unless their writer specifies otherwise."""
+    return child or None
+
+
 def xml_subelement(
     obj: "_XMLObject",
     *,
@@ -704,7 +709,7 @@ def xml_subelement(
     precision: int | None,
     verbosity: Verbosity,
     default: "_XMLObject | None",
-    include: Callable[["_XMLObject"], bool] = bool,
+    prepare: Callable[["_XMLObject"], "_XMLObject | None"] = _nonempty,
 ) -> None:
     """
     Add a subelement to an XML element based on the value of an attribute of an object.
@@ -718,15 +723,15 @@ def xml_subelement(
         precision (Optional[int]): The precision for formatting numerical values.
         verbosity (Optional[Verbosity]): The verbosity level for the subelement.
         default (Optional["_XMLObject"]): The default value for the attribute (unused).
-        include: Whether to write a child that is present.
+        prepare: Return the child to write, or None to skip it.
 
     Returns:
     -------
         None
 
     """
-    child_obj = getattr(obj, attr_name, None)
-    if child_obj is not None and include(child_obj):
+    child = getattr(obj, attr_name, None)
+    if child is not None and (child_obj := prepare(child)) is not None:
         child_element = config.etree.SubElement(
             element,
             f"{child_obj.ns}{child_obj.get_tag_name()}",
@@ -747,7 +752,7 @@ def xml_subelement_list(
     precision: int | None,
     verbosity: Verbosity,
     default: list["_XMLObject"] | None,
-    include: Callable[["_XMLObject"], bool] = bool,
+    prepare: Callable[["_XMLObject"], "_XMLObject | None"] = _nonempty,
 ) -> None:
     """
     Add subelements to an XML element based on a list attribute of an object.
@@ -761,7 +766,7 @@ def xml_subelement_list(
         precision (Optional[int]): The precision for floating-point values.
         verbosity (Optional[Verbosity]): The verbosity level for the XML output.
         default (Optional[List["_XMLObject"]]): The default value for the attribute.
-        include: Whether to write each child.
+        prepare: Return the child to write, or None to skip it.
 
     Returns:
     -------
@@ -769,8 +774,8 @@ def xml_subelement_list(
 
     """
     if items := getattr(obj, attr_name, None):
-        for item in items:
-            if include(item):
+        for child in items:
+            if (item := prepare(child)) is not None:
                 child_element = config.etree.SubElement(
                     element,
                     f"{item.ns}{item.get_tag_name()}",
