@@ -32,6 +32,7 @@ from collections.abc import Iterable
 from collections.abc import Sequence
 from copy import copy
 from functools import partial
+from functools import singledispatch
 from typing import Any
 from typing import ClassVar
 from typing import Final
@@ -1015,6 +1016,13 @@ class InnerBoundaryIs(BoundaryIs):
         return "innerBoundaryIs"
 
 
+@singledispatch
+def _geometry_for_write(geometry: _XMLObject) -> _XMLObject | None:
+    """Use the usual XML child filter unless a geometry needs special handling."""
+    return geometry or None
+
+
+@_geometry_for_write.register
 def _line_for_write(line: LineString) -> LineString | None:
     """Keep a line or ring whose points were all dropped by pygeoif."""
     if not line.kml_coordinates:
@@ -1030,18 +1038,11 @@ def _line_for_write(line: LineString) -> LineString | None:
     return empty
 
 
-def _geometry_for_write(geometry: _XMLObject) -> _XMLObject | None:
-    """Preserve empty KML geometries when writing a parent element."""
-    if isinstance(geometry, BoundaryIs):
-        ring = geometry.kml_geometry
-        return geometry if ring is not None and not _is_unusable(ring) else None
-    if isinstance(geometry, LineString):
-        return _line_for_write(geometry)
-    if isinstance(geometry, (Point, Polygon)):
-        return None if _is_unusable(geometry) else geometry
-    if isinstance(geometry, MultiGeometry):
-        return geometry
-    return geometry or None
+@_geometry_for_write.register
+def _boundary_for_write(boundary: BoundaryIs) -> BoundaryIs | None:
+    """Keep a boundary only if it has a ring, even an empty one."""
+    ring = boundary.kml_geometry
+    return boundary if ring is not None and not _is_unusable(ring) else None
 
 
 geometry_subelement = partial(xml_subelement, prepare=_geometry_for_write)
@@ -1253,6 +1254,12 @@ class Polygon(_Geometry):
         return super().__eq__(other)
 
     __hash__ = None  # type: ignore[assignment]
+
+
+@_geometry_for_write.register
+def _point_or_polygon_for_write(geometry: Point | Polygon) -> Point | Polygon | None:
+    """Keep empty elements unless they have unusable coordinates."""
+    return None if _is_unusable(geometry) else geometry
 
 
 def _inner_boundaries_subelement(
@@ -1519,6 +1526,12 @@ class MultiGeometry(_BaseObject):
         return create_multigeometry(
             [geom.geometry for geom in self.kml_geometries if geom.geometry],
         )
+
+
+@_geometry_for_write.register
+def _multigeometry_for_write(geometry: MultiGeometry) -> MultiGeometry:
+    """Keep a collection even when it has no members."""
+    return geometry
 
 
 registry.register(
