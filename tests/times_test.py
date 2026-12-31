@@ -28,6 +28,7 @@ import fastkml as kml
 from fastkml.enums import DateTimeResolution
 from fastkml.exceptions import KMLParseError
 from fastkml.times import KmlDateTime
+from fastkml.times import adjust_date_to_resolution
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -35,6 +36,14 @@ from tests.base import StdLibrary
 
 class TestDateTime(StdLibrary):
     """KmlDateTime implementation is independent of XML parser."""
+
+    def test_adjust_without_resolution_preserves_time(self) -> None:
+        moment = dt.datetime(2025, 6, 7, 12, 34, 56, 789000, tzinfo=dt.UTC)
+
+        assert adjust_date_to_resolution(moment) == moment
+        assert (
+            adjust_date_to_resolution(moment, DateTimeResolution.date) == moment.date()
+        )
 
     def test_kml_datetime_year(self) -> None:
         moment = dt.datetime(2000, 1, 1)  # noqa: DTZ001
