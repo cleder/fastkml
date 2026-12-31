@@ -19,7 +19,6 @@ Add Custom Data.
 https://developers.google.com/kml/documentation/extendeddata
 """
 
-import logging
 from collections.abc import Iterable
 from typing import Any
 
@@ -51,8 +50,6 @@ __all__ = [
     "SimpleData",
     "SimpleField",
 ]
-
-logger = logging.getLogger(__name__)
 
 
 class SimpleField(_XMLObject):

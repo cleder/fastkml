@@ -99,6 +99,15 @@ class TestStdLibrary(StdLibrary):
         assert be.id == "id-0"
         assert be.target_id == "target-id-0"
 
+    def test_from_string_bytes(self) -> None:
+        be = kml_base._BaseObject.from_string(
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<kml:test xmlns:kml="http://www.opengis.net/kml/2.2" '
+            'id="id-\xe9" />'.encode(),
+        )
+
+        assert be.id == "id-\xe9"
+
     def test_from_string_attr_ns_prefix(self) -> None:
         be = kml_base._BaseObject.from_string(
             string=(
@@ -187,6 +196,15 @@ class TestStdLibrary(StdLibrary):
 class TestLxml(Lxml, TestStdLibrary):
     """Test the base object with lxml."""
 
+    def test_from_string_bytes_declared_encoding(self) -> None:
+        be = kml_base._BaseObject.from_string(
+            '<?xml version="1.0" encoding="ISO-8859-1"?>'
+            '<kml:test xmlns:kml="http://www.opengis.net/kml/2.2" '
+            'id="id-\xe9" />'.encode("iso-8859-1"),
+        )
+
+        assert be.id == "id-\xe9"
+
     def test_to_string(self) -> None:
         obj = kml_base._BaseObject(id="id-0")
 
@@ -231,7 +249,7 @@ class TestPyuppsala(Pyuppsala, TestStdLibrary):
 class TestLeptris(Leptris, TestStdLibrary):
     """Test with leptris."""
 
-    def test_to_string(self) -> None:
+    def test_to_string(self) -> None:  # pragma: no cover
         obj = kml_base._BaseObject(id="id-0")
 
         assert obj.to_string() == (

@@ -33,7 +33,6 @@ specification is found at http://atompub.org.
 This library only implements a subset of Atom that is useful with KML
 """
 
-import logging
 from typing import Any
 
 from fastkml import config
@@ -47,8 +46,6 @@ from fastkml.helpers import text_attribute
 from fastkml.helpers import text_subelement
 from fastkml.registry import RegistryItem
 from fastkml.registry import registry
-
-logger = logging.getLogger(__name__)
 
 
 class _AtomObject(_XMLObject):

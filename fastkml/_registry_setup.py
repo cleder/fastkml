@@ -16,8 +16,6 @@
 
 """To avoid circular imports, some element registration is performed here."""
 
-import logging
-
 from fastkml.containers import Document
 from fastkml.containers import Folder
 from fastkml.data import Data
@@ -72,9 +70,6 @@ from fastkml.views import LatLonAltBox
 from fastkml.views import Lod
 from fastkml.views import LookAt
 from fastkml.views import Region
-
-logger = logging.getLogger(__name__)
-
 
 registry.register(
     Track,

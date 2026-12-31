@@ -15,15 +15,11 @@
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301 USA
 """Mixins for the KML classes."""
 
-import logging
-
 from fastkml.times import KmlDateTime
 from fastkml.times import TimeSpan
 from fastkml.times import TimeStamp
 
 __all__ = ["TimeMixin"]
-
-logger = logging.getLogger(__name__)
 
 
 class TimeMixin:

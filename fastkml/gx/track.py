@@ -16,7 +16,6 @@
 
 """GX Track Extension."""
 
-import logging
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
 from typing import Any
@@ -57,8 +56,6 @@ __all__ = [
     "track_items_to_geometry",
     "tracks_to_geometry",
 ]
-
-logger = logging.getLogger(__name__)
 
 
 def track_items_to_geometry(track_items: Iterable[TrackItem]) -> geo.LineString:

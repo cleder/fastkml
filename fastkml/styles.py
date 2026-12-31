@@ -337,15 +337,10 @@ class HotSpot(_XMLObject):
         )
 
     def __bool__(self) -> bool:
-        """
-        Check if both x and y attributes are not None.
-
-        Returns
-        -------
-            bool: True.
-
-        """
-        return True
+        """Keep a hot spot if any coordinate or unit was explicitly supplied."""
+        return any(
+            value is not None for value in (self.x, self.y, self.xunits, self.yunits)
+        )
 
     @classmethod
     def get_tag_name(cls) -> str:
@@ -505,16 +500,17 @@ class IconStyle(_ColorStyle):
         )
 
     def __bool__(self) -> bool:
-        """
-        Check if the Style has an icon.
-
-        Returns
-        -------
-        bool
-            True if the Style has an icon, False otherwise.
-
-        """
-        return bool(self.icon)
+        """Keep explicit settings, even defaults, so shared styles stay resolvable."""
+        return any(
+            (
+                self.icon,
+                self.scale is not None,
+                self.heading is not None,
+                self.color is not None,
+                self.color_mode is not None,
+                self.hot_spot,
+            ),
+        )
 
     @property
     def icon_href(self) -> str | None:

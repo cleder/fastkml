@@ -31,7 +31,6 @@ consistent handling of XML operations across the library.
 
 """
 
-import logging
 from typing import Any
 from typing import Self
 
@@ -42,8 +41,6 @@ from fastkml.registry import registry
 from fastkml.types import Element
 from fastkml.validator import validate
 
-logger = logging.getLogger(__name__)
-
 __all__ = ["_XMLObject"]
 
 
@@ -51,7 +48,6 @@ class _XMLObject:
     """XML Baseclass."""
 
     _default_nsid: str = ""
-    _node_name: str = ""
     name_spaces: dict[str, str]
     __kwarg_keys: tuple[str, ...]
 
@@ -443,7 +439,7 @@ class _XMLObject:
     @classmethod
     def from_string(
         cls,
-        string: str,
+        string: str | bytes,
         *,
         ns: str | None = None,
         name_spaces: dict[str, str] | None = None,
@@ -454,8 +450,10 @@ class _XMLObject:
 
         Parameters
         ----------
-        string : str
-            The string representation of the XML object.
+        string : str | bytes
+            The XML representation of the object. ``bytes`` are passed to the
+            parser unchanged, which decodes them. Encodings other than UTF-8
+            depend on the XML backend.
         ns : Optional[str], default=None
             The namespace of the XML object.
         name_spaces : Optional[Dict[str, str]], default=None
@@ -472,12 +470,14 @@ class _XMLObject:
         name_spaces = name_spaces or {}
         name_spaces = {**config.NAME_SPACES, **name_spaces}
         ns = cls._get_ns(ns, name_spaces=name_spaces)
+        if isinstance(string, str):
+            # lxml rejects a `str` with an XML encoding declaration
+            # (`<?xml ... encoding="..."?>`); bytes let it honor the
+            # declared encoding itself.
+            string = string.encode("utf-8")
         return cls.class_from_element(
             ns=ns,
             name_spaces=name_spaces,
             strict=strict,
-            # lxml rejects a `str` with an XML encoding declaration
-            # (`<?xml ... encoding="..."?>`); bytes let it honor the
-            # declared encoding itself.
-            element=config.etree.fromstring(string.encode("utf-8")),
+            element=config.etree.fromstring(string),
         )

@@ -15,7 +15,6 @@
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301 USA
 """Container classes for KML elements."""
 
-import logging
 import urllib.parse as urlparse
 from collections.abc import Iterable
 from typing import Any
@@ -46,8 +45,6 @@ from fastkml.utils import find_all
 from fastkml.views import Camera
 from fastkml.views import LookAt
 from fastkml.views import Region
-
-logger = logging.getLogger(__name__)
 
 __all__ = ["Document", "Folder"]
 
