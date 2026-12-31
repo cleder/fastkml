@@ -38,9 +38,10 @@ class TestDateTime(StdLibrary):
     """KmlDateTime implementation is independent of XML parser."""
 
     def test_adjust_without_resolution_preserves_time(self) -> None:
-        moment = dt.datetime(2025, 6, 7, 12, 34, 56, 789000, tzinfo=dt.UTC)
+        zone = dt.timezone(dt.timedelta(hours=5, minutes=30))
+        moment = dt.datetime(2025, 6, 7, 12, 34, 56, 789000, tzinfo=zone)
 
-        assert adjust_date_to_resolution(moment) == moment
+        assert adjust_date_to_resolution(moment) is moment
         assert (
             adjust_date_to_resolution(moment, DateTimeResolution.date) == moment.date()
         )
