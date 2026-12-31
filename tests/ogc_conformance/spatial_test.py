@@ -121,13 +121,16 @@ class TestLxml(Lxml):
         [ERROR]: this LineString has only one coordinate tuple, needs at least two.
 
         A cardinality rule stated in the KML spec's prose; `coordinates` is
-        just an xsd:string, so the XSD can't enforce it, and fastkml doesn't
-        either.
+        just an xsd:string, so the XSD can't enforce it. fastkml rejects it
+        with ``strict=True``, and keeps it with ``strict=False``.
         """
         fixture = SPATIALDIR / "Placemark-TruncatedLineString.xml"
         expected = fixture.read_bytes()
 
-        placemark = Placemark.from_string(fixture.read_text(encoding="utf-8"))
+        placemark = Placemark.from_string(
+            fixture.read_text(encoding="utf-8"),
+            strict=False,
+        )
         diff = xmldiff(placemark.to_string(), expected)
 
         assert diff == [

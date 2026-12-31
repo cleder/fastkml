@@ -97,11 +97,26 @@ def describe(element: Element, *, pretty: bool = False) -> str:
     return data.decode("UTF-8")
 
 
-def from_str(text: str) -> Element:
-    """Parse a string and return its root element."""
-    # lxml rejects a `str` with an XML encoding declaration
-    # (`<?xml ... encoding="..."?>`); bytes let it honor the declared encoding.
-    return config.etree.fromstring(text.encode("utf-8"))
+def from_str(text: str | bytes) -> Element:
+    """
+    Parse a string and return its root element.
+
+    `bytes` are passed to the parser unchanged, which decodes them.
+    """
+    if isinstance(text, str):
+        # lxml rejects a `str` with an XML encoding declaration
+        # (`<?xml ... encoding="..."?>`); bytes let it honor the declared encoding.
+        text = text.encode("utf-8")
+    return config.etree.fromstring(text)
+
+
+def _parser() -> object:
+    """Create the most lenient parser for large documents the backend has."""
+    try:
+        return config.etree.XMLParser(huge_tree=True, recover=True)
+    except NotImplementedError:
+        # e.g. pyuppsala does not support recover-mode parsing.
+        return config.etree.XMLParser(huge_tree=True)
 
 
 def parse(file: Path | str | IO[AnyStr]) -> Element:
@@ -112,10 +127,7 @@ def parse(file: Path | str | IO[AnyStr]) -> Element:
     backend supports it.
     """
     try:
-        parser = config.etree.XMLParser(huge_tree=True, recover=True)
-    except NotImplementedError:
-        # e.g. pyuppsala does not support recover-mode parsing.
-        parser = config.etree.XMLParser(huge_tree=True)
+        parser = _parser()
     except TypeError:
         # e.g. the standard library has neither option.
         return config.etree.parse(file).getroot()

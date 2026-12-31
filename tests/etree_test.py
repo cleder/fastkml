@@ -31,7 +31,8 @@ class TestStdLibrary(StdLibrary):
         element = _etree.element(f"{{{KML_NS}}}kml", default_ns=KML_NS)
 
         assert "nsmap" not in element.attrib
-        assert KML_NS in _etree.to_str(element, pretty=False)
+        if hasattr(element, "nsmap"):
+            assert f'xmlns="{KML_NS}"' in _etree.to_str(element, pretty=False)
 
     def test_subelement(self) -> None:
         parent = _etree.element("parent")
@@ -45,13 +46,26 @@ class TestStdLibrary(StdLibrary):
 
         element.text = _etree.element_text(CDATA("<b>"))
 
-        written = _etree.describe(element)
-        assert "&lt;b&gt;" in written or "<![CDATA[<b>]]>" in written
+        expected = "<![CDATA[<b>]]>" if hasattr(config.etree, "CDATA") else "&lt;b&gt;"
+        assert expected in _etree.describe(element)
 
     def test_from_str_with_encoding_declaration(self) -> None:
         root = _etree.from_str(f'<?xml version="1.0" encoding="UTF-8"?>{DOCUMENT}')
 
         assert root.tag == f"{{{KML_NS}}}kml"
+
+    def test_from_str_with_bytes(self) -> None:
+        root = _etree.from_str(DOCUMENT.encode())
+
+        assert root.tag == f"{{{KML_NS}}}kml"
+
+    def test_parser_without_the_options_of_a_backend(self) -> None:
+        with mock.patch.object(config, "etree") as etree:
+            etree.XMLParser.side_effect = [NotImplementedError, TypeError]
+
+            _etree.parse("file.kml")
+
+        etree.parse.assert_called_once_with("file.kml")
 
     def test_parse(self) -> None:
         root = _etree.parse(io.BytesIO(DOCUMENT.encode()))

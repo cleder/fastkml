@@ -31,6 +31,7 @@ from datetime import datetime
 from datetime import timedelta
 from datetime import timezone
 from typing import Any
+from typing import Self
 
 import arrow
 
@@ -90,7 +91,7 @@ def adjust_date_to_resolution(
         return date(dt.year, dt.month, 1)
     return (
         dt.date()
-        if isinstance(dt, datetime) and resolution != DateTimeResolution.datetime
+        if isinstance(dt, datetime) and resolution == DateTimeResolution.date
         else dt
     )
 
@@ -232,7 +233,7 @@ class KmlDateTime:
         return self.dt.isoformat()
 
     @classmethod
-    def parse(cls, datestr: str) -> "KmlDateTime":
+    def parse(cls, datestr: str) -> Self:
         """
         Parse a KML DateTime string into a KmlDateTime object.
 
