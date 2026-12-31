@@ -285,7 +285,7 @@ class TestPyuppsala(Pyuppsala):
             assert validate(element=element)
 
 
-class TestLeptris(Leptris):
+class TestLeptris(Leptris):  # pragma: no cover
     def setup_method(self) -> None:
         """Invalidate the cache before each test."""
         get_schema_parser.cache_clear()
