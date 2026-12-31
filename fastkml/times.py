@@ -91,7 +91,7 @@ def adjust_date_to_resolution(
         return date(dt.year, dt.month, 1)
     return (
         dt.date()
-        if isinstance(dt, datetime) and resolution != DateTimeResolution.datetime
+        if isinstance(dt, datetime) and resolution == DateTimeResolution.date
         else dt
     )
 
