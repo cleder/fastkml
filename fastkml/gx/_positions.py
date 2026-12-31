@@ -39,7 +39,7 @@ from typing import cast
 import pygeoif.geometry as geo
 from pygeoif.types import PointType
 
-from fastkml import config
+from fastkml import _etree
 from fastkml.enums import Verbosity
 from fastkml.helpers import datetime_subelement_list
 from fastkml.helpers import handle_error
@@ -591,7 +591,7 @@ def _write_values(
     precision: int | None,
 ) -> None:
     """Add a gx:coord or gx:angles element, empty if there are no values."""
-    subelement = config.etree.SubElement(element, tag)
+    subelement = _etree.subelement(element, tag)
     if values is None:
         return
     if precision is None:
