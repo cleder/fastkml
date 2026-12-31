@@ -14,7 +14,7 @@ None of the existing ones quite fit my requirements, namely:
 * It is fully tested and actively maintained.
 * Geometries are handled in the `__geo_interface__` standard.
 * Minimal dependencies, pure Python.
-* If available, `lxml` will be used to increase its speed.
+* If available, `lxml` will be used, which adds schema validation and pretty-printed output.
 
 ## Key Features
 

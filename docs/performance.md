@@ -5,8 +5,10 @@ They come from a single machine, so compare the ratios rather than the absolute 
 
 ## Summary
 
-- The standard library backend reads and writes KML through fastkml at least as fast as `lxml` or `pyuppsala`, at both document sizes measured.
-- `lxml` is the default when it is installed, and it is the slowest of the three at parsing.
+- The standard library backend writes KML through fastkml at least as fast as `lxml` or `pyuppsala`, at both document sizes measured.
+- It also parses faster than `lxml` at both sizes.
+  Against `pyuppsala` it is a little faster on the large document and a little slower on the small one.
+- `lxml` is the default when it is installed, and it is the slowest of the three at parsing through fastkml.
 - The other backends are worth installing for what they can do: schema validation, and pretty-printed output.
 - Hypothesis tests account for almost all of the run time of the test suite.
 
@@ -36,7 +38,8 @@ Times are in milliseconds, the median of 7 runs.
 | raw XML parse    |   0.59 | 0.22 |      0.03 |
 | raw XML write    |   0.70 | 0.10 |      0.04 |
 
-Parsing with the XML library alone takes about 1% of the fastkml parse time with `lxml`, and about 6% with the standard library, so a faster XML parser does not make fastkml noticeably faster.
+Parsing with the XML library alone takes about 1% of the fastkml parse time with `lxml` and 6% with the standard library for the large document, and about 3% and 13% for the small one.
+A faster XML parser therefore makes little difference to fastkml.
 
 To use the standard library while `lxml` is installed:
 
@@ -46,6 +49,7 @@ import xml.etree.ElementTree as ET
 from fastkml import config
 
 config.set_etree_implementation(ET)
+config.set_default_namespaces()
 ```
 
 ### Reproducing the numbers
@@ -132,7 +136,7 @@ Median of 3 runs:
 | 96 Hypothesis tests per backend   |    n/a | 73.0 s |    73.6 s |
 | 790 other tests common to all     | 0.42 s | 0.46 s |    0.44 s |
 
-Hypothesis tests take about 149 of the 151 seconds.
+Hypothesis tests take about 147 of the 148 seconds.
 
 ### Coverage and parallel runs
 
@@ -158,8 +162,7 @@ Times of the test step:
 | `lxml`, other versions    | 226–398 s |     5–9 s |
 | `pyuppsala`               |  52–117 s |     3–6 s |
 
-Runner speed varies a lot: two runs of the same commit took 115 s and 216 s for the same job.
-A single CI run cannot show a small change.
+Runner speed varies a lot, by a factor of almost two within one job, so a single CI run cannot show a small change.
 
 ## To be measured next
 
