@@ -79,26 +79,35 @@ class TestStdLibrary(StdLibrary):
         assert "</kml:Icon>" in serialized
         assert "</kml:IconStyle>" in serialized
 
+    @staticmethod
     @pytest.mark.parametrize(
         "icon_style",
         [
             styles.IconStyle(scale=0.0),
+            styles.IconStyle(scale=1.0),
+            styles.IconStyle(heading=0.0),
             styles.IconStyle(heading=90.0),
             styles.IconStyle(color="ff0000ff"),
             styles.IconStyle(color_mode=ColorMode.random),
             styles.IconStyle(hot_spot=styles.HotSpot(x=0.5, y=0.0)),
+            styles.IconStyle(hot_spot=styles.HotSpot(x=0.0)),
+            styles.IconStyle(hot_spot=styles.HotSpot(yunits=Units.pixels)),
         ],
     )
-    def test_icon_style_without_icon(self, icon_style: styles.IconStyle) -> None:
+    def test_icon_style_without_icon(icon_style: styles.IconStyle) -> None:
         style = styles.Style(id="marker", styles=[icon_style])
-        document = Document(styles=[style])
+        place = Placemark(style_url=styles.StyleUrl(url="#marker"))
+        document = Document(styles=[style], features=[place])
 
         restored = Document.from_string(document.to_string())
 
         assert restored.styles == [style]
+        assert restored.features == [place]
 
-    def test_empty_icon_style_is_omitted(self) -> None:
-        style = styles.Style(styles=[styles.IconStyle()])
+    @staticmethod
+    @pytest.mark.parametrize("hot_spot", [None, styles.HotSpot()])
+    def test_empty_icon_style_is_omitted(hot_spot: styles.HotSpot | None) -> None:
+        style = styles.Style(styles=[styles.IconStyle(hot_spot=hot_spot)])
 
         assert not style
         assert "IconStyle" not in style.to_string()
