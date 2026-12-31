@@ -505,16 +505,17 @@ class IconStyle(_ColorStyle):
         )
 
     def __bool__(self) -> bool:
-        """
-        Check if the Style has an icon.
-
-        Returns
-        -------
-        bool
-            True if the Style has an icon, False otherwise.
-
-        """
-        return bool(self.icon)
+        """Check whether the style supplies an icon or changes its appearance."""
+        return any(
+            (
+                self.icon,
+                self.scale is not None,
+                self.heading is not None,
+                self.color is not None,
+                self.color_mode is not None,
+                self.hot_spot,
+            ),
+        )
 
     @property
     def icon_href(self) -> str | None:

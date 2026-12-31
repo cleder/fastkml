@@ -79,6 +79,30 @@ class TestStdLibrary(StdLibrary):
         assert "</kml:Icon>" in serialized
         assert "</kml:IconStyle>" in serialized
 
+    @pytest.mark.parametrize(
+        "icon_style",
+        [
+            styles.IconStyle(scale=0.0),
+            styles.IconStyle(heading=90.0),
+            styles.IconStyle(color="ff0000ff"),
+            styles.IconStyle(color_mode=ColorMode.random),
+            styles.IconStyle(hot_spot=styles.HotSpot(x=0.5, y=0.0)),
+        ],
+    )
+    def test_icon_style_without_icon(self, icon_style: styles.IconStyle) -> None:
+        style = styles.Style(id="marker", styles=[icon_style])
+        document = Document(styles=[style])
+
+        restored = Document.from_string(document.to_string())
+
+        assert restored.styles == [style]
+
+    def test_empty_icon_style_is_omitted(self) -> None:
+        style = styles.Style(styles=[styles.IconStyle()])
+
+        assert not style
+        assert "IconStyle" not in style.to_string()
+
     def test_icon_style_icon_href(self) -> None:
         icons = styles.IconStyle(
             icon_href="http://example.com/icon.png",
