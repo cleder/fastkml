@@ -106,10 +106,14 @@ class TestAltitudeMode(StdLibrary):
         cls: Any,
         geometry: Any,
     ) -> None:
-        """A non-enum altitude mode is written to the repr as its string."""
+        """A non-enum altitude mode is written quoted, so the repr can be evaluated."""
         original = cls(geometry=geometry, altitude_mode="absolute")
 
-        assert "altitude_mode=absolute" in repr(original)
+        assert "altitude_mode='absolute'" in repr(original)
+
+        restored = eval(repr(original), {}, eval_locals)  # noqa: S307
+
+        assert restored == original
 
     @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
     def test_equality_compares_altitude_mode(

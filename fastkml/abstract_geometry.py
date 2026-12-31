@@ -82,7 +82,7 @@ def _altitude_mode_repr(altitude_mode: AltitudeMode | None) -> str:
         return "None"
     value: object = altitude_mode
     if not isinstance(value, AltitudeMode):
-        return str(value)
+        return repr(value)
     return f"{AltitudeMode.__module__}.{AltitudeMode.__qualname__}.{value.name}"
 
 
