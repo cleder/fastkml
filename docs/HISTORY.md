@@ -3,6 +3,7 @@
 ## 1.6.0 (unreleased)
 
 - Keep an `IconStyle` without an `Icon` when it sets a scale, heading, color, color mode or hot spot.
+- Preserve the time and time zone when calling `adjust_date_to_resolution()` without a resolution.
 - Reject coordinates which do not make a valid geometry when parsing with `strict=True`, the default (#618).
   A file which parsed before can now raise `KMLParseError`: a `LineString` with one point, a `LinearRing` with fewer than four points once closed, a `Point` with more than one tuple, tuples which do not all have two or all have three values, and `inf`.
   `nan` is still accepted.
