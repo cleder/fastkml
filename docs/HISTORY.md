@@ -2,6 +2,8 @@
 
 ## 1.6.0 (unreleased)
 
+- Raise `ValueError` for non-string values passed to relaxed enums, including KML date resolutions (#647).
+  Error messages now quote unknown strings and preserve their original case.
 - Accept KML strings such as `"absolute"` for `altitude_mode` and reject unknown values at construction (#648).
 - Accept KML resolution strings such as `"date"` in `KmlDateTime` and reject unknown values (#643).
 - Keep an `IconStyle` without an `Icon` when it sets a scale, heading, color, color mode or hot spot.
