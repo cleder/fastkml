@@ -1972,7 +1972,8 @@ class TestRepr(StdLibrary):
 
         assert from_repr(camera) == camera
 
-    def test_repr_track_with_angles(self) -> None:
+    @staticmethod
+    def test_repr_track_with_angles() -> None:
         """Rebuild a track without importing its position classes or date resolution."""
         item = gx.TrackItem(
             when=fastkml.KmlDateTime(dt.datetime(2025, 1, 1, tzinfo=dt.UTC)),
@@ -1985,7 +1986,8 @@ class TestRepr(StdLibrary):
 
         assert restored == track
 
-    def test_repr_point_with_nan(self) -> None:
+    @staticmethod
+    def test_repr_point_with_nan() -> None:
         """A point without usable coordinates can still be inspected from its repr."""
         point = fastkml.geometry.Point.from_string(
             '<Point xmlns="http://www.opengis.net/kml/2.2">'
