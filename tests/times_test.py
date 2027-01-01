@@ -73,7 +73,8 @@ class TestDateTime(StdLibrary):
         assert str(kdt) == moment.date().isoformat()
         assert bool(kdt)
 
-    def test_kml_datetime_string_resolution(self) -> None:
+    @staticmethod
+    def test_kml_datetime_string_resolution() -> None:
         moment = dt.datetime(2025, 6, 7, 12, 34, tzinfo=dt.UTC)
 
         kdt = KmlDateTime(moment, resolution="date")
@@ -82,7 +83,8 @@ class TestDateTime(StdLibrary):
         assert kdt.dt == moment.date()
         assert str(kdt) == "2025-06-07"
 
-    def test_kml_datetime_unknown_resolution(self) -> None:
+    @staticmethod
+    def test_kml_datetime_unknown_resolution() -> None:
         with pytest.raises(ValueError, match="DateTimeResolution"):
             KmlDateTime(dt.date(2025, 6, 7), resolution="hour")
 
