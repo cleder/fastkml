@@ -74,3 +74,22 @@ class _Geometry(_BaseObject):
             **kwargs,
         )
         self.altitude_mode = altitude_mode
+
+
+def _altitude_mode_repr(altitude_mode: AltitudeMode | None) -> str:
+    """Return an evaluable representation of an altitude mode."""
+    if altitude_mode is None:
+        return "None"
+    value: object = altitude_mode
+    if not isinstance(value, AltitudeMode):
+        return repr(value)
+    return f"{AltitudeMode.__module__}.{AltitudeMode.__qualname__}.{value.name}"
+
+
+def _rendering_options(geometry: _Geometry) -> tuple[bool, bool, AltitudeMode]:
+    """Return extrude, tessellate and altitude mode with the KML defaults applied."""
+    return (
+        bool(getattr(geometry, "extrude", None)),
+        bool(getattr(geometry, "tessellate", None)),
+        geometry.altitude_mode or AltitudeMode.clamp_to_ground,
+    )

@@ -62,6 +62,11 @@
   Such items appended to `track_items` later are not written and are left out of `Track.whens`, `Track.coords`, `Track.angles` and `Track.geometry`.
 - `Track` raises a `ValueError` if the numbers of `whens`, `coords` and given `angles` differ, including by a spare `None` or when only `whens` or `coords` is given, instead of returning an empty track.
   It also raises one if `angles` are given with `track_items`.
+- Compare `altitude_mode` when a `LineString`, `LinearRing` or `Polygon` is tested for equality, as `Point` already does (#629).
+  The `repr` of `Point`, `LineString` and `Polygon` names the module of an `AltitudeMode`, such as `fastkml.enums.AltitudeMode.absolute`, so that it can be evaluated.
+- When `Point`, `LineString`, `LinearRing` and `Polygon` objects are tested for equality, an unset `extrude`, `tessellate` or `altitude_mode` equals its KML default, such as `False` or `AltitudeMode.clamp_to_ground`.
+  Their extra keyword attributes are now compared on both sides, so comparing a geometry which has one with a geometry without it returns `False` instead of raising `AttributeError`.
+- `Track` and `MultiTrack` likewise compare an unset `altitude_mode` as `AltitudeMode.clamp_to_ground`; they do not default `extrude` or `tessellate`, and `Polygon` equality still ignores the options of its boundary rings.
 
 ## 1.5.1 (2026/12/27)
 

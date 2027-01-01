@@ -44,7 +44,9 @@ from pygeoif.types import GeoType
 from pygeoif.types import LineType
 
 from fastkml import config
+from fastkml.abstract_geometry import _altitude_mode_repr
 from fastkml.abstract_geometry import _Geometry
+from fastkml.abstract_geometry import _rendering_options
 from fastkml.base import _XMLObject
 from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
@@ -477,7 +479,7 @@ class Point(_CoordinatesGeometry):
             f"id={self.id!r}, "
             f"target_id={self.target_id!r}, "
             f"extrude={self.extrude!r}, "
-            f"altitude_mode={self.altitude_mode}, "
+            f"altitude_mode={_altitude_mode_repr(self.altitude_mode)}, "
             f"kml_coordinates={self.kml_coordinates!r}, "
             f"**{self._get_splat()!r},"
             ")"
@@ -503,14 +505,12 @@ class Point(_CoordinatesGeometry):
         if isinstance(other, Point):
             if _is_unusable(self) or _is_unusable(other):
                 return False
-            return all(
-                getattr(self, attr) == getattr(other, attr)
-                for attr in (
-                    "extrude",
-                    "altitude_mode",
-                    "geometry",
-                    *xml_attrs,
-                    *self._get_splat(),
+            return (
+                _rendering_options(self) == _rendering_options(other)
+                and self._get_splat() == other._get_splat()
+                and all(
+                    getattr(self, attr) == getattr(other, attr)
+                    for attr in ("geometry", *xml_attrs)
                 )
             )
         return super().__eq__(other)
@@ -657,7 +657,7 @@ class LineString(_CoordinatesGeometry):
             f"target_id={self.target_id!r}, "
             f"extrude={self.extrude!r}, "
             f"tessellate={self.tessellate!r}, "
-            f"altitude_mode={self.altitude_mode}, "
+            f"altitude_mode={_altitude_mode_repr(self.altitude_mode)}, "
             f"kml_coordinates={self.kml_coordinates!r}, "
             f"**{self._get_splat()!r},"
             ")"
@@ -684,14 +684,12 @@ class LineString(_CoordinatesGeometry):
         if isinstance(other, LineString):
             if _is_unusable(self) or _is_unusable(other):
                 return False
-            return all(
-                getattr(self, attr) == getattr(other, attr)
-                for attr in (
-                    "extrude",
-                    "tessellate",
-                    "geometry",
-                    *xml_attrs,
-                    *self._get_splat(),
+            return (
+                _rendering_options(self) == _rendering_options(other)
+                and self._get_splat() == other._get_splat()
+                and all(
+                    getattr(self, attr) == getattr(other, attr)
+                    for attr in ("geometry", *xml_attrs)
                 )
             )
         return super().__eq__(other)
@@ -1191,7 +1189,7 @@ class Polygon(_Geometry):
             f"target_id={self.target_id!r}, "
             f"extrude={self.extrude!r}, "
             f"tessellate={self.tessellate!r}, "
-            f"altitude_mode={self.altitude_mode}, "
+            f"altitude_mode={_altitude_mode_repr(self.altitude_mode)}, "
             f"outer_boundary={self.outer_boundary!r}, "
             f"inner_boundaries={self.inner_boundaries!r}, "
             f"**{self._get_splat()!r},"
@@ -1208,14 +1206,12 @@ class Polygon(_Geometry):
         if isinstance(other, Polygon):
             if self._is_unusable() or other._is_unusable():
                 return False
-            return all(
-                getattr(self, attr) == getattr(other, attr)
-                for attr in (
-                    "extrude",
-                    "tessellate",
-                    "geometry",
-                    *xml_attrs,
-                    *self._get_splat(),
+            return (
+                _rendering_options(self) == _rendering_options(other)
+                and self._get_splat() == other._get_splat()
+                and all(
+                    getattr(self, attr) == getattr(other, attr)
+                    for attr in ("geometry", *xml_attrs)
                 )
             )
         return super().__eq__(other)
