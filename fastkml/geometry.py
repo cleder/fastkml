@@ -1393,26 +1393,16 @@ class MultiGeometry(_BaseObject):
             The ID of the KML element.
         target_id : str, optional
             The target ID of the KML element.
-        kml_geometries : iterable of Point, LineString, Polygon, LinearRing,
-            MultiGeometry
-            A collection of KML geometries.
+        kml_geometries : iterable of KMLGeometryType, optional
+            Existing KML geometries, which retain their own rendering options.
         geometry : MultiGeometryType, optional
-            A multi-geometry object.
-            Parameters for geometry and kml_geometries are mutually exclusive.
-            When geometry is provided, kml_geometries will be created from it and
-            you can specify additional parameters like extrude, tessellate, and
-            altitude_mode which will be set on the individual geometries.
+            Convert each child to KML using extrude, tessellate and altitude_mode.
         extrude : bool, optional
-            Specifies whether to extend the geometry to the ground.
-            This is not set on the multi-geometry itself, but on the individual
-            geometries.
+            Extend each child to the ground.
         tessellate : bool, optional
-            Specifies whether to allow the geometry to follow the terrain.
-            This is not set on the multi-geometry itself, but on the individual
-            geometries.
+            Allow each child to follow the terrain.
         altitude_mode : AltitudeMode or str, optional
-            The altitude mode of the geometry. This is not set on the multi-geometry
-            itself, but on the individual geometries.
+            The altitude mode to use for each converted child.
         **kwargs : any
             Additional keyword arguments.
 
@@ -1420,11 +1410,8 @@ class MultiGeometry(_BaseObject):
         ------
         GeometryError
             If both `kml_geometries` and `geometry` are provided.
-
-        Notes
-        -----
-        - If `geometry` is provided, it will be converted into a collection of KML
-            geometries.
+        ValueError
+            If altitude_mode is an unknown KML value.
 
         """
         if kml_geometries is not None and geometry is not None:

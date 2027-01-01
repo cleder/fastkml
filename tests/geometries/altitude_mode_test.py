@@ -133,7 +133,7 @@ def test_invalid_altitude_mode_preserves_input(
     items = iter([item])
     with pytest.raises(ValueError, match="unknown"):
         cls(altitude_mode="unknown", **{argument: items})
-    assert next(items) is item
+    assert list(items) == [item]
 
 
 class TestAltitudeMode(StdLibrary):
