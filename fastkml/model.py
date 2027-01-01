@@ -30,6 +30,7 @@ from pygeoif.geometry import Point
 
 from fastkml import config
 from fastkml.enums import AltitudeMode
+from fastkml.enums import _coerce_altitude_mode
 from fastkml.helpers import clean_string
 from fastkml.helpers import enum_subelement
 from fastkml.helpers import float_subelement
@@ -479,7 +480,7 @@ class Model(_BaseObject):
         *,
         id: str | None = None,
         target_id: str | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         location: Location | None = None,
         orientation: Orientation | None = None,
         scale: Scale | None = None,
@@ -495,7 +496,7 @@ class Model(_BaseObject):
             target_id=target_id,
             **kwargs,
         )
-        self.altitude_mode = altitude_mode
+        self.altitude_mode = _coerce_altitude_mode(altitude_mode)
         self.location = location
         self.orientation = orientation
         self.scale = scale

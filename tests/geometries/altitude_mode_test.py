@@ -29,6 +29,11 @@ from fastkml.geometry import Point
 from fastkml.geometry import Polygon
 from fastkml.gx import MultiTrack
 from fastkml.gx import Track
+from fastkml.model import Model
+from fastkml.overlays import GroundOverlay
+from fastkml.views import Camera
+from fastkml.views import LatLonAltBox
+from fastkml.views import LookAt
 from tests.base import StdLibrary
 
 eval_locals = {
@@ -64,6 +69,35 @@ def _defaults(cls: Any) -> dict[str, Any]:
     if cls is not Point:
         defaults["tessellate"] = False
     return defaults
+
+
+@pytest.mark.parametrize(
+    "cls",
+    [
+        Point,
+        LineString,
+        LinearRing,
+        Polygon,
+        Track,
+        MultiTrack,
+        Camera,
+        LookAt,
+        LatLonAltBox,
+        GroundOverlay,
+        Model,
+    ],
+)
+def test_altitude_mode_constructor(cls: Any) -> None:
+    """Convert KML values on construction, before writing the object."""
+    obj = cls(altitude_mode="relativeToGround")
+    assert obj.altitude_mode is AltitudeMode.relative_to_ground
+    assert (
+        obj.to_string()
+        == cls(altitude_mode=AltitudeMode.relative_to_ground).to_string()
+    )
+    assert cls(altitude_mode=None).altitude_mode is None
+    with pytest.raises(ValueError, match="unknown"):
+        cls(altitude_mode="unknown")
 
 
 class TestAltitudeMode(StdLibrary):
@@ -106,10 +140,10 @@ class TestAltitudeMode(StdLibrary):
         cls: Any,
         geometry: Any,
     ) -> None:
-        """A non-enum altitude mode is written quoted, so the repr can be evaluated."""
+        """The repr uses the enum even when constructed with its KML value."""
         original = cls(geometry=geometry, altitude_mode="absolute")
 
-        assert "altitude_mode='absolute'" in repr(original)
+        assert "altitude_mode=fastkml.enums.AltitudeMode.absolute" in repr(original)
 
         restored = eval(repr(original), {}, eval_locals)  # noqa: S307
 

@@ -19,6 +19,7 @@ from typing import Any
 
 from fastkml import config
 from fastkml.enums import AltitudeMode
+from fastkml.enums import _coerce_altitude_mode
 from fastkml.helpers import enum_subelement
 from fastkml.helpers import float_subelement
 from fastkml.helpers import int_subelement
@@ -94,7 +95,7 @@ class _AbstractView(TimeMixin, _BaseObject):
         altitude: float | None = None,
         heading: float | None = None,
         tilt: float | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         **kwargs: Any,
     ) -> None:
         """
@@ -120,7 +121,7 @@ class _AbstractView(TimeMixin, _BaseObject):
             The heading angle of the view.
         tilt : Optional[float]
             The tilt angle of the view.
-        altitude_mode : Optional[AltitudeMode]
+        altitude_mode : AltitudeMode or str, optional
             The altitude mode of the view.
         kwargs : Any
             Additional keyword arguments.
@@ -142,7 +143,7 @@ class _AbstractView(TimeMixin, _BaseObject):
         self.altitude = altitude
         self.heading = heading
         self.tilt = tilt
-        self.altitude_mode = altitude_mode
+        self.altitude_mode = _coerce_altitude_mode(altitude_mode)
 
 
 registry.register(
@@ -249,7 +250,7 @@ class Camera(_AbstractView):
         heading: float | None = None,
         tilt: float | None = None,
         roll: float | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         **kwargs: Any,
     ) -> None:
         """
@@ -267,7 +268,7 @@ class Camera(_AbstractView):
             heading (Optional[float]): The heading of the view.
             tilt (Optional[float]): The tilt of the view.
             roll (Optional[float]): The roll of the view.
-            altitude_mode (AltitudeMode): The altitude mode of the view.
+            altitude_mode (AltitudeMode or str, optional): A KML altitude mode.
             **kwargs (Any): Additional keyword arguments.
 
         Returns:
@@ -364,7 +365,7 @@ class LookAt(_AbstractView):
         heading: float | None = None,
         tilt: float | None = None,
         range: float | None = None,  # noqa: A002
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         **kwargs: Any,
     ) -> None:
         """
@@ -382,8 +383,7 @@ class LookAt(_AbstractView):
             heading (Optional[float]): The heading value.
             tilt (Optional[float]): The tilt value.
             range (Optional[float]): The range value.
-            altitude_mode (AltitudeMode): The altitude mode. Defaults to
-                AltitudeMode.relative_to_ground.
+            altitude_mode (AltitudeMode or str, optional): A KML altitude mode.
             **kwargs (Any): Additional keyword arguments.
 
         Returns:
@@ -481,7 +481,7 @@ class LatLonAltBox(_BaseObject):
         west: float | None = None,
         min_altitude: float | None = None,
         max_altitude: float | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         **kwargs: Any,
     ) -> None:
         """
@@ -500,7 +500,7 @@ class LatLonAltBox(_BaseObject):
             west (Optional[float]): The western longitude of the view.
             min_altitude (Optional[float]): The minimum altitude of the view.
             max_altitude (Optional[float]): The maximum altitude of the view.
-            altitude_mode (Optional[AltitudeMode]): The altitude mode of the view.
+            altitude_mode (AltitudeMode or str, optional): A KML altitude mode.
             **kwargs (Any): Additional keyword arguments.
 
         Returns:
@@ -521,7 +521,7 @@ class LatLonAltBox(_BaseObject):
         self.west = west
         self.min_altitude = min_altitude
         self.max_altitude = max_altitude
-        self.altitude_mode = altitude_mode
+        self.altitude_mode = _coerce_altitude_mode(altitude_mode)
 
     def __repr__(self) -> str:
         """Create a string (c)representation for LatLonAltBox."""
