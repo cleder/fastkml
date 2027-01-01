@@ -1196,6 +1196,17 @@ class Polygon(_Geometry):
             ")"
         )
 
+    def _ring_rendering_options(self) -> tuple[tuple[bool, bool, AltitudeMode], ...]:
+        """Return rendering options for the rings that contribute to the geometry."""
+        if not self.outer_boundary:
+            return ()
+        return tuple(
+            _rendering_options(ring)
+            for boundary in (self.outer_boundary, *self.inner_boundaries)
+            if (ring := boundary.kml_geometry) is not None
+            and boundary.geometry is not None
+        )
+
     def __eq__(self, other: object) -> bool:
         """
         Check if the Polygon objects are equal.
@@ -1213,6 +1224,7 @@ class Polygon(_Geometry):
                     getattr(self, attr) == getattr(other, attr)
                     for attr in ("geometry", *xml_attrs)
                 )
+                and self._ring_rendering_options() == other._ring_rendering_options()
             )
         return super().__eq__(other)
 

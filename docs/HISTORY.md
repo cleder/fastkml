@@ -66,7 +66,8 @@
   The `repr` of `Point`, `LineString` and `Polygon` names the module of an `AltitudeMode`, such as `fastkml.enums.AltitudeMode.absolute`, so that it can be evaluated.
 - When `Point`, `LineString`, `LinearRing` and `Polygon` objects are tested for equality, an unset `extrude`, `tessellate` or `altitude_mode` equals its KML default, such as `False` or `AltitudeMode.clamp_to_ground`.
   Their extra keyword attributes are now compared on both sides, so comparing a geometry which has one with a geometry without it returns `False` instead of raising `AttributeError`.
-- `Track` and `MultiTrack` likewise compare an unset `altitude_mode` as `AltitudeMode.clamp_to_ground`; they do not default `extrude` or `tessellate`, and `Polygon` equality still ignores the options of its boundary rings.
+- `Track` and `MultiTrack` likewise compare an unset `altitude_mode` as `AltitudeMode.clamp_to_ground`; they do not default `extrude` or `tessellate`.
+  `Polygon` equality also considers the rendering options of its boundary rings, and `MultiTrack` compares an unset `interpolate` as `False` (#642).
 
 ## 1.5.1 (2026/12/27)
 
