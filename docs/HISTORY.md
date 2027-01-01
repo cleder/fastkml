@@ -2,6 +2,7 @@
 
 ## 1.6.0 (unreleased)
 
+- Accept KML strings such as `"absolute"` for `altitude_mode` and reject unknown values at construction (#648).
 - Accept KML resolution strings such as `"date"` in `KmlDateTime` and reject unknown values (#643).
 - Keep an `IconStyle` without an `Icon` when it sets a scale, heading, color, color mode or hot spot.
 - Preserve the time and time zone when calling `adjust_date_to_resolution()` without a resolution.

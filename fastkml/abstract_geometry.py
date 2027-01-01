@@ -28,6 +28,7 @@ elements.
 from typing import Any
 
 from fastkml.enums import AltitudeMode
+from fastkml.enums import _coerce_altitude_mode
 from fastkml.kml_base import _BaseObject
 
 
@@ -49,7 +50,7 @@ class _Geometry(_BaseObject):
         name_spaces: dict[str, str] | None = None,
         id: str | None = None,
         target_id: str | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         **kwargs: Any,
     ) -> None:
         """
@@ -73,7 +74,7 @@ class _Geometry(_BaseObject):
             target_id=target_id,
             **kwargs,
         )
-        self.altitude_mode = altitude_mode
+        self.altitude_mode = _coerce_altitude_mode(altitude_mode)
 
 
 def _altitude_mode_repr(altitude_mode: AltitudeMode | None) -> str:

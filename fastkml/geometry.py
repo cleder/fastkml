@@ -50,6 +50,7 @@ from fastkml.abstract_geometry import _rendering_options
 from fastkml.base import _XMLObject
 from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
+from fastkml.enums import _coerce_altitude_mode
 from fastkml.exceptions import GeometryError
 from fastkml.exceptions import KMLParseError
 from fastkml.exceptions import KMLWriteError
@@ -414,7 +415,7 @@ class Point(_CoordinatesGeometry):
         id: str | None = None,
         target_id: str | None = None,
         extrude: bool | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         geometry: geo.Point | None = None,
         kml_coordinates: Coordinates | None = None,
         **kwargs: Any,
@@ -430,7 +431,7 @@ class Point(_CoordinatesGeometry):
             id (Optional[str]): The ID of the element.
             target_id (Optional[str]): The target ID of the element.
             extrude (Optional[bool]): Whether to extrude the geometry.
-            altitude_mode (Optional[AltitudeMode]): The altitude mode of the geometry.
+            altitude_mode (AltitudeMode or str, optional): A KML altitude mode.
             geometry (Optional[geo.Point]): The geometry object.
             kml_coordinates (Optional[Coordinates]): The KML coordinates of the point.
             **kwargs (Any): Additional keyword arguments.
@@ -605,7 +606,7 @@ class LineString(_CoordinatesGeometry):
         target_id: str | None = None,
         extrude: bool | None = None,
         tessellate: bool | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         geometry: geo.LineString | None = None,
         kml_coordinates: Coordinates | None = None,
         **kwargs: Any,
@@ -621,7 +622,7 @@ class LineString(_CoordinatesGeometry):
             target_id (Optional[str]): The target ID of the element.
             extrude (Optional[bool]): Whether to extrude the geometry.
             tessellate (Optional[bool]): Whether to tessellate the geometry.
-            altitude_mode (Optional[AltitudeMode]): The altitude mode of the geometry.
+            altitude_mode (AltitudeMode or str, optional): A KML altitude mode.
             geometry (Optional[geo.LineString]): The LineString geometry.
             kml_coordinates (Optional[Coordinates]): The coordinates of the geometry.
             **kwargs (Any): Additional keyword arguments.
@@ -802,7 +803,7 @@ class LinearRing(LineString):
         target_id: str | None = None,
         extrude: bool | None = None,
         tessellate: bool | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         geometry: geo.LinearRing | None = None,
         kml_coordinates: Coordinates | None = None,
         **kwargs: Any,
@@ -824,7 +825,7 @@ class LinearRing(LineString):
             Whether to extrude the geometry.
         tessellate : bool, optional
             Whether to tessellate the geometry.
-        altitude_mode : AltitudeMode, optional
+        altitude_mode : AltitudeMode or str, optional
             The altitude mode of the geometry.
         geometry : geo.LinearRing, optional
             The geometry object.
@@ -1062,7 +1063,7 @@ class Polygon(_Geometry):
         target_id: str | None = None,
         extrude: bool | None = None,
         tessellate: bool | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         outer_boundary: OuterBoundaryIs | None = None,
         inner_boundaries: Iterable[InnerBoundaryIs] | None = None,
         geometry: geo.Polygon | None = None,
@@ -1085,7 +1086,7 @@ class Polygon(_Geometry):
             The extrude flag of the element.
         tessellate : Optional[bool]
             The tessellate flag of the element.
-        altitude_mode : Optional[AltitudeMode]
+        altitude_mode : AltitudeMode or str, optional
             The altitude mode of the element.
         outer_boundary : Optional[OuterBoundaryIs]
             The outer boundary of the element.
@@ -1108,6 +1109,14 @@ class Polygon(_Geometry):
         """
         if outer_boundary is not None and geometry is not None:
             raise GeometryError(MsgMutualExclusive)
+        super().__init__(
+            ns=ns,
+            name_spaces=name_spaces,
+            id=id,
+            target_id=target_id,
+            altitude_mode=altitude_mode,
+            **kwargs,
+        )
         if geometry is not None:
             outer_boundary = OuterBoundaryIs(geometry=geometry.exterior)
             inner_boundaries = [
@@ -1117,14 +1126,6 @@ class Polygon(_Geometry):
         self.inner_boundaries = list(inner_boundaries) if inner_boundaries else []
         self.extrude = extrude
         self.tessellate = tessellate
-        super().__init__(
-            ns=ns,
-            name_spaces=name_spaces,
-            id=id,
-            target_id=target_id,
-            altitude_mode=altitude_mode,
-            **kwargs,
-        )
 
     def __bool__(self) -> bool:
         """
@@ -1374,7 +1375,7 @@ class MultiGeometry(_BaseObject):
         target_id: str | None = None,
         extrude: bool | None = None,
         tessellate: bool | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         kml_geometries: Iterable["KMLGeometryType"] | None = None,
         geometry: MultiGeometryType | None = None,
         **kwargs: Any,
@@ -1392,26 +1393,16 @@ class MultiGeometry(_BaseObject):
             The ID of the KML element.
         target_id : str, optional
             The target ID of the KML element.
-        kml_geometries : iterable of Point, LineString, Polygon, LinearRing,
-            MultiGeometry
-            A collection of KML geometries.
+        kml_geometries : iterable of KMLGeometryType, optional
+            Existing KML geometries, which retain their own rendering options.
         geometry : MultiGeometryType, optional
-            A multi-geometry object.
-            Parameters for geometry and kml_geometries are mutually exclusive.
-            When geometry is provided, kml_geometries will be created from it and
-            you can specify additional parameters like extrude, tessellate, and
-            altitude_mode which will be set on the individual geometries.
+            Convert each child to KML using extrude, tessellate and altitude_mode.
         extrude : bool, optional
-            Specifies whether to extend the geometry to the ground.
-            This is not set on the multi-geometry itself, but on the individual
-            geometries.
+            Extend each child to the ground.
         tessellate : bool, optional
-            Specifies whether to allow the geometry to follow the terrain.
-            This is not set on the multi-geometry itself, but on the individual
-            geometries.
-        altitude_mode : AltitudeMode, optional
-            The altitude mode of the geometry. This is not set on the multi-geometry
-            itself, but on the individual geometries.
+            Allow each child to follow the terrain.
+        altitude_mode : AltitudeMode or str, optional
+            The altitude mode to use for each converted child.
         **kwargs : any
             Additional keyword arguments.
 
@@ -1419,15 +1410,13 @@ class MultiGeometry(_BaseObject):
         ------
         GeometryError
             If both `kml_geometries` and `geometry` are provided.
-
-        Notes
-        -----
-        - If `geometry` is provided, it will be converted into a collection of KML
-            geometries.
+        ValueError
+            If altitude_mode is an unknown KML value.
 
         """
         if kml_geometries is not None and geometry is not None:
             raise GeometryError(MsgMutualExclusive)
+        altitude_mode = _coerce_altitude_mode(altitude_mode)
         if geometry is not None:
             kml_geometries = [
                 create_kml_geometry(
@@ -1537,7 +1526,7 @@ def create_kml_geometry(
     target_id: str | None = None,
     extrude: bool | None = None,
     tessellate: bool | None = None,
-    altitude_mode: AltitudeMode | None = None,
+    altitude_mode: AltitudeMode | str | None = None,
 ) -> KMLGeometryType:
     """
     Create a KML geometry from a geometry object.

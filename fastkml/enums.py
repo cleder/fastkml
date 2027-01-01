@@ -169,6 +169,11 @@ class AltitudeMode(RelaxedEnum):
         return "kml"
 
 
+def _coerce_altitude_mode(value: AltitudeMode | str | None) -> AltitudeMode | None:
+    """Convert a KML altitude mode to its enum, preserving an omitted mode."""
+    return AltitudeMode(value) if value is not None else None
+
+
 @unique
 class DataType(RelaxedEnum):
     """Data type for SimpleField in extended data."""
