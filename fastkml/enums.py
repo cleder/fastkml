@@ -74,10 +74,10 @@ class RelaxedEnum(Enum):
     @classmethod
     def _missing_(cls, value: object) -> Self:
         if isinstance(value, str):
-            value = value.lower()
+            lowered = value.lower()
             for member in cls:
                 assert isinstance(member.value, str)  # noqa: S101
-                if member.value.lower() == value:
+                if member.value.lower() == lowered:
                     logger.warning(
                         "%s: Found case-insensitive match for %s in %r",
                         cls.__name__,
