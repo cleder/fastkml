@@ -172,6 +172,7 @@ class TestAltitudeMode(StdLibrary):
         restored = eval(repr(original), {}, eval_locals)  # noqa: S307
 
         assert restored.altitude_mode is AltitudeMode.absolute
+        assert restored == cls(geometry=geometry, altitude_mode=AltitudeMode.absolute)
 
     @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
     def test_repr_without_altitude_mode_can_be_evaluated(
