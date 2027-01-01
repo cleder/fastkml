@@ -2,6 +2,7 @@
 
 ## 1.6.0 (unreleased)
 
+- Keep a shared `Style` with an id when its styling options are empty or omitted, so a `styleUrl` still resolves after writing and reading the document (#640).
 - Keep an `IconStyle` without an `Icon` when it sets a scale, heading, color, color mode or hot spot.
 - Preserve the time and time zone when calling `adjust_date_to_resolution()` without a resolution.
 - Reject coordinates which do not make a valid geometry when parsing with `strict=True`, the default (#618).
