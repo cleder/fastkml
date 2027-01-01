@@ -40,5 +40,10 @@ class TestRelaxedEnum:
     @pytest.mark.parametrize("value", [5, b"date"])
     def test_non_string_resolution(self, value: object) -> None:
         """Reject non-string resolutions with the same error as unknown strings."""
-        with pytest.raises(ValueError, match="DateTimeResolution"):
+        with pytest.raises(ValueError) as exc_info:  # noqa: PT011
             DateTimeResolution(value)
+
+        assert str(exc_info.value) == (
+            f"Unknown value {value!r} for DateTimeResolution. "
+            "Known values are dateTime, date, gYearMonth, gYear."
+        )
