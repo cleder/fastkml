@@ -163,13 +163,6 @@ class Track(_Geometry):
         if track_items and any((whens, coords, angles)):
             msg = "Cannot specify both track_items and whens, coords or angles"
             raise ValueError(msg)
-        self.track_items, filters = build_positions(
-            track_items=track_items,
-            whens=whens,
-            coords=coords,
-            angles=angles,
-        )
-        self.extended_data = select_array_values(extended_data, filters)
         super().__init__(
             ns=ns,
             name_spaces=name_spaces,
@@ -178,6 +171,13 @@ class Track(_Geometry):
             altitude_mode=altitude_mode,
             **kwargs,
         )
+        self.track_items, filters = build_positions(
+            track_items=track_items,
+            whens=whens,
+            coords=coords,
+            angles=angles,
+        )
+        self.extended_data = select_array_values(extended_data, filters)
 
     @classmethod
     def _get_kwargs(
@@ -426,8 +426,6 @@ class MultiTrack(_Geometry):
             ValueError: If both geometry and tracks are specified.
 
         """
-        self.tracks = [t for t in tracks if t] if tracks else []
-        self.interpolate = interpolate
         super().__init__(
             ns=ns,
             name_spaces=name_spaces,
@@ -436,6 +434,8 @@ class MultiTrack(_Geometry):
             altitude_mode=altitude_mode,
             **kwargs,
         )
+        self.tracks = [t for t in tracks if t] if tracks else []
+        self.interpolate = interpolate
 
     def __repr__(self) -> str:
         """Create a string (c)representation for MultiTrack."""

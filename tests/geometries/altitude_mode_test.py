@@ -15,6 +15,7 @@
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301 USA
 """Test altitude_mode in geometry equality and repr."""
 
+from datetime import date
 from typing import Any
 
 import pygeoif.geometry as geo
@@ -23,14 +24,18 @@ import pytest
 import fastkml
 from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
+from fastkml.geometry import InnerBoundaryIs
 from fastkml.geometry import LinearRing
 from fastkml.geometry import LineString
+from fastkml.geometry import MultiGeometry
 from fastkml.geometry import Point
 from fastkml.geometry import Polygon
 from fastkml.gx import MultiTrack
 from fastkml.gx import Track
+from fastkml.gx import TrackItem
 from fastkml.model import Model
 from fastkml.overlays import GroundOverlay
+from fastkml.times import KmlDateTime
 from fastkml.views import Camera
 from fastkml.views import LatLonAltBox
 from fastkml.views import LookAt
@@ -96,8 +101,39 @@ def test_altitude_mode_constructor(cls: Any) -> None:
         == cls(altitude_mode=AltitudeMode.relative_to_ground).to_string()
     )
     assert cls(altitude_mode=None).altitude_mode is None
-    with pytest.raises(ValueError, match="unknown"):
+    with pytest.raises(ValueError, match="Unknown value 'unknown'"):
         cls(altitude_mode="unknown")
+
+
+def test_empty_multi_geometry_validates_altitude_mode() -> None:
+    """An empty collection has no child constructor to validate the mode."""
+    with pytest.raises(ValueError, match="unknown"):
+        MultiGeometry(geometry=geo.MultiPoint(()), altitude_mode="unknown")
+
+
+@pytest.mark.parametrize(
+    ("cls", "argument", "item"),
+    [
+        (
+            Track,
+            "track_items",
+            TrackItem(when=KmlDateTime(dt=date(2020, 1, 1)), coord=None),
+        ),
+        (MultiTrack, "tracks", Track()),
+        (Polygon, "inner_boundaries", InnerBoundaryIs()),
+        (MultiGeometry, "kml_geometries", Point()),
+    ],
+)
+def test_invalid_altitude_mode_preserves_input(
+    cls: Any,
+    argument: str,
+    item: Any,
+) -> None:
+    """The caller can retry with the same iterator after fixing the mode."""
+    items = iter([item])
+    with pytest.raises(ValueError, match="unknown"):
+        cls(altitude_mode="unknown", **{argument: items})
+    assert next(items) is item
 
 
 class TestAltitudeMode(StdLibrary):

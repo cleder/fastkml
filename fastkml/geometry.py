@@ -50,6 +50,7 @@ from fastkml.abstract_geometry import _rendering_options
 from fastkml.base import _XMLObject
 from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
+from fastkml.enums import _coerce_altitude_mode
 from fastkml.exceptions import GeometryError
 from fastkml.exceptions import KMLParseError
 from fastkml.exceptions import KMLWriteError
@@ -1108,6 +1109,14 @@ class Polygon(_Geometry):
         """
         if outer_boundary is not None and geometry is not None:
             raise GeometryError(MsgMutualExclusive)
+        super().__init__(
+            ns=ns,
+            name_spaces=name_spaces,
+            id=id,
+            target_id=target_id,
+            altitude_mode=altitude_mode,
+            **kwargs,
+        )
         if geometry is not None:
             outer_boundary = OuterBoundaryIs(geometry=geometry.exterior)
             inner_boundaries = [
@@ -1117,14 +1126,6 @@ class Polygon(_Geometry):
         self.inner_boundaries = list(inner_boundaries) if inner_boundaries else []
         self.extrude = extrude
         self.tessellate = tessellate
-        super().__init__(
-            ns=ns,
-            name_spaces=name_spaces,
-            id=id,
-            target_id=target_id,
-            altitude_mode=altitude_mode,
-            **kwargs,
-        )
 
     def __bool__(self) -> bool:
         """
@@ -1428,6 +1429,7 @@ class MultiGeometry(_BaseObject):
         """
         if kml_geometries is not None and geometry is not None:
             raise GeometryError(MsgMutualExclusive)
+        altitude_mode = _coerce_altitude_mode(altitude_mode)
         if geometry is not None:
             kml_geometries = [
                 create_kml_geometry(
