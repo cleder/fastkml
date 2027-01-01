@@ -104,13 +104,15 @@ class TestAltitudeMode(StdLibrary):
     """Test that the altitude mode is compared and written in the repr."""
 
     @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
+    @pytest.mark.parametrize("altitude_mode", [AltitudeMode.absolute, "absolute"])
     def test_repr_with_altitude_mode_can_be_evaluated(
         self,
         cls: Any,
         geometry: Any,
+        altitude_mode: AltitudeMode | str,
     ) -> None:
-        """The repr names the module of the enum, so that it can be evaluated."""
-        original = cls(geometry=geometry, altitude_mode=AltitudeMode.absolute)
+        """The repr uses the enum for both enum and string inputs."""
+        original = cls(geometry=geometry, altitude_mode=altitude_mode)
 
         assert "altitude_mode=fastkml.enums.AltitudeMode.absolute" in repr(original)
 
@@ -129,21 +131,6 @@ class TestAltitudeMode(StdLibrary):
         original = cls(geometry=geometry)
 
         assert "altitude_mode=None" in repr(original)
-
-        restored = eval(repr(original), {}, eval_locals)  # noqa: S307
-
-        assert restored == original
-
-    @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
-    def test_repr_with_a_string_altitude_mode(
-        self,
-        cls: Any,
-        geometry: Any,
-    ) -> None:
-        """The repr uses the enum even when constructed with its KML value."""
-        original = cls(geometry=geometry, altitude_mode="absolute")
-
-        assert "altitude_mode=fastkml.enums.AltitudeMode.absolute" in repr(original)
 
         restored = eval(repr(original), {}, eval_locals)  # noqa: S307
 
