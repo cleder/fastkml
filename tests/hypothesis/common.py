@@ -31,9 +31,9 @@ from pygeoif.geometry import LineString
 from pygeoif.geometry import Point
 from pygeoif.geometry import Polygon
 
-import fastkml
 from fastkml.base import _XMLObject
 from fastkml.enums import Verbosity
+from tests.base import from_repr
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ eval_locals = {
 def assert_repr_roundtrip(obj: _XMLObject) -> None:
     """Test that repr(obj) can be eval'd back to obj."""
     try:
-        assert obj == eval(repr(obj), {"fastkml": fastkml}, eval_locals)  # noqa: S307
+        assert obj == from_repr(obj, **eval_locals)
     except FileNotFoundError:  # pragma: no cover
         # The timezone file may not be available on all systems.
         logger.exception("Failed to eval repr(obj).")  # pragma: no cover

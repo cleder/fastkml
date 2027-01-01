@@ -32,6 +32,7 @@ from fastkml.times import adjust_date_to_resolution
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
+from tests.base import from_repr
 
 
 class TestDateTime(StdLibrary):
@@ -353,14 +354,7 @@ class TestDateTime(StdLibrary):
         """A developer can rebuild an equal KML time from its printed repr."""
         kdt = KmlDateTime(dt.date(2000, 3, 1), DateTimeResolution.year_month)
 
-        restored = eval(  # noqa: S307
-            repr(kdt),
-            {},
-            {
-                "fastkml": kml,
-                "datetime": dt,
-            },
-        )
+        restored = from_repr(kdt, datetime=dt)
 
         assert restored == kdt
 
@@ -798,12 +792,8 @@ class TestStdLibrary(StdLibrary):
             begin=KmlDateTime(dt.date(1876, 8, 1)),
             end=KmlDateTime(dt.date(1997, 7, 16)),
         )
-        eval_locals = {
-            "datetime": dt,
-            "fastkml": kml,
-        }
 
-        assert eval(repr(ts), {}, eval_locals) == ts  # noqa: S307
+        assert from_repr(ts, datetime=dt) == ts
 
     def test_timestamp_keeps_namespace(self) -> None:
         """A gx TimeStamp must not be written back in the default KML namespace."""
@@ -843,14 +833,7 @@ class TestStdLibrary(StdLibrary):
         """
         time_stamp = kml.TimeStamp(timestamp=KmlDateTime(dt.date(2012, 4, 5)))
 
-        restored = eval(  # noqa: S307
-            repr(time_stamp),
-            {},
-            {
-                "fastkml": kml,
-                "datetime": dt,
-            },
-        )
+        restored = from_repr(time_stamp, datetime=dt)
 
         assert restored == time_stamp
 

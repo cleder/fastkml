@@ -26,6 +26,7 @@ from fastkml.gx.data import SimpleArrayField
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
+from tests.base import from_repr
 
 
 class TestStdLibrary(StdLibrary):
@@ -223,7 +224,7 @@ class TestStdLibrary(StdLibrary):
         """
         array_data = SimpleArrayData(data=["86", "103"], name="cadence")
 
-        assert eval(repr(array_data), {}, {"fastkml": kml}) == array_data  # noqa: S307
+        assert from_repr(array_data) == array_data
 
     def test_schema_ignores_incomplete_simple_array_field(self) -> None:
         """
@@ -274,11 +275,7 @@ class TestStdLibrary(StdLibrary):
             display_name="An Integer",
         )
 
-        new_field = eval(  # noqa: S307
-            repr(field),
-            {},
-            {"fastkml": kml},
-        )
+        new_field = from_repr(field)
 
         assert new_field == field
 
