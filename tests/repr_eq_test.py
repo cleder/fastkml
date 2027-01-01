@@ -16,6 +16,8 @@
 
 """Test the __repr__ and __eq__ methods."""
 
+import datetime as dt
+import math
 from typing import Final
 
 from pygeoif.geometry import LinearRing
@@ -24,6 +26,7 @@ from pygeoif.geometry import Point
 from pygeoif.geometry import Polygon
 
 import fastkml
+from fastkml import gx
 from fastkml.enums import AltitudeMode
 from fastkml.enums import PairKey
 from tests.base import Lxml
@@ -35,8 +38,6 @@ eval_locals = {
     "Polygon": Polygon,
     "LineString": LineString,
     "LinearRing": LinearRing,
-    "AltitudeMode": AltitudeMode,
-    "PairKey": PairKey,
     "fastkml": fastkml,
 }
 
@@ -1946,7 +1947,40 @@ class TestRepr(StdLibrary):
             altitude_mode=AltitudeMode.relative_to_ground,
         )
 
-        assert eval(repr(camera), {}, eval_locals) == camera  # noqa: S307
+        assert eval(repr(camera), {"fastkml": fastkml}) == camera  # noqa: S307
+
+    def test_repr_track_with_angles(self) -> None:
+        """Rebuild a track without importing its position classes or date resolution."""
+        item = gx.TrackItem(
+            when=fastkml.KmlDateTime(dt.datetime(2025, 1, 1, tzinfo=dt.UTC)),
+            coord=Point(1, 2),
+            angle=gx.Angle(heading=10, tilt=20, roll=30),
+        )
+        track = gx.Track(track_items=[item])
+
+        restored = eval(  # noqa: S307
+            repr(track),
+            {"fastkml": fastkml},
+            {"datetime": dt, "Point": Point},
+        )
+
+        assert restored == track
+
+    def test_repr_point_with_nan(self) -> None:
+        """A point without usable coordinates can still be inspected from its repr."""
+        point = fastkml.geometry.Point.from_string(
+            '<Point xmlns="http://www.opengis.net/kml/2.2">'
+            "<coordinates>nan,nan</coordinates></Point>",
+            strict=False,
+        )
+
+        restored = eval(  # noqa: S307
+            repr(point),
+            {"fastkml": fastkml, "nan": math.nan},
+        )
+
+        assert restored != point
+        assert repr(restored) == repr(point)
 
 
 class TestReprLxml(Lxml, TestRepr):

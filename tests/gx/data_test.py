@@ -277,7 +277,7 @@ class TestStdLibrary(StdLibrary):
         new_field = eval(  # noqa: S307
             repr(field),
             {},
-            {"fastkml": kml, "DataType": DataType},
+            {"fastkml": kml},
         )
 
         assert new_field == field

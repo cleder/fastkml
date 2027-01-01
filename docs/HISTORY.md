@@ -2,6 +2,7 @@
 
 ## 1.6.0 (unreleased)
 
+- Qualify enum members, `TrackItem` and `Angle` in `repr` so a caller can recreate an object without importing those names separately (#639).
 - Raise `ValueError` for non-string values passed to relaxed enums, including KML date resolutions (#647).
   Error messages now quote unknown strings and preserve their original case.
 - Accept KML strings such as `"absolute"` for `altitude_mode` and reject unknown values at construction (#648).

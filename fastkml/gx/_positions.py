@@ -73,6 +73,13 @@ class Angle:
     tilt: float = 0.0
     roll: float = 0.0
 
+    def __repr__(self) -> str:
+        """Reconstruct the angle using its public name."""
+        return (
+            f"fastkml.gx.Angle(heading={self.heading!r}, "
+            f"tilt={self.tilt!r}, roll={self.roll!r})"
+        )
+
     @property
     def coords(self) -> PointType:
         """
@@ -98,6 +105,13 @@ class TrackItem:
     when: KmlDateTime
     coord: geo.Point | None
     angle: Angle | None = None
+
+    def __repr__(self) -> str:
+        """Reconstruct the track item using its public name."""
+        return (
+            f"fastkml.gx.TrackItem(when={self.when!r}, "
+            f"coord={self.coord!r}, angle={self.angle!r})"
+        )
 
     @property
     def coord_values(self) -> PointType | None:

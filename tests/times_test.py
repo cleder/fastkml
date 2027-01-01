@@ -359,7 +359,6 @@ class TestDateTime(StdLibrary):
             {
                 "fastkml": kml,
                 "datetime": dt,
-                "DateTimeResolution": DateTimeResolution,
             },
         )
 
@@ -801,7 +800,6 @@ class TestStdLibrary(StdLibrary):
         )
         eval_locals = {
             "datetime": dt,
-            "DateTimeResolution": DateTimeResolution,
             "fastkml": kml,
         }
 
@@ -851,7 +849,6 @@ class TestStdLibrary(StdLibrary):
             {
                 "fastkml": kml,
                 "datetime": dt,
-                "DateTimeResolution": DateTimeResolution,
             },
         )
 

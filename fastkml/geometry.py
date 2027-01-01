@@ -44,7 +44,6 @@ from pygeoif.types import GeoType
 from pygeoif.types import LineType
 
 from fastkml import config
-from fastkml.abstract_geometry import _altitude_mode_repr
 from fastkml.abstract_geometry import _Geometry
 from fastkml.abstract_geometry import _rendering_options
 from fastkml.base import _XMLObject
@@ -480,7 +479,7 @@ class Point(_CoordinatesGeometry):
             f"id={self.id!r}, "
             f"target_id={self.target_id!r}, "
             f"extrude={self.extrude!r}, "
-            f"altitude_mode={_altitude_mode_repr(self.altitude_mode)}, "
+            f"altitude_mode={self.altitude_mode!r}, "
             f"kml_coordinates={self.kml_coordinates!r}, "
             f"**{self._get_splat()!r},"
             ")"
@@ -658,7 +657,7 @@ class LineString(_CoordinatesGeometry):
             f"target_id={self.target_id!r}, "
             f"extrude={self.extrude!r}, "
             f"tessellate={self.tessellate!r}, "
-            f"altitude_mode={_altitude_mode_repr(self.altitude_mode)}, "
+            f"altitude_mode={self.altitude_mode!r}, "
             f"kml_coordinates={self.kml_coordinates!r}, "
             f"**{self._get_splat()!r},"
             ")"
@@ -1190,7 +1189,7 @@ class Polygon(_Geometry):
             f"target_id={self.target_id!r}, "
             f"extrude={self.extrude!r}, "
             f"tessellate={self.tessellate!r}, "
-            f"altitude_mode={_altitude_mode_repr(self.altitude_mode)}, "
+            f"altitude_mode={self.altitude_mode!r}, "
             f"outer_boundary={self.outer_boundary!r}, "
             f"inner_boundaries={self.inner_boundaries!r}, "
             f"**{self._get_splat()!r},"

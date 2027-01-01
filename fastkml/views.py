@@ -305,7 +305,7 @@ class Camera(_AbstractView):
             f"heading={self.heading!r}, "
             f"tilt={self.tilt!r}, "
             f"roll={self.roll!r}, "
-            f"altitude_mode={self.altitude_mode}, "
+            f"altitude_mode={self.altitude_mode!r}, "
             f"**{self._get_splat()!r},"
             ")"
         )
@@ -420,7 +420,7 @@ class LookAt(_AbstractView):
             f"heading={self.heading!r}, "
             f"tilt={self.tilt!r}, "
             f"range={self.range!r}, "
-            f"altitude_mode={self.altitude_mode}, "
+            f"altitude_mode={self.altitude_mode!r}, "
             f"**{self._get_splat()!r},"
             ")"
         )
@@ -537,7 +537,7 @@ class LatLonAltBox(_BaseObject):
             f"west={self.west!r}, "
             f"min_altitude={self.min_altitude!r}, "
             f"max_altitude={self.max_altitude!r}, "
-            f"altitude_mode={self.altitude_mode}, "
+            f"altitude_mode={self.altitude_mode!r}, "
             f"**{self._get_splat()!r},"
             ")"
         )
