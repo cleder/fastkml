@@ -19,6 +19,7 @@
 import pytest
 
 from fastkml.enums import ColorMode
+from fastkml.enums import DateTimeResolution
 
 
 class TestRelaxedEnum:
@@ -35,3 +36,9 @@ class TestRelaxedEnum:
         assert str(exc_info.value) == (
             "Unknown value 'unknown' for ColorMode. Known values are normal, random."
         )
+
+    @pytest.mark.parametrize("value", [5, b"date"])
+    def test_non_string_resolution(self, value: object) -> None:
+        """Reject non-string resolutions with the same error as unknown strings."""
+        with pytest.raises(ValueError, match="DateTimeResolution"):
+            DateTimeResolution(value)
