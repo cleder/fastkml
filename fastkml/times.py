@@ -158,7 +158,7 @@ class KmlDateTime:
     def __init__(
         self,
         dt: date | datetime,
-        resolution: DateTimeResolution | None = None,
+        resolution: DateTimeResolution | str | None = None,
     ) -> None:
         """
         Initialize a KmlDateTime object.
@@ -167,8 +167,9 @@ class KmlDateTime:
         ----
             dt : Union[date, datetime]
                 The date or datetime to adjust.
-            resolution : Optional[DateTimeResolution], optional
-                The resolution to adjust the date or datetime to, by default None.
+            resolution : DateTimeResolution or str, optional
+                The resolution or its KML value, such as ``"date"``.
+                If omitted, the resolution is inferred from ``dt``.
 
         """
         if resolution is None:
@@ -178,6 +179,8 @@ class KmlDateTime:
                 if not isinstance(dt, datetime)
                 else DateTimeResolution.datetime
             )
+        else:
+            resolution = DateTimeResolution(resolution)
         self.dt = adjust_date_to_resolution(dt, resolution)
         self.resolution = (
             DateTimeResolution.date
