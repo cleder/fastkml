@@ -158,6 +158,22 @@ class TestAltitudeMode(StdLibrary):
         assert repr(restored) == repr(original)
 
     @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
+    def test_repr_with_an_assigned_string_altitude_mode(
+        self,
+        cls: Any,
+        geometry: Any,
+    ) -> None:
+        """A string assigned after construction is quoted in the repr."""
+        original = cls(geometry=geometry)
+        original.altitude_mode = "absolute"
+
+        assert "altitude_mode='absolute'" in repr(original)
+
+        restored = eval(repr(original), {}, eval_locals)  # noqa: S307
+
+        assert restored.altitude_mode is AltitudeMode.absolute
+
+    @pytest.mark.parametrize(("cls", "geometry"), GEOMETRIES)
     def test_repr_without_altitude_mode_can_be_evaluated(
         self,
         cls: Any,
