@@ -105,6 +105,25 @@ class TestStdLibrary(StdLibrary):
         assert restored.features == [place]
 
     @staticmethod
+    @pytest.mark.parametrize("child", ["<Icon/>", "<scale>1.0</scale>"])
+    @pytest.mark.parametrize("verbosity", list(Verbosity))
+    def test_shared_style_with_defaults_remains_addressable(
+        child: str,
+        verbosity: Verbosity,
+    ) -> None:
+        document = Document.from_string(
+            '<Document xmlns="http://www.opengis.net/kml/2.2">'
+            f'<Style id="marker"><IconStyle>{child}</IconStyle></Style>'
+            "<Placemark><styleUrl>#marker</styleUrl></Placemark></Document>",
+        )
+
+        # Terse output can omit an explicit default on the first write.
+        for _ in range(2):
+            document = Document.from_string(document.to_string(verbosity=verbosity))
+            assert document.features[0].style_url == styles.StyleUrl(url="#marker")
+            assert document.get_style_by_url("#marker") is not None
+
+    @staticmethod
     @pytest.mark.parametrize("hot_spot", [None, styles.HotSpot()])
     def test_empty_icon_style_is_omitted(hot_spot: styles.HotSpot | None) -> None:
         style = styles.Style(styles=[styles.IconStyle(hot_spot=hot_spot)])

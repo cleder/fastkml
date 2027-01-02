@@ -2,6 +2,7 @@
 
 ## 1.6.0 (unreleased)
 
+- Keep a shared `Style` with an id when its styling options are empty or omitted, so a `styleUrl` still resolves after writing and reading the document (#640).
 - Raise `ValueError` for non-string values passed to relaxed enums, including KML date resolutions (#647).
   Error messages now quote unknown strings and preserve their original case.
 - Accept KML strings such as `"absolute"` for `altitude_mode` and reject unknown values at construction (#648).

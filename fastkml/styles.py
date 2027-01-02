@@ -1146,16 +1146,8 @@ class Style(_StyleSelector):
         )
 
     def __bool__(self) -> bool:
-        """
-        Check if the Styles object contains any styles.
-
-        Returns
-        -------
-        bool
-            True if the Styles object contains any styles, False otherwise.
-
-        """
-        return any(self.styles)
+        """Keep addressable styles even when they have no styling options."""
+        return bool(self.id) or any(self.styles)
 
 
 registry.register(
