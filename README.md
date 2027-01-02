@@ -9,7 +9,7 @@ A Python library for reading, writing and manipulating KML files.
 KML is an XML geospatial data format and an [OGC](https://www.ogc.org/standard/kml/) standard that deserves a canonical python implementation.
 
 Fastkml is a library to read, write and manipulate KML files.
-It aims to keep it simple and fast (using [lxml](https://pypi.python.org/pypi/lxml) if available).
+It aims to keep it simple and fast.
 Fast refers to the time you spend to write and read KML files as well as the time you spend to get acquainted to the library or to create KML objects.
 It aims to provide all of the functionality that KML clients such as [Marble](https://marble.kde.org/), [NASA WorldWind](https://github.com/NASAWorldWind), [Cesium JS](https://cesium.com/), [OpenLayers](https://openlayers.org/), [Google Maps](http://maps.google.com/), and [Google Earth](http://earth.google.com/) support.
 
@@ -51,7 +51,7 @@ This will install FastKML with all required dependencies.
 
 ### With Optional Dependencies
 
-For enhanced performance, install with lxml:
+For schema validation and pretty-printed output, install with lxml:
 
 ```bash
 uv add "fastkml[lxml]"
@@ -86,7 +86,7 @@ conda install -c conda-forge fastkml
 
 ### Optional Dependencies
 
-- [lxml](https://pypi.python.org/pypi/lxml) - For improved XML parsing performance (recommended)
+- [lxml](https://pypi.python.org/pypi/lxml) - For schema validation and pretty-printed output (recommended)
 - [pyuppsala](https://pypi.python.org/pypi/pyuppsala) - A pure-Rust, memory-safe alternative to lxml
 
 ## Documentation
