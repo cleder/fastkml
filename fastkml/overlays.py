@@ -26,6 +26,7 @@ from fastkml.enums import AltitudeMode
 from fastkml.enums import GridOrigin
 from fastkml.enums import Shape
 from fastkml.enums import Units
+from fastkml.enums import _coerce_altitude_mode
 from fastkml.features import Snippet
 from fastkml.features import _Feature
 from fastkml.geometry import Point
@@ -1140,7 +1141,7 @@ class GroundOverlay(_Overlay):
         icon: Icon | None = None,
         # Ground Overlay specific
         altitude: float | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         lat_lon_box: LatLonBox | None = None,
         **kwargs: Any,
     ) -> None:
@@ -1195,7 +1196,7 @@ class GroundOverlay(_Overlay):
             The icon associated with the element.
         altitude : Optional[float]
             The altitude of the element.
-        altitude_mode : Optional[AltitudeMode]
+        altitude_mode : AltitudeMode or str, optional
             The altitude mode of the element.
         lat_lon_box : Optional[LatLonBox]
             The latitude-longitude box associated with the element.
@@ -1233,7 +1234,7 @@ class GroundOverlay(_Overlay):
             **kwargs,
         )
         self.altitude = altitude
-        self.altitude_mode = altitude_mode
+        self.altitude_mode = _coerce_altitude_mode(altitude_mode)
         self.lat_lon_box = lat_lon_box
 
     def __repr__(self) -> str:

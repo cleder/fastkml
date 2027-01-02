@@ -58,6 +58,13 @@ __all__ = [
 ]
 
 
+def _default_state(state: dict[str, Any]) -> dict[str, Any]:
+    """Return an object's state with an unset altitude mode as the KML default."""
+    if state.get("altitude_mode") is None:
+        return {**state, "altitude_mode": AltitudeMode.clamp_to_ground}
+    return state
+
+
 def track_items_to_geometry(track_items: Iterable[TrackItem]) -> geo.LineString:
     """
     Convert a sequence of TrackItems to a LineString geometry.
@@ -105,7 +112,7 @@ class Track(_Geometry):
         name_spaces: dict[str, str] | None = None,
         id: str | None = None,
         target_id: str | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         track_items: Iterable[TrackItem] | None = None,
         whens: Iterable[KmlDateTime | None] | None = None,
         coords: Iterable[PointType | None] | None = None,
@@ -126,7 +133,7 @@ class Track(_Geometry):
             The ID of the GX object, by default None
         target_id : Optional[str], optional
             The target ID of the GX object, by default None
-        altitude_mode : Optional[AltitudeMode], optional
+        altitude_mode : AltitudeMode or str, optional
             The altitude mode of the GX object, by default None
         track_items : Optional[Iterable[TrackItem]], optional
             The track items of the GX object, by default None
@@ -156,13 +163,6 @@ class Track(_Geometry):
         if track_items and any((whens, coords, angles)):
             msg = "Cannot specify both track_items and whens, coords or angles"
             raise ValueError(msg)
-        self.track_items, filters = build_positions(
-            track_items=track_items,
-            whens=whens,
-            coords=coords,
-            angles=angles,
-        )
-        self.extended_data = select_array_values(extended_data, filters)
         super().__init__(
             ns=ns,
             name_spaces=name_spaces,
@@ -171,6 +171,13 @@ class Track(_Geometry):
             altitude_mode=altitude_mode,
             **kwargs,
         )
+        self.track_items, filters = build_positions(
+            track_items=track_items,
+            whens=whens,
+            coords=coords,
+            angles=angles,
+        )
+        self.extended_data = select_array_values(extended_data, filters)
 
     @classmethod
     def _get_kwargs(
@@ -237,6 +244,14 @@ class Track(_Geometry):
             f"**{self._get_splat()!r},"
             ")"
         )
+
+    def __eq__(self, other: object) -> bool:
+        """Check equality, treating an unset altitude mode as the KML default."""
+        if self.__class__ is not other.__class__:
+            return False
+        return _default_state(self.__dict__) == _default_state(other.__dict__)
+
+    __hash__ = None  # type: ignore[assignment]
 
     @property
     def geometry(self) -> geo.LineString | None:
@@ -385,7 +400,7 @@ class MultiTrack(_Geometry):
         name_spaces: dict[str, str] | None = None,
         id: str | None = None,
         target_id: str | None = None,
-        altitude_mode: AltitudeMode | None = None,
+        altitude_mode: AltitudeMode | str | None = None,
         tracks: Iterable[Track] | None = None,
         interpolate: bool | None = None,
         **kwargs: Any,
@@ -400,7 +415,7 @@ class MultiTrack(_Geometry):
                 and URIs.
             id (Optional[str]): The ID of the GX object.
             target_id (Optional[str]): The target ID of the GX object.
-            altitude_mode (Optional[AltitudeMode]): The altitude mode of the GX object.
+            altitude_mode (AltitudeMode or str, optional): A KML altitude mode.
             geometry (Optional[geo.MultiLineString]): The geometry of the GX object.
             tracks (Optional[Iterable[Track]]): The tracks of the GX object.
             interpolate (Optional[bool]): The interpolate flag of the GX object.
@@ -411,8 +426,6 @@ class MultiTrack(_Geometry):
             ValueError: If both geometry and tracks are specified.
 
         """
-        self.tracks = [t for t in tracks if t] if tracks else []
-        self.interpolate = interpolate
         super().__init__(
             ns=ns,
             name_spaces=name_spaces,
@@ -421,6 +434,8 @@ class MultiTrack(_Geometry):
             altitude_mode=altitude_mode,
             **kwargs,
         )
+        self.tracks = [t for t in tracks if t] if tracks else []
+        self.interpolate = interpolate
 
     def __repr__(self) -> str:
         """Create a string (c)representation for MultiTrack."""
@@ -436,6 +451,14 @@ class MultiTrack(_Geometry):
             f"**{self._get_splat()!r},"
             ")"
         )
+
+    def __eq__(self, other: object) -> bool:
+        """Check equality, treating an unset altitude mode as the KML default."""
+        if self.__class__ is not other.__class__:
+            return False
+        return _default_state(self.__dict__) == _default_state(other.__dict__)
+
+    __hash__ = None  # type: ignore[assignment]
 
     @property
     def geometry(self) -> geo.MultiLineString | None:

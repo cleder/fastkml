@@ -3,6 +3,10 @@
 ## 1.6.0 (unreleased)
 
 - Keep a shared `Style` with an id when its styling options are empty or omitted, so a `styleUrl` still resolves after writing and reading the document (#640).
+- Raise `ValueError` for non-string values passed to relaxed enums, including KML date resolutions (#647).
+  Error messages now quote unknown strings and preserve their original case.
+- Accept KML strings such as `"absolute"` for `altitude_mode` and reject unknown values at construction (#648).
+- Accept KML resolution strings such as `"date"` in `KmlDateTime` and reject unknown values (#643).
 - Keep an `IconStyle` without an `Icon` when it sets a scale, heading, color, color mode or hot spot.
 - Preserve the time and time zone when calling `adjust_date_to_resolution()` without a resolution.
 - Reject coordinates which do not make a valid geometry when parsing with `strict=True`, the default (#618).
@@ -62,6 +66,11 @@
   Such items appended to `track_items` later are not written and are left out of `Track.whens`, `Track.coords`, `Track.angles` and `Track.geometry`.
 - `Track` raises a `ValueError` if the numbers of `whens`, `coords` and given `angles` differ, including by a spare `None` or when only `whens` or `coords` is given, instead of returning an empty track.
   It also raises one if `angles` are given with `track_items`.
+- Compare `altitude_mode` when a `LineString`, `LinearRing` or `Polygon` is tested for equality, as `Point` already does (#629).
+  The `repr` of `Point`, `LineString` and `Polygon` names the module of an `AltitudeMode`, such as `fastkml.enums.AltitudeMode.absolute`, so that it can be evaluated.
+- When `Point`, `LineString`, `LinearRing` and `Polygon` objects are tested for equality, an unset `extrude`, `tessellate` or `altitude_mode` equals its KML default, such as `False` or `AltitudeMode.clamp_to_ground`.
+  Their extra keyword attributes are now compared on both sides, so comparing a geometry which has one with a geometry without it returns `False` instead of raising `AttributeError`.
+- `Track` and `MultiTrack` likewise compare an unset `altitude_mode` as `AltitudeMode.clamp_to_ground`; they do not default `extrude` or `tessellate`, and `Polygon` equality still ignores the options of its boundary rings.
 
 ## 1.5.1 (2026/12/27)
 

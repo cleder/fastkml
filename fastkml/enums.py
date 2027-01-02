@@ -73,20 +73,20 @@ class RelaxedEnum(Enum):
 
     @classmethod
     def _missing_(cls, value: object) -> Self:
-        assert isinstance(value, str)  # noqa: S101
-        value = value.lower()
-        for member in cls:
-            assert isinstance(member.value, str)  # noqa: S101
-            if member.value.lower() == value.lower():
-                logger.warning(
-                    "%s: Found case-insensitive match for %s in %r",
-                    cls.__name__,
-                    value,
-                    member.value,
-                )
-                return member
+        if isinstance(value, str):
+            lowered = value.lower()
+            for member in cls:
+                assert isinstance(member.value, str)  # noqa: S101
+                if member.value.lower() == lowered:
+                    logger.warning(
+                        "%s: Found case-insensitive match for %s in %r",
+                        cls.__name__,
+                        value,
+                        member.value,
+                    )
+                    return member
         msg = (
-            f"Unknown value '{value}' for {cls.__name__}. "
+            f"Unknown value {value!r} for {cls.__name__}. "
             f"Known values are {', '.join(member.value for member in cls)}."
         )
         raise ValueError(msg)
@@ -167,6 +167,11 @@ class AltitudeMode(RelaxedEnum):
         ):
             return "gx"
         return "kml"
+
+
+def _coerce_altitude_mode(value: AltitudeMode | str | None) -> AltitudeMode | None:
+    """Convert a KML altitude mode to its enum, preserving an omitted mode."""
+    return AltitudeMode(value) if value is not None else None
 
 
 @unique
