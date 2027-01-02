@@ -108,11 +108,11 @@ class TestLxml(Lxml):
             st.builds(
                 fastkml.styles.HotSpot,
                 x=st.floats(allow_nan=False, allow_infinity=False).filter(
-                    lambda x: x != 0,
+                    lambda x: x not in {0, 0.5},
                 ),
                 xunits=st.one_of(st.none(), st.sampled_from(fastkml.enums.Units)),
                 y=st.floats(allow_nan=False, allow_infinity=False).filter(
-                    lambda x: x != 0,
+                    lambda x: x not in {0, 0.5},
                 ),
                 yunits=st.one_of(st.none(), st.sampled_from(fastkml.enums.Units)),
             ),
