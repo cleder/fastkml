@@ -23,6 +23,7 @@ from fastkml import times
 from fastkml import views
 from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -398,3 +399,7 @@ class TestLxml(Lxml, TestStdLibrary):
 
 class TestPyuppsala(Pyuppsala, TestStdLibrary):
     """Test with pyuppsala."""
+
+
+class TestLeptris(Leptris, TestStdLibrary):
+    """Test with leptris."""

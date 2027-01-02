@@ -23,6 +23,7 @@ from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
 from fastkml.exceptions import GeometryError
 from fastkml.geometry import MultiGeometry
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -565,3 +566,26 @@ class TestMultiGeometryAttributesPyuppsala(
     TestMultiGeometryAttributesStdLibrary,
 ):
     """Test with pyuppsala."""
+
+
+class TestMultiPointLeptris(Leptris, TestMultiPointStdLibrary):
+    """Test with leptris."""
+
+
+class TestMultiLineStringLeptris(Leptris, TestMultiLineStringStdLibrary):
+    """Test with leptris."""
+
+
+class TestMultiPolygonLeptris(Leptris, TestMultiPolygonStdLibrary):
+    """Test with leptris."""
+
+
+class TestGeometryCollectionLeptris(Leptris, TestGeometryCollectionStdLibrary):
+    """Test with leptris."""
+
+
+class TestMultiGeometryAttributesLeptris(
+    Leptris,
+    TestMultiGeometryAttributesStdLibrary,
+):
+    """Test with leptris."""

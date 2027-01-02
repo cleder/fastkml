@@ -26,6 +26,7 @@ import fastkml.features
 import fastkml.kml
 import fastkml.links
 import fastkml.overlays
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
@@ -84,3 +85,7 @@ class TestPyuppsala(Pyuppsala, TestLxml):
     test_fuzz_document = settings(
         suppress_health_check=[HealthCheck.differing_executors],
     )(TestLxml.test_fuzz_document)
+
+
+class TestLeptris(Leptris, TestLxml):
+    """Test with leptris."""

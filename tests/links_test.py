@@ -19,6 +19,7 @@
 from fastkml import links
 from fastkml.enums import RefreshMode
 from fastkml.enums import ViewRefreshMode
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -103,3 +104,7 @@ class TestLxml(Lxml, TestStdLibrary):
 
 class TestPyuppsala(Pyuppsala, TestStdLibrary):
     """Test with pyuppsala."""
+
+
+class TestLeptris(Leptris, TestStdLibrary):
+    """Test with leptris."""

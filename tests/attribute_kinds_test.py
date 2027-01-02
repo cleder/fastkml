@@ -33,6 +33,7 @@ from fastkml.helpers import subelement_enum_kwarg
 from fastkml.helpers import subelement_float_kwarg
 from fastkml.helpers import subelement_int_kwarg
 from fastkml.registry import GetKWArgs
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -131,3 +132,7 @@ class TestLxml(Lxml, TestAttributeKinds):
 
 class TestPyuppsala(Pyuppsala, TestAttributeKinds):
     """Test with pyuppsala."""
+
+
+class TestLeptris(Leptris, TestAttributeKinds):
+    """Test with leptris."""

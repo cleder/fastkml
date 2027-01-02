@@ -28,6 +28,7 @@ from hypothesis import strategies as st
 import fastkml
 import fastkml.enums
 import fastkml.times
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.hypothesis.common import assert_repr_roundtrip
@@ -90,3 +91,7 @@ class TestPyuppsala(Pyuppsala, TestTimes):
     test_fuzz_time_span = settings(
         suppress_health_check=[HealthCheck.differing_executors],
     )(TestTimes.test_fuzz_time_span)
+
+
+class TestLeptris(Leptris, TestTimes):
+    """Test with leptris."""

@@ -40,6 +40,7 @@ import fastkml.geometry
 from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
 from fastkml.validator import validate
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.hypothesis.strategies import nc_name
@@ -782,3 +783,7 @@ class TestPyuppsala(Pyuppsala, TestLxml):
     test_geometrycollection_str_roundtrip_verbose = settings(
         suppress_health_check=[HealthCheck.differing_executors],
     )(TestLxml.test_geometrycollection_str_roundtrip_verbose)
+
+
+class TestLeptris(Leptris, TestLxml):
+    """Test with leptris."""

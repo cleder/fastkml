@@ -22,6 +22,7 @@ import fastkml.links
 import fastkml.model
 from fastkml.enums import AltitudeMode
 from fastkml.enums import Verbosity
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -501,3 +502,7 @@ class TestModelLxml(Lxml, TestModel):
 
 class TestModelPyuppsala(Pyuppsala, TestModel):
     pass
+
+
+class TestModelLeptris(Leptris, TestModel):
+    """Test with leptris."""

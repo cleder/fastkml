@@ -23,6 +23,7 @@ from fastkml import Placemark
 from fastkml.geometry import LinearRing
 from fastkml.geometry import LineString
 from fastkml.geometry import Polygon
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -105,3 +106,7 @@ class TestShortCoordinatesLxml(Lxml, TestShortCoordinates):
 
 class TestShortCoordinatesPyuppsala(Pyuppsala, TestShortCoordinates):
     """Test with pyuppsala."""
+
+
+class TestShortCoordinatesLeptris(Leptris, TestShortCoordinates):
+    """Test with leptris."""

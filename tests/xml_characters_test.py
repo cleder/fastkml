@@ -23,6 +23,7 @@ from fastkml.data import ExtendedData
 from fastkml.exceptions import KMLWriteError
 from fastkml.gx.data import SimpleArrayData
 from fastkml.types import CDATA
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -93,3 +94,7 @@ class TestXmlCharactersLxml(Lxml, TestXmlCharacters):
 
 class TestXmlCharactersPyuppsala(Pyuppsala, TestXmlCharacters):
     """Test with pyuppsala."""
+
+
+class TestXmlCharactersLeptris(Leptris, TestXmlCharacters):
+    """Test with leptris."""

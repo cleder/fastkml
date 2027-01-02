@@ -37,7 +37,7 @@ That reduces friction when your application already uses geometry objects elsewh
 ### Configurable XML backend
 
 `fastkml/config.py` tries to import `lxml.etree` first and falls back to `xml.etree.ElementTree`.
-The code paths in `kml.py`, `base.py`, and `validator.py` are written so the same object model works either way.
+`fastkml/_etree.py` holds the operations fastkml needs from the backend and deals with the differences between backends, so the same object model works with each of them.
 `lxml` unlocks pretty-printing and schema validation; the fallback keeps the dependency surface small for simple workloads.
 See {doc}`configuration` for how to select the backend explicitly.
 

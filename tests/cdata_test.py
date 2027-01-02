@@ -22,6 +22,7 @@ from fastkml import ExtendedData
 from fastkml import Placemark
 from fastkml import Snippet
 from fastkml.styles import BalloonStyle
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -89,3 +90,7 @@ class TestLxml(Lxml, TestStdLibrary):
 
 class TestPyuppsala(Pyuppsala, TestStdLibrary):
     """pyuppsala has no CDATA support either, so the text is escaped."""
+
+
+class TestLeptris(Leptris, TestStdLibrary):
+    """Test with leptris."""

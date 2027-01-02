@@ -22,6 +22,9 @@
   Parsing a `Placemark` with such a geometry failed too.
   The geometry is `None`, as for a `Point`, and is left out when the feature is written.
   A `Polygon` with such an inner boundary keeps its geometry, and only that boundary is left out.
+- A `TypeError` raised while parsing or validating a file is no longer caught by `KML.parse`, which then parsed the file again without validating it.
+  With the standard library, `parse_and_validate` returns the root element instead of raising a `TypeError`.
+  The default namespace of the `kml` element is declared for every backend whose elements have an `nsmap`, so a `nsmap` attribute is no longer written by the standard library under another name.
 - Writing a string with a character which XML does not allow, such as `U+0001` or `U+FFFE`, raises `KMLWriteError` with every backend (#621).
   lxml and pyuppsala raised a `ValueError`, and the standard library wrote a document which could not be read.
 - A `gx:Track` keeps sparse data instead of dropping or zeroing it (#600).

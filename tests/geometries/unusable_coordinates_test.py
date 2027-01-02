@@ -31,6 +31,7 @@ from fastkml.geometry import LineString
 from fastkml.geometry import OuterBoundaryIs
 from fastkml.geometry import Point
 from fastkml.geometry import Polygon
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -256,3 +257,7 @@ class TestUnusableCoordinatesLxml(Lxml, TestUnusableCoordinates):
 
 class TestUnusableCoordinatesPyuppsala(Pyuppsala, TestUnusableCoordinates):
     """Test with pyuppsala."""
+
+
+class TestUnusableCoordinatesLeptris(Leptris, TestUnusableCoordinates):
+    """Test with leptris."""

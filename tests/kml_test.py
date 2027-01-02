@@ -37,6 +37,7 @@ from fastkml.containers import Document
 from fastkml.containers import Folder
 from fastkml.features import Placemark
 from fastkml.overlays import ScreenOverlay
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -948,3 +949,23 @@ class TestKmlFromStringLxml(Lxml, TestKmlFromString):
 
 class TestKmlFromStringPyuppsala(Pyuppsala, TestKmlFromString):
     """Test with pyuppsala."""
+
+
+class TestRootFeatureLeptris(Leptris, TestRootFeature):
+    """Test with leptris."""
+
+
+class TestLeptris(Leptris, TestStdLibrary):
+    """Test with leptris."""
+
+
+class TestParseKMLLeptris(Leptris, TestParseKML):
+    """Test with leptris."""
+
+
+class TestWriteKMLLeptris(Leptris, TestWriteKML):
+    """Test with leptris."""
+
+
+class TestKmlFromStringLeptris(Leptris, TestKmlFromString):
+    """Test with leptris."""

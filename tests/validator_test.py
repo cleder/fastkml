@@ -26,6 +26,7 @@ from fastkml import config
 from fastkml.validator import assert_valid
 from fastkml.validator import get_schema_parser
 from fastkml.validator import validate
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -280,6 +281,24 @@ class TestPyuppsala(Pyuppsala):
         with pytest.raises(
             AssertionError,
             match=r"^No element declaration found for 'kml' and no xsi:type supplied$",
+        ):
+            assert validate(element=element)
+
+
+class TestLeptris(Leptris, TestPyuppsala):  # pragma: no cover
+    """Run the pyuppsala tests with leptris."""
+
+    def setup_method(self) -> None:
+        """Invalidate the cache before each test."""
+        get_schema_parser.cache_clear()
+        super().setup_method()
+
+    def test_validate_empty_element(self) -> None:
+        """Leptris words the message differently too."""
+        element = config.etree.Element("kml")
+        with pytest.raises(
+            AssertionError,
+            match=r"^element 'kml': element 'kml': not declared \(strict\)$",
         ):
             assert validate(element=element)
 

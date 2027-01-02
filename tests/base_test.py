@@ -19,6 +19,7 @@
 from fastkml import base
 from fastkml import features
 from fastkml import kml_base
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -243,3 +244,14 @@ class TestPyuppsala(Pyuppsala, TestStdLibrary):
 
         assert be.id == "id-0"
         assert be.target_id == "target-id-0"
+
+
+class TestLeptris(Leptris, TestStdLibrary):
+    """Test with leptris."""
+
+    def test_to_string(self) -> None:  # pragma: no cover
+        obj = kml_base._BaseObject(id="id-0")
+
+        assert obj.to_string() == (
+            '<kml:_BaseObject xmlns:kml="http://www.opengis.net/kml/2.2" id="id-0"/>'
+        )

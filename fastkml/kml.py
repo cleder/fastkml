@@ -35,6 +35,7 @@ from typing import AnyStr
 from typing import Self
 from typing import cast
 
+from fastkml import _etree
 from fastkml import config
 from fastkml import validator
 from fastkml.base import _XMLObject
@@ -71,7 +72,7 @@ def parse_and_validate(
     validate: bool | None,
 ) -> Element:
     """
-    Parse and validate a KML file using a rich etree backend (lxml or pyuppsala).
+    Parse and validate a KML file.
 
     Args:
     ----
@@ -84,20 +85,10 @@ def parse_and_validate(
     -------
         Element: The root element of the parsed KML file.
 
-    Raises:
-    ------
-        TypeError: If neither lxml nor another compatible backend is available.
-
     """
     if strict and validate is None:
         validate = True
-    try:
-        parser = config.etree.XMLParser(huge_tree=True, recover=True)
-    except NotImplementedError:
-        # Some backends (e.g. pyuppsala) don't support recover-mode parsing.
-        parser = config.etree.XMLParser(huge_tree=True)
-    tree = config.etree.parse(file, parser=parser)
-    root = tree.getroot()
+    root = _etree.parse(file)
     if validate:
         validator.validate(element=root)
     return root
@@ -167,22 +158,12 @@ class KML(_XMLObject):
         # However, in this case the xlmns should still be mentioned on the kml
         # element, just without prefix.
         if not self.ns:
-            root = config.etree.Element(
-                f"{self.ns}{self.get_tag_name()}",
-            )
+            root = _etree.element(f"{self.ns}{self.get_tag_name()}")
             root.set("xmlns", config.KMLNS[1:-1])
-        elif config.etree.__name__ != "xml.etree.ElementTree":
-            # lxml and lxml-compatible backends (e.g. pyuppsala) support a
-            # `None` key in `nsmap` to declare a default namespace; the
-            # stdlib's `Element` doesn't accept `nsmap` at all. lxml-stubs'
-            # `_NSMapArg` doesn't model this.
-            root = config.etree.Element(
-                f"{self.ns}{self.get_tag_name()}",
-                nsmap={None: self.ns[1:-1]},  # type: ignore[dict-item]
-            )
         else:
-            root = config.etree.Element(
+            root = _etree.element(
                 f"{self.ns}{self.get_tag_name()}",
+                default_ns=self.ns[1:-1],
             )
         xml_subelement_list(
             obj=self,
@@ -230,10 +211,7 @@ class KML(_XMLObject):
             KML object: The parsed KML object.
 
         """
-        try:
-            root = parse_and_validate(file, strict, validate)
-        except TypeError:
-            root = config.etree.parse(file).getroot()
+        root = parse_and_validate(file, strict, validate)
         if ns is None:
             # lxml-stubs declares `_Element.tag` with a legacy type comment
             # that pyrefly doesn't resolve to `str`.
@@ -272,17 +250,7 @@ class KML(_XMLObject):
         """
         element = self.etree_element(precision=precision, verbosity=verbosity)
 
-        try:
-            xml_content = config.etree.tostring(
-                element,
-                encoding="unicode",
-                pretty_print=prettyprint,
-            )
-        except TypeError:
-            xml_content = config.etree.tostring(
-                element,
-                encoding="unicode",
-            )
+        xml_content = _etree.to_str(element, pretty=prettyprint)
 
         if file_path.suffix == ".kmz":
             with zipfile.ZipFile(file_path, "w", zipfile.ZIP_DEFLATED) as kmz:

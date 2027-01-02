@@ -27,6 +27,7 @@ from fastkml.geometry import MultiGeometry
 from fastkml.geometry import Point
 from fastkml.geometry import Polygon
 from fastkml.geometry import create_kml_geometry
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -700,3 +701,15 @@ class TestCreateKmlGeometryLxml(Lxml, TestCreateKmlGeometry):
 
 class TestCreateKmlGeometryPyuppsala(Pyuppsala, TestCreateKmlGeometry):
     """Test with pyuppsala."""
+
+
+class TestGetGeometryLeptris(Leptris, TestGetGeometry):
+    """Test with leptris."""
+
+
+class TestGeometryLeptris(Leptris, TestGeometry):
+    """Test with leptris."""
+
+
+class TestCreateKmlGeometryLeptris(Leptris, TestCreateKmlGeometry):
+    """Test with leptris."""

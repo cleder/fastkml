@@ -24,6 +24,7 @@ from fastkml.geometry import MultiGeometry
 from fastkml.geometry import Point
 from fastkml.geometry import Polygon
 from fastkml.gx.track import Track
+from tests.base import Leptris
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
@@ -96,3 +97,7 @@ class TestChildOrderLxml(Lxml, TestChildOrder):
 
 class TestChildOrderPyuppsala(Pyuppsala, TestChildOrder):
     """Test with pyuppsala."""
+
+
+class TestChildOrderLeptris(Leptris, TestChildOrder):
+    """Test with leptris."""
