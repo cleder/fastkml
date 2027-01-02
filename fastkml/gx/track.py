@@ -453,10 +453,16 @@ class MultiTrack(_Geometry):
         )
 
     def __eq__(self, other: object) -> bool:
-        """Check equality, treating an unset altitude mode as the KML default."""
+        """Check equality using the KML defaults for altitude mode and interpolation."""
         if self.__class__ is not other.__class__:
             return False
-        return _default_state(self.__dict__) == _default_state(other.__dict__)
+        self_state = _default_state(self.__dict__)
+        other_state = _default_state(other.__dict__)
+        if self_state.get("interpolate") is None:
+            self_state = {**self_state, "interpolate": False}
+        if other_state.get("interpolate") is None:
+            other_state = {**other_state, "interpolate": False}
+        return self_state == other_state
 
     __hash__ = None  # type: ignore[assignment]
 

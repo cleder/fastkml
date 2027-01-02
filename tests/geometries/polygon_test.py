@@ -41,6 +41,47 @@ class TestStdLibrary(StdLibrary):
 
         assert polygon1 == polygon2
 
+    @pytest.mark.parametrize("boundary", ["outer", "inner"])
+    @pytest.mark.parametrize(
+        ("attribute", "default", "different"),
+        [
+            ("altitude_mode", AltitudeMode.clamp_to_ground, AltitudeMode.absolute),
+            ("extrude", False, True),
+            ("tessellate", False, True),
+        ],
+    )
+    def test_equality_respects_ring_rendering_options(
+        self,
+        boundary: str,
+        attribute: str,
+        default: bool | AltitudeMode,
+        different: bool | AltitudeMode,
+    ) -> None:
+        """Equal coordinates do not make differently rendered rings equal."""
+        poly = geo.Polygon(
+            [(0, 0), (0, 2), (2, 2), (2, 0), (0, 0)],
+            [[(0.5, 0.5), (1.5, 0.5), (1.5, 1.5), (0.5, 1.5), (0.5, 0.5)]],
+        )
+        first = Polygon(geometry=poly)
+        second = Polygon(geometry=poly)
+        selected = (
+            second.outer_boundary if boundary == "outer" else second.inner_boundaries[0]
+        )
+
+        assert selected is not None
+        ring = selected.kml_geometry
+        assert ring is not None
+        setattr(ring, attribute, default)
+
+        assert first == second
+        assert second == first
+
+        setattr(ring, attribute, different)
+
+        assert first.geometry == second.geometry
+        assert first != second
+        assert second != first
+
     def test_not_equal(self) -> None:
         """Test inequality."""
         polygon = Polygon(ns="")

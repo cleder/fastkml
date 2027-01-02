@@ -1606,6 +1606,35 @@ class TestMultiTrack(StdLibrary):
 
         assert track.altitude_mode == AltitudeMode.absolute
 
+    def test_multitrack_interpolate_equality(self) -> None:
+        """An omitted interpolate flag means false, but not true."""
+        tracks = [
+            Track(
+                whens=[
+                    KmlDateTime(dt.date(2020, 1, 1)),
+                    KmlDateTime(dt.date(2020, 1, 2)),
+                ],
+                coords=[(0, 0), (1, 1)],
+            ),
+            Track(
+                whens=[
+                    KmlDateTime(dt.date(2020, 1, 4)),
+                    KmlDateTime(dt.date(2020, 1, 5)),
+                ],
+                coords=[(2, 2), (3, 3)],
+            ),
+        ]
+        unset = MultiTrack(tracks=tracks)
+        disabled = MultiTrack(tracks=tracks, interpolate=False)
+        enabled = MultiTrack(tracks=tracks, interpolate=True)
+
+        assert len(unset.tracks) == 2
+        assert unset == disabled
+        assert disabled == unset
+        assert unset != enabled
+        assert enabled != unset
+        assert disabled != enabled
+
     def test_multitrack_repr_round_trip(self) -> None:
         """
         A user printing a gx:MultiTrack gets a repr that rebuilds an equal object.
