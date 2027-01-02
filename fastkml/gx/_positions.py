@@ -29,6 +29,7 @@ from collections.abc import Iterable
 from collections.abc import Sequence
 from copy import copy
 from dataclasses import dataclass
+from dataclasses import fields
 from dataclasses import replace
 from enum import Enum
 from math import isnan
@@ -73,6 +74,10 @@ class Angle:
     tilt: float = 0.0
     roll: float = 0.0
 
+    def __repr__(self) -> str:
+        """Reconstruct the angle using its public name."""
+        return _position_repr(self)
+
     @property
     def coords(self) -> PointType:
         """
@@ -99,6 +104,10 @@ class TrackItem:
     coord: geo.Point | None
     angle: Angle | None = None
 
+    def __repr__(self) -> str:
+        """Reconstruct the track item using its public name."""
+        return _position_repr(self)
+
     @property
     def coord_values(self) -> PointType | None:
         """
@@ -124,6 +133,18 @@ class TrackItem:
 
         """
         return None if self.angle is None else self.angle.coords
+
+
+def _position_repr(position: Angle | TrackItem) -> str:
+    """Qualify the public gx classes and keep inherited dataclass fields."""
+    cls = type(position)
+    prefix = "fastkml.gx." if cls in (Angle, TrackItem) else ""
+    args = ", ".join(
+        f"{field.name}={getattr(position, field.name)!r}"
+        for field in fields(position)
+        if field.init and field.repr
+    )
+    return f"{prefix}{cls.__qualname__}({args})"
 
 
 def _normalise(item: TrackItem) -> TrackItem:

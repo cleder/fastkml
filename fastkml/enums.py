@@ -46,7 +46,15 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 
-class RelaxedEnum(Enum):
+class _KmlEnum(Enum):
+    """A KML enum whose members can be reconstructed from their repr."""
+
+    def __repr__(self) -> str:
+        cls = type(self)
+        return f"{cls.__module__}.{cls.__qualname__}.{self.name}"
+
+
+class RelaxedEnum(_KmlEnum):
     """
     Enum with relaxed string value matching.
 
@@ -93,7 +101,7 @@ class RelaxedEnum(Enum):
 
 
 @unique
-class Verbosity(Enum):
+class Verbosity(_KmlEnum):
     """Enum to represent the different verbosity levels."""
 
     terse = 0

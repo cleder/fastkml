@@ -515,7 +515,7 @@ class Model(_BaseObject):
             f"name_spaces={self.name_spaces!r}, "
             f"id={self.id!r}, "
             f"target_id={self.target_id!r}, "
-            f"altitude_mode={self.altitude_mode}, "
+            f"altitude_mode={self.altitude_mode!r}, "
             f"location={self.location!r}, "
             f"orientation={self.orientation!r}, "
             f"scale={self.scale!r}, "

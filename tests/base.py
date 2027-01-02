@@ -34,8 +34,16 @@ try:  # pragma: no cover
 except ImportError:  # pragma: no cover
     PYUPPSALA = False
 
+import fastkml
 from fastkml import config
 from fastkml.validator import get_schema_parser
+
+
+def from_repr(obj: object, **names: object) -> object:
+    """Rebuild a test fixture using only fastkml and the given external names."""
+    no_builtins: dict[str, object] = {}
+    namespace = {"__builtins__": no_builtins, "fastkml": fastkml}
+    return eval(repr(obj), namespace, names)  # noqa: S307
 
 
 class StdLibrary:

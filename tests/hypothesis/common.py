@@ -17,6 +17,7 @@
 
 import datetime as dt
 import logging
+import math
 
 from dateutil.tz import tzfile
 from dateutil.tz import tzutc
@@ -30,22 +31,9 @@ from pygeoif.geometry import LineString
 from pygeoif.geometry import Point
 from pygeoif.geometry import Polygon
 
-import fastkml
 from fastkml.base import _XMLObject
-from fastkml.enums import AltitudeMode
-from fastkml.enums import ColorMode
-from fastkml.enums import DataType
-from fastkml.enums import DateTimeResolution
-from fastkml.enums import DisplayMode
-from fastkml.enums import GridOrigin
-from fastkml.enums import PairKey
-from fastkml.enums import RefreshMode
-from fastkml.enums import Shape
-from fastkml.enums import Units
 from fastkml.enums import Verbosity
-from fastkml.enums import ViewRefreshMode
-from fastkml.gx import Angle
-from fastkml.gx import TrackItem
+from tests.base import from_repr
 
 logger = logging.getLogger(__name__)
 
@@ -58,21 +46,8 @@ eval_locals = {
     "MultiLineString": MultiLineString,
     "MultiPolygon": MultiPolygon,
     "GeometryCollection": GeometryCollection,
-    "AltitudeMode": AltitudeMode,
-    "fastkml": fastkml,
-    "ViewRefreshMode": ViewRefreshMode,
-    "RefreshMode": RefreshMode,
-    "TrackItem": TrackItem,
-    "Angle": Angle,
     "datetime": dt,
-    "DateTimeResolution": DateTimeResolution,
-    "DataType": DataType,
-    "Units": Units,
-    "ColorMode": ColorMode,
-    "DisplayMode": DisplayMode,
-    "PairKey": PairKey,
-    "GridOrigin": GridOrigin,
-    "Shape": Shape,
+    "nan": math.nan,
     "tzutc": tzutc,
     "tzfile": tzfile,
     "tzwin": tzwin,
@@ -82,7 +57,7 @@ eval_locals = {
 def assert_repr_roundtrip(obj: _XMLObject) -> None:
     """Test that repr(obj) can be eval'd back to obj."""
     try:
-        assert obj == eval(repr(obj), {}, eval_locals)  # noqa: S307
+        assert obj == from_repr(obj, **eval_locals)
     except FileNotFoundError:  # pragma: no cover
         # The timezone file may not be available on all systems.
         logger.exception("Failed to eval repr(obj).")  # pragma: no cover

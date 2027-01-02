@@ -16,6 +16,9 @@
 
 """Test the __repr__ and __eq__ methods."""
 
+import datetime as dt
+import math
+from dataclasses import dataclass
 from typing import Final
 
 from pygeoif.geometry import LinearRing
@@ -24,21 +27,42 @@ from pygeoif.geometry import Point
 from pygeoif.geometry import Polygon
 
 import fastkml
+from fastkml import gx
 from fastkml.enums import AltitudeMode
 from fastkml.enums import PairKey
 from tests.base import Lxml
 from tests.base import Pyuppsala
 from tests.base import StdLibrary
+from tests.base import from_repr
 
 eval_locals = {
     "Point": Point,
     "Polygon": Polygon,
     "LineString": LineString,
     "LinearRing": LinearRing,
-    "AltitudeMode": AltitudeMode,
-    "PairKey": PairKey,
-    "fastkml": fastkml,
 }
+
+
+@dataclass(frozen=True, repr=False)
+class Bearing(gx.Angle):
+    source: str = ""
+
+
+@dataclass(frozen=True, repr=False)
+class Sample(gx.TrackItem):
+    index: int = 0
+
+
+def test_inherited_position_repr() -> None:
+    """A dataclass inheriting a position repr keeps its own name and fields."""
+    item = Sample(
+        when=fastkml.KmlDateTime(dt.date(2025, 1, 1)),
+        coord=None,
+        angle=Bearing(heading=15, source="compass"),
+        index=7,
+    )
+
+    assert from_repr(item, datetime=dt, Sample=Sample, Bearing=Bearing) == item
 
 
 class TestRepr(StdLibrary):
@@ -1904,7 +1928,7 @@ class TestRepr(StdLibrary):
 
     def test_repr(self) -> None:
         """Test the __repr__ method."""
-        new_doc = eval(repr(self.clean_doc), {}, eval_locals)  # noqa: S307
+        new_doc = from_repr(self.clean_doc, **eval_locals)
 
         assert new_doc == self.clean_doc
         assert repr(new_doc) == repr(self.clean_doc)
@@ -1929,7 +1953,7 @@ class TestRepr(StdLibrary):
         """
         hot_spot = fastkml.styles.HotSpot(x=0.5, y=0.5)
 
-        new_hot_spot = eval(repr(hot_spot), {}, eval_locals)  # noqa: S307
+        new_hot_spot = from_repr(hot_spot)
 
         assert new_hot_spot == hot_spot
 
@@ -1946,7 +1970,35 @@ class TestRepr(StdLibrary):
             altitude_mode=AltitudeMode.relative_to_ground,
         )
 
-        assert eval(repr(camera), {}, eval_locals) == camera  # noqa: S307
+        assert from_repr(camera) == camera
+
+    @staticmethod
+    def test_repr_track_with_angles() -> None:
+        """Rebuild a track without importing its position classes or date resolution."""
+        item = gx.TrackItem(
+            when=fastkml.KmlDateTime(dt.datetime(2025, 1, 1, tzinfo=dt.UTC)),
+            coord=Point(1, 2),
+            angle=gx.Angle(heading=10, tilt=20, roll=30),
+        )
+        track = gx.Track(track_items=[item])
+
+        restored = from_repr(track, datetime=dt, Point=Point)
+
+        assert restored == track
+
+    @staticmethod
+    def test_repr_point_with_nan() -> None:
+        """A point without usable coordinates can still be inspected from its repr."""
+        point = fastkml.geometry.Point.from_string(
+            '<Point xmlns="http://www.opengis.net/kml/2.2">'
+            "<coordinates>nan,nan</coordinates></Point>",
+            strict=False,
+        )
+
+        restored = from_repr(point, nan=math.nan)
+
+        assert restored != point
+        assert repr(restored) == repr(point)
 
 
 class TestReprLxml(Lxml, TestRepr):

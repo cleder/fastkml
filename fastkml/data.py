@@ -131,7 +131,7 @@ class SimpleField(_XMLObject):
             f"ns={self.ns!r}, "
             f"name_spaces={self.name_spaces!r}, "
             f"name={self.name!r}, "
-            f"type_={self.type_}, "
+            f"type_={self.type_!r}, "
             f"display_name={self.display_name!r}, "
             f"**{self._get_splat()!r},"
             ")"
