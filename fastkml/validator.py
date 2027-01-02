@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 from typing import Final
 from typing import cast
 
+from fastkml import _etree
 from fastkml import config
 from fastkml.types import Element
 
@@ -125,13 +126,7 @@ def handle_validation_error(
             parent = element
         if parent is None:
             parent = element
-        error_in_xml = config.etree.tostring(
-            parent,
-            encoding="UTF-8",
-            pretty_print=True,
-        ).decode(
-            "UTF-8",
-        )
+        error_in_xml = _etree.describe(parent, pretty=True)
         logger.error(
             "Error <%s> in XML:\n %s",
             error_entry.message,
